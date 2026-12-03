@@ -12,21 +12,22 @@ export type Experience = {
 
 export const experiences: Experience[] = [
   {
-    "role": "Connected & Automated Vehicles (CAVs) Team Member",
+    "role": "Connected & Automated Vehicles (CAVs) Developer",
     "organisation": "McMaster EcoCAR",
     "organisationUrl": "https://www.macecocar.ca/",
     "date": "October 2026 — Present",
     "location": "Hamilton, Ontario, Canada",
     "bullets": [
-      "Integrating Simulink and ROS 2 for closed-loop sensor and control testing.",
-      "Planning vehicle baseline tests for braking, acceleration, steering, and cornering.",
-      "Comparing C++ search algorithms for the CAV challenge."
+      "Built a Python telemetry logger for the car's HMI that records vehicle data and plots it live, so the team can keep an eye on signals during testing.",
+      "Wrote the CAN decoder behind it, set up so adding a new signal takes a single config entry.",
+      "Developing braking, acceleration, steering, and cornering baseline tests to validate controls after the vehicle conversion.",
+      "Evaluating MATLAB/Simulink–ROS 2 integration for closed-loop autonomy testing."
     ],
     "tags": [
-      "MATLAB",
-      "Simulink",
+      "Python",
       "ROS 2",
-      "C++"
+      "CAN",
+      "Simulink"
     ]
   },
   {
