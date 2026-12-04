@@ -45,7 +45,7 @@ export const experiences: Experience[] = [
     ]
   },
   {
-    "role": "Embedded Systems & IoT Developer",
+    "role": "Embedded Systems Developer",
     "compact": true,
     "organisation": "Kaizen Radical",
     "organisationUrl": "https://kaizenradical.com/?lang=en",
