@@ -2,12 +2,12 @@ import Link from "next/link";
 import { navLinks, site } from "@/data/site";
 import { CopyEmail } from "./CopyEmail";
 
-/* "https://www.linkedin.com/in/aayana/" becomes "linkedin/in/aayana". */
+/* "https://www.linkedin.com/in/aayana/" becomes "linkedin/aayana": the site name and the handle. */
 function shortLink(url: string) {
   const { hostname, pathname } = new URL(url);
   const siteName = hostname.replace(/^www\./, "").split(".")[0];
-  const path = pathname.split("/").filter(Boolean).join("/");
-  return `${siteName}/${path}`;
+  const handle = pathname.split("/").filter(Boolean).pop();
+  return handle ? `${siteName}/${handle}` : siteName;
 }
 
 export function Footer() {
