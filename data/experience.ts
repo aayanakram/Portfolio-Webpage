@@ -61,7 +61,7 @@ export const experiences: Experience[] = [
   {
     "role": "Embedded Computer Vision Intern",
     "compact": true,
-    "organisation": "Confidential Startup",
+    "organisation": "Stealth Startup (NDA)",
     "date": "April 2026 — July 2026",
     "location": "Arlington, Virginia, USA",
     "description": "Embedded computer vision for mobile object-detection platforms and edge AI deployment.",
