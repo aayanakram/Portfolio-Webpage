@@ -31,7 +31,7 @@ export const experiences: Experience[] = [
     ]
   },
   {
-    "role": "Student Researcher - UAV Tracking & Machine Learning",
+    "role": "Student Researcher - UAV Tracking",
     "compact": true,
     "organisation": "ETF Lab · Faculty of Engineering, McMaster University",
     "organisationUrl": "https://www.eng.mcmaster.ca/",
@@ -45,7 +45,7 @@ export const experiences: Experience[] = [
     ]
   },
   {
-    "role": "Embedded Systems & IoT Developer",
+    "role": "Embedded Systems Developer",
     "compact": true,
     "organisation": "Kaizen Radical",
     "organisationUrl": "https://kaizenradical.com/?lang=en",
@@ -61,7 +61,7 @@ export const experiences: Experience[] = [
   {
     "role": "Embedded Computer Vision Intern",
     "compact": true,
-    "organisation": "Confidential Startup",
+    "organisation": "Stealth Startup (NDA)",
     "date": "April 2026 — July 2026",
     "location": "Arlington, Virginia, USA",
     "description": "Embedded computer vision for mobile object-detection platforms and edge AI deployment.",
