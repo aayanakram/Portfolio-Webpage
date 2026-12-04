@@ -31,7 +31,7 @@ export const experiences: Experience[] = [
     ]
   },
   {
-    "role": "Student Researcher - UAV Tracking & Machine Learning",
+    "role": "Student Researcher - UAV Tracking",
     "compact": true,
     "organisation": "ETF Lab · Faculty of Engineering, McMaster University",
     "organisationUrl": "https://www.eng.mcmaster.ca/",
