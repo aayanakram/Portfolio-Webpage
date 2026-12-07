@@ -83,24 +83,6 @@ export function Hero() {
             </div>
           </div>
         </ScrollReveal>
-
-        <ScrollReveal className="status-card compact-profile-card" delay={0.08}>
-          <div className="scanline" aria-hidden="true" />
-
-          <p className="panel-label">Currently</p>
-
-          <div className="compact-profile">
-            <p>
-              Working on Simulink–ROS 2 integration at McMaster EcoCAR.
-            </p>
-
-            <div className="focus-stack" aria-label="Technical focus">
-              {["Autonomy", "Embedded", "UAVs", "Simulations"].map((item) => (
-                <span key={item}>{item}</span>
-              ))}
-            </div>
-          </div>
-        </ScrollReveal>
       </div>
     </section>
   );

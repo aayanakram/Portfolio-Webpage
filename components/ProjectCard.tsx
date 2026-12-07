@@ -1,5 +1,8 @@
 import type { Project } from "@/data/projects";
 
+/* Projects whose popup has an interactive demo. */
+const LIVE_DEMOS = ["discrete-logic-adder", "drone-tracking-research"];
+
 type ProjectCardProps = {
   project: Project;
   onOpen: (trigger: HTMLButtonElement) => void;
@@ -62,7 +65,7 @@ export function ProjectCard({ project, onOpen }: ProjectCardProps) {
 
         <p>{project.summary}</p>
         <span className="project-card-more" aria-hidden="true">
-          Read more <span>→</span>
+          {LIVE_DEMOS.includes(project.slug) ? "Try it live" : "Read more"} <span>→</span>
         </span>
       </div>
 
