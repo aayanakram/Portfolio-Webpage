@@ -8,6 +8,7 @@ export type Experience = {
   description?: string;
   tags: string[];
   compact?: boolean;
+  earlier?: boolean;
 };
 
 export const experiences: Experience[] = [
@@ -70,6 +71,21 @@ export const experiences: Experience[] = [
       "YOLO",
       "PyTorch"
     ]
+  },
+  {
+    "role": "Cybersecurity & Research Intern",
+    "organisation": "IT Rapid Support Inc.",
+    "organisationUrl": "https://itrapidsupport.com/",
+    "date": "September — November 2026",
+    "location": "Vaughan, Ontario, Canada (Remote)",
+    "compact": true,
+    "earlier": true,
+    "tags": [
+      "Cybersecurity",
+      "AI Security",
+      "IT Systems"
+    ],
+    "description": "Cybersecurity research, AI security testing, and technical analysis of IT systems and services."
   },
   {
     "role": "Automation & Sustainability Research Intern",
