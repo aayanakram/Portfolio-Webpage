@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { projects } from "@/data/projects";
+import { AdderBoard } from "./AdderBoard";
+import { DroneRadar } from "./DroneRadar";
 import { ProjectCard } from "./ProjectCard";
 import { SectionHeader } from "./SectionHeader";
 import { ScrollReveal } from "./ScrollReveal";
@@ -130,6 +132,8 @@ export function FeaturedProjects() {
             <div className="lightbox-content" key={project.slug} aria-live="polite">
               <p className="eyebrow">{project.timeframe}</p>
               <h2 id="lightbox-title">{project.title}</h2>
+              {project.slug === "discrete-logic-adder" && <AdderBoard />}
+              {project.slug === "drone-tracking-research" && <DroneRadar />}
               <p className="lightbox-description">{project.summary}</p>
               <div className="tag-row">
                 {project.tags.map((tag) => (

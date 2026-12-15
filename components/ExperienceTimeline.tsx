@@ -31,8 +31,9 @@ function ExperienceRow({ item }: { item: Experience }) {
 }
 
 export function ExperienceTimeline() {
-  const recent = experiences.filter(item => !item.date.includes("2024"));
-  const earlier = experiences.filter(item => item.date.includes("2024"));
+  const isEarlier = (item: Experience) => item.earlier || item.date.includes("2024");
+  const recent = experiences.filter(item => !isEarlier(item));
+  const earlier = experiences.filter(isEarlier);
 
   return (
     <section className="section" id="experience">
@@ -41,7 +42,7 @@ export function ExperienceTimeline() {
         {recent.map(item => <ExperienceRow key={`${item.role}-${item.organisation}`} item={item} />)}
       </ScrollReveal>
       {earlier.length > 0 && <details className="earlier-experience">
-        <summary><span>Earlier experience <span className="earlier-experience-count">{earlier.length} placements · 2024</span></span><span className="experience-row-toggle" aria-hidden="true" /></summary>
+        <summary><span>Additional Experience <span className="earlier-experience-count">{earlier.length} placements · 2024–2026</span></span><span className="experience-row-toggle" aria-hidden="true" /></summary>
         <div className="experience-list">
           {earlier.map(item => <ExperienceRow key={`${item.role}-${item.organisation}`} item={item} />)}
         </div>

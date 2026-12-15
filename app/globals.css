@@ -1921,3 +1921,392 @@ main > section:nth-child(2)::before { display: none; }
    "hidden" did, but does not break position: sticky. */
 html,
 body { overflow-x: clip; }
+
+/*
+ * Interactive adder build (lib/adderBoard.js), shown in the adder's popup.
+ * The parts keep their real-world colours in both themes. Only the mat under
+ * them changes: grey in light mode, dark green in dark mode.
+ */
+.adder-demo { margin: 1.2rem 0 1.6rem; }
+
+.adder-hint {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.75rem;
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: 0.98rem;
+  line-height: 1.45;
+}
+.adder-hint strong { font-weight: 700; }
+.adder-hint-swipe { display: none; }
+/* A tiny DIP switch as the icon. */
+.adder-hint-icon {
+  display: inline-flex;
+  flex: none;
+  gap: 3px;
+  padding: 4px 5px;
+  border-radius: 4px;
+  background: #1f55c4;
+}
+.adder-hint-icon i { width: 5px; height: 14px; border-radius: 1.5px; background: linear-gradient(#f6f6f2 0 50%, #123a94 50%); }
+.adder-hint-icon i:nth-child(2) { background: linear-gradient(#123a94 0 50%, #f6f6f2 50%); }
+
+.adder-board-frame {
+  --mat: radial-gradient(120% 90% at 50% 40%, #d9dcd9, #c3c8c4);
+  --mat-edge: rgb(0 0 0 / 0.14);
+  --mat-shadow: rgb(0 0 0 / 0.26);
+  overflow-x: auto;
+  padding: 0.6rem;
+  border: 1px solid var(--mat-edge);
+  border-radius: 0.9rem;
+  background: var(--mat);
+}
+:root[data-theme="dark"] .adder-board-frame {
+  --mat: radial-gradient(120% 90% at 50% 40%, #24352c, #162019);
+  --mat-edge: rgb(0 0 0 / 0.3);
+  --mat-shadow: rgb(0 0 0 / 0.36);
+}
+.adder-board {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--mono);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Breadboards */
+.adder-board .bb-shadow { fill: var(--mat-shadow); }
+.adder-board .part-shadow { fill: rgb(0 0 0 / 0.34); }
+.adder-board .bb { fill: #f6f4ec; stroke: #c9c4b4; stroke-width: 0.8; }
+.adder-board .bb-channel { fill: #dcd7c8; }
+.adder-board .bb-groove { fill: none; stroke: #e2ddce; stroke-width: 1; }
+.adder-board .bb-holes { fill: #2a2a28; }
+.adder-board .rail-plus { stroke: #d8322c; stroke-width: 0.9; }
+.adder-board .rail-minus { stroke: #2462d0; stroke-width: 0.9; }
+.adder-board .bb-silk text { fill: #a39d8b; font-size: 3.4px; text-anchor: middle; }
+.adder-board .bb-silk .bb-plus { fill: #d8322c; font-size: 6px; font-weight: 700; }
+.adder-board .bb-silk .bb-minus { fill: #2462d0; font-size: 6px; font-weight: 700; }
+.adder-board .silk-top path { fill: none; stroke: #7d7767; stroke-width: 0.7; }
+.adder-board .silk-top text { fill: #5d584b; font-size: 6px; font-weight: 700; text-anchor: middle; }
+.adder-board .silk-top .silk-bit { font-size: 3.6px; font-weight: 400; }
+
+/* Wires: always solid. A wire carrying a 1 gets a bright core. */
+.adder-board .w-under,
+.adder-board .w-line,
+.adder-board .w-shine { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.adder-board .w-under { stroke: #101010; stroke-width: 3.1; }
+.adder-board .w-line { stroke-width: 2.1; }
+.adder-board .w-shine { stroke: #ffffff; stroke-width: 0.55; opacity: 0.2; transition: opacity 140ms ease, stroke-width 140ms ease; }
+.adder-board .w.is-high .w-shine { stroke-width: 0.85; opacity: 0.95; }
+.adder-board .w-end { fill: #c9ccd1; stroke: #4a4a4a; stroke-width: 0.4; }
+.adder-board .pw-vcc .w-line { stroke: #d8322c; }
+.adder-board .pw-gnd .w-line { stroke: #262626; }
+.adder-board .pw-gnd .w-under { stroke: #000000; }
+.adder-board .pw-gnd .w-shine { opacity: 0.4; stroke-width: 0.7; }
+
+/* Chips */
+.adder-board .chip-legs { fill: #b9bcc0; }
+.adder-board .chip-body { fill: #1d1d1d; }
+.adder-board .chip-top { fill: #ffffff; opacity: 0.09; }
+.adder-board .chip-notch { fill: #0a0a0a; }
+.adder-board .chip-dot { fill: #4c4c4c; }
+.adder-board .chip-label { fill: #cfcfc9; font-size: 5.4px; text-anchor: middle; letter-spacing: 0.03em; }
+.adder-board .sip-body { fill: #1a1a1a; }
+.adder-board .sip-dot { fill: #d9d6cf; }
+.adder-board .sip text { fill: #d9d6cf; font-size: 3.6px; text-anchor: middle; }
+
+/* DIP switches */
+.adder-board .dip-body { fill: #1f55c4; }
+.adder-board .dip-top { fill: #ffffff; opacity: 0.14; }
+.adder-board .dip-on { fill: #e6ecff; font-size: 3.4px; font-weight: 700; }
+.adder-board .dip-num { fill: #e6ecff; font-size: 3.6px; text-anchor: middle; }
+.adder-board .dip-slot { fill: #102f7d; }
+.adder-board .dip-knob { fill: #f6f6f2; transform: translateY(7.4px); transition: transform 140ms ease; }
+.adder-board .dip-sw.is-on .dip-knob { transform: none; }
+.adder-board .dip-hit { fill: transparent; }
+.adder-board .dip-sw { cursor: pointer; outline: none; }
+.adder-board .dip-sw:hover .dip-slot { fill: #0a2261; }
+.adder-board .dip-sw:focus-visible .dip-slot { stroke: #ffd24a; stroke-width: 0.9; }
+
+/* Arduino Uno */
+.adder-board .uno-shadow { fill: var(--mat-shadow); }
+.adder-board .uno-pcb { fill: #0d7f8b; stroke: #075a63; stroke-width: 0.8; }
+.adder-board .uno-trace { fill: none; stroke: #ffffff; stroke-width: 1.1; opacity: 0.1; stroke-linecap: round; stroke-linejoin: round; }
+.adder-board .uno-usb { fill: #aeb3b9; }
+.adder-board .uno-usb-top { fill: #cfd3d8; }
+.adder-board .uno-jack { fill: #161616; }
+.adder-board .uno-jack-top { fill: #2b2b2b; }
+.adder-board .uno-reset { fill: #c9ccd0; }
+.adder-board .uno-reset-cap { fill: #9c2f2a; }
+.adder-board .uno-ic { fill: #1b1b1b; }
+.adder-board .uno-xtal { fill: #cfd3d8; stroke: #8c9197; stroke-width: 0.5; }
+.adder-board .uno-cap { fill: #8f959b; }
+.adder-board .uno-cap-top { fill: #c6cacf; }
+.adder-board .uno-header { fill: #121212; }
+.adder-board .uno-socket { fill: #3d3d3d; }
+.adder-board .uno-pin { fill: #d5b548; }
+.adder-board .uno-silk text { fill: #ffffff; opacity: 0.88; font-size: 3px; text-anchor: middle; }
+.adder-board .uno-silk .uno-silk-group { font-size: 3.6px; letter-spacing: 0.08em; opacity: 0.7; }
+.adder-board .uno-mcu-label { fill: #bdbdb7; font-size: 5.6px; text-anchor: middle; letter-spacing: 0.04em; }
+.adder-board .uno-name { fill: #ffffff; opacity: 0.94; font: 700 22px var(--sans); text-anchor: middle; letter-spacing: 0.04em; }
+.adder-board .uno-brand { fill: #ffffff; opacity: 0.8; font: 600 6px var(--sans); text-anchor: middle; letter-spacing: 0.32em; }
+.adder-board .uno-led { fill: #6f6436; }
+.adder-board .uno-led-on { fill: #63e274; }
+.adder-board .uno-led-l.is-on { fill: #ffb43d; }
+.adder-board .uno-led-text { fill: #ffffff; opacity: 0.75; font-size: 3px; text-anchor: end; }
+.adder-board .usb-cable-under { stroke: rgb(0 0 0 / 0.35); stroke-width: 12; stroke-linecap: round; transform: translate(1px, 2.5px); }
+.adder-board .usb-cable { stroke: #2c2c2c; stroke-width: 9; stroke-linecap: round; }
+.adder-board .usb-boot { fill: #262626; }
+
+/* 7-segment display */
+.adder-board .sevenseg-body { fill: #2a2a2d; }
+.adder-board .sevenseg-face { fill: #0e0e10; }
+.adder-board .seg { fill: #35110f; transition: fill 120ms ease; }
+.adder-board .seg.is-on { fill: #ff4332; filter: drop-shadow(0 0 2.2px rgb(255 60 44 / 0.9)); }
+
+/* Result line under the bench */
+.adder-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem 1.1rem;
+  min-height: 1.9rem;
+  margin: 0.8rem 0 0;
+  font-family: var(--mono);
+  color: var(--muted);
+}
+.adder-result-sum { font-size: 1.05rem; color: var(--text); }
+.adder-result-sum strong { font-size: 1.25rem; }
+.adder-result-bits { font-size: 0.85rem; color: var(--dim); }
+
+/* Phones: the switches on the board are too small to tap, so the same two DIP
+   switches are repeated at finger size right under the bench. */
+.adder-dip { display: none; }
+@media (max-width: 720px), (pointer: coarse) and (max-width: 1100px) {
+  .adder-board-frame { padding: 0.35rem; -webkit-overflow-scrolling: touch; }
+  .adder-board { min-width: 760px; }
+  .adder-hint-swipe { display: inline; }
+  .adder-dip { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-top: 0.7rem; }
+  .adder-dip-block {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.3rem;
+    padding: 1.15rem 0.5rem 0.5rem;
+    border-radius: 0.6rem;
+    background: #1f55c4;
+    box-shadow: 0 2px 0 #123a94, 0 6px 14px rgb(0 0 0 / 0.18);
+  }
+  .adder-dip-on { position: absolute; top: 0.25rem; left: 0.65rem; color: #e6ecff; font: 700 0.62rem var(--mono); letter-spacing: 0.08em; }
+  .adder-dip-sw { display: grid; justify-items: center; gap: 0.25rem; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .adder-dip-slot { display: block; width: 100%; max-width: 2.1rem; height: 3.1rem; padding: 3px; border-radius: 5px; background: #102f7d; }
+  .adder-dip-knob { display: block; height: 50%; border-radius: 3px; background: #f6f6f2; box-shadow: 0 1px 2px rgb(0 0 0 / 0.4); transform: translateY(100%); transition: transform 140ms ease; }
+  .adder-dip-sw.is-on .adder-dip-knob { transform: none; }
+  .adder-dip-label { color: #e6ecff; font: 0.68rem var(--mono); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adder-board .w-shine,
+  .adder-board .dip-knob,
+  .adder-board .seg,
+  .adder-dip-knob { transition: none; }
+}
+
+/* A roomy popup so project demos have space. It stays one size for every
+   project, so Previous and Next do not move. */
+.project-lightbox { width: min(1120px, calc(100% - 2rem)); height: min(94dvh, 60rem); max-height: none; }
+.lightbox-description { max-width: 72ch; }
+@media (max-width: 780px) {
+  .project-lightbox { width: calc(100% - 1rem); height: min(95dvh, 52rem); }
+}
+
+/*
+ * Drone tracking demo (lib/droneRadar.js), shown in the UAV radar popup.
+ * Like the adder bench it is grey in light mode and dark green in dark mode.
+ * The canvas reads these colours too, so both sets live here.
+ */
+.drone-demo { margin: 1.2rem 0 1.6rem; }
+.drone-hint-icon { flex: none; width: 1.4rem; height: 1.4rem; color: var(--accent); }
+
+.drone-picker { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.75rem; }
+.drone-pick {
+  padding: 0.36rem 0.85rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+.drone-pick:hover { background: var(--accent-soft); }
+.drone-pick[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+
+.drone-frame {
+  /* Light mode: a grey scope with dark ink. */
+  --ink-rgb: 23 33 27;
+  --ink-gain: 1.35; /* dark lines on grey need a little more strength than light lines on dark */
+  --ink-2: rgb(var(--ink-rgb) / 0.8);
+  --ink-3: rgb(var(--ink-rgb) / 0.68);
+  --rule: rgb(var(--ink-rgb) / 0.16);
+  --surface: #d6d9d6;
+  --scope: radial-gradient(120% 90% at 40% 40%, #dfe2df, #cdd1ce);
+  --scope-edge: rgb(0 0 0 / 0.14);
+  --glass: rgb(255 255 255 / 0.62);
+  --panel: rgb(255 255 255 / 0.3);
+  --body: #2b3630;
+  --shade: rgb(0 0 0 / 0.2);
+  --c-truth: #17211b;
+  --c-raw: #1d7a4b;
+  --c-cv: #2563c9;
+  --c-ca: #b4500f;
+  --ink: rgb(var(--ink-rgb));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 15.5rem;
+  overflow: hidden;
+  border: 1px solid var(--scope-edge);
+  border-radius: 0.9rem;
+  background: var(--scope);
+  color: var(--ink);
+  font-family: var(--mono);
+}
+:root[data-theme="dark"] .drone-frame {
+  --ink-rgb: 238 243 239;
+  --ink-gain: 1;
+  --ink-2: rgb(var(--ink-rgb) / 0.72);
+  --ink-3: rgb(var(--ink-rgb) / 0.5);
+  --rule: rgb(var(--ink-rgb) / 0.12);
+  --surface: #18251e;
+  --scope: radial-gradient(120% 90% at 40% 40%, #24352c, #162019);
+  --scope-edge: rgb(0 0 0 / 0.3);
+  --glass: rgb(12 19 15 / 0.6);
+  --panel: rgb(0 0 0 / 0.2);
+  --body: #e9eee9;
+  --shade: rgb(0 0 0 / 0.35);
+  --c-truth: #f1f5f2;
+  --c-raw: #2fa86a;
+  --c-cv: #4f8fe8;
+  --c-ca: #d9722f;
+}
+.drone-frame button { font-family: inherit; color: inherit; cursor: pointer; }
+.drone-frame :focus-visible { outline: 2px solid rgb(var(--ink-rgb) / 0.8); outline-offset: 2px; }
+
+.drone-view { position: relative; min-width: 0; height: clamp(17rem, 40dvh, 27rem); }
+.drone-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.drone-canvas.is-dragging { cursor: grabbing; }
+.drone-frame .drone-canvas:focus-visible { outline-offset: -3px; }
+
+/* What each colour is; click one to hide it. */
+.drone-legend { position: absolute; top: 0.6rem; left: 0.7rem; right: 8.6rem; display: flex; flex-wrap: wrap; gap: 0.1rem 0.75rem; }
+.drone-key { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.15rem 0; border: 0; background: none; font-size: 0.7rem; color: var(--ink-2); white-space: nowrap; }
+.drone-frame .drone-key { color: var(--ink-2); }
+.drone-key i { width: 0.6rem; height: 0.6rem; border-radius: 50%; }
+.drone-key[data-layer="truth"] i,
+.drone-key[data-layer="cv"] i,
+.drone-key[data-layer="ca"] i { width: 0.85rem; height: 0.18rem; border-radius: 1px; }
+.drone-key[aria-pressed="false"] { opacity: 0.4; text-decoration: line-through; }
+
+.drone-camera,
+.drone-transport { border: 1px solid var(--rule); background: var(--glass); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.drone-camera { position: absolute; top: 0.55rem; right: 0.6rem; display: flex; padding: 2px; border-radius: 999px; }
+.drone-camera button { padding: 0.2rem 0.65rem; border: 0; border-radius: 999px; background: none; font-size: 0.7rem; }
+.drone-frame .drone-camera button { color: var(--ink-2); }
+.drone-frame .drone-camera button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+
+.drone-transport { position: absolute; left: 0.6rem; right: 0.6rem; bottom: 0.6rem; display: flex; align-items: center; gap: 0.6rem; padding: 0.2rem 0.5rem 0.2rem 0.3rem; border-radius: 999px; }
+.drone-play,
+.drone-speed { display: grid; flex: none; place-items: center; height: 1.7rem; border: 0; border-radius: 999px; background: none; }
+.drone-play { width: 1.7rem; }
+.drone-play svg { width: 0.9rem; height: 0.9rem; }
+.drone-speed { min-width: 2.1rem; padding: 0 0.4rem; font-size: 0.72rem; }
+.drone-play:hover,
+.drone-speed:hover { background: rgb(var(--ink-rgb) / 0.12); }
+.drone-time { flex: none; min-width: 3.4rem; font-size: 0.72rem; font-variant-numeric: tabular-nums; text-align: right; color: var(--ink-2); }
+.drone-seek { flex: 1; min-width: 0; height: 1.25rem; margin: 0; background: none; cursor: pointer; -webkit-appearance: none; appearance: none; }
+.drone-seek::-webkit-slider-runnable-track { height: 3px; border-radius: 3px; background: linear-gradient(to right, var(--ink) var(--done, 0%), rgb(var(--ink-rgb) / 0.25) var(--done, 0%)); }
+.drone-seek::-webkit-slider-thumb { width: 12px; height: 12px; margin-top: -4.5px; border-radius: 50%; background: var(--ink); -webkit-appearance: none; appearance: none; }
+.drone-seek::-moz-range-track { height: 3px; border-radius: 3px; background: rgb(var(--ink-rgb) / 0.25); }
+.drone-seek::-moz-range-progress { height: 3px; border-radius: 3px; background: var(--ink); }
+.drone-seek::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: var(--ink); }
+
+/* Live measurements beside the view. */
+.drone-panel { display: flex; flex-direction: column; gap: 0.45rem; min-width: 0; padding: 0.7rem 0.85rem 0.75rem; border-left: 1px solid var(--rule); background: var(--panel); }
+.drone-panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-2); }
+.drone-panel-head > span:last-child { letter-spacing: 0.01em; text-transform: none; color: var(--ink-3); white-space: nowrap; }
+.drone-returns i { display: inline-block; width: 6px; height: 6px; margin-right: 0.35rem; border-radius: 50%; background: var(--c-raw); vertical-align: 1px; }
+.drone-returns.is-empty i { background: var(--ink-3); }
+
+.drone-readouts { display: grid; grid-template-columns: 1fr 1fr; gap: 0.3rem 0.6rem; padding-bottom: 0.6rem; border-bottom: 1px solid var(--rule); }
+.drone-readouts dt { font-size: 0.66rem; line-height: 1.3; color: var(--ink-3); }
+.drone-readouts dd { font-size: 0.7rem; line-height: 1.35; color: var(--ink-2); white-space: nowrap; }
+.drone-readouts b { font-size: 1.05rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
+
+.drone-chart { position: relative; flex: 1; min-height: 3.2rem; margin-top: 0.1rem; cursor: crosshair; touch-action: pan-y; }
+.drone-chart svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.drone-chart polyline { stroke-width: 1.6; stroke-linejoin: round; }
+.drone-chart polyline[data-line="raw"] { stroke-width: 1; opacity: 0.75; }
+.drone-chart-grid { stroke: rgb(var(--ink-rgb) / 0.12); stroke-width: 1; }
+.drone-chart-cursor { stroke: rgb(var(--ink-rgb) / 0.34); stroke-width: 1; }
+.drone-chart-cursor.is-hover { stroke: rgb(var(--ink-rgb) / 0.85); }
+.drone-chart-max { position: absolute; top: 2px; left: 0; font-size: 0.6rem; color: var(--ink-3); pointer-events: none; }
+.drone-chart { border-bottom: 1px solid rgb(var(--ink-rgb) / 0.24); }
+
+.drone-series { display: grid; gap: 0.1rem; list-style: none; }
+.drone-series li { display: flex; align-items: center; gap: 0.45rem; font-size: 0.72rem; line-height: 1.45; color: var(--ink-2); }
+.drone-series i { flex: none; width: 0.85rem; height: 0.18rem; border-radius: 1px; }
+.drone-series b { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
+
+.drone-caption { margin-top: 0.65rem; color: var(--dim); font-size: 0.9rem; line-height: 1.5; }
+.drone-caption b { margin-right: 0.5rem; color: var(--label); font: 600 0.8rem var(--mono); }
+
+@media (max-width: 860px) {
+  .drone-frame { grid-template-columns: minmax(0, 1fr); }
+  .drone-view { height: 19rem; }
+  .drone-panel { border-top: 1px solid var(--rule); border-left: 0; }
+  .drone-readouts { grid-template-columns: repeat(4, 1fr); }
+  .drone-chart { flex: none; height: 5rem; }
+  .drone-legend { right: 0.7rem; top: 2.4rem; }
+  .drone-camera { left: 0.6rem; right: auto; }
+}
+@media (max-width: 520px) {
+  .drone-readouts { grid-template-columns: 1fr 1fr; }
+  /* One swipeable row of manoeuvres, so the view is not pushed off the screen. */
+  .drone-picker { flex-wrap: nowrap; margin-inline: -1.2rem; padding-inline: 1.2rem; overflow-x: auto; scrollbar-width: none; }
+  .drone-picker::-webkit-scrollbar { display: none; }
+  .drone-pick { flex: none; }
+}
+
+/*
+ * "Currently" lives in the About card, above Focus Areas, so the top section
+ * is just the introduction.
+ */
+.hero-grid { grid-template-columns: minmax(0, 1fr); }
+/* The card sits beside the heading and the text, level with the top of the section. */
+.about-main { min-width: 0; }
+.principles-card { transform: none; }
+.principles-now {
+  margin: 0.7rem 0 1.25rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 1.03rem;
+  line-height: 1.7;
+}

@@ -8,6 +8,7 @@ export type Experience = {
   description?: string;
   tags: string[];
   compact?: boolean;
+  earlier?: boolean;
 };
 
 export const experiences: Experience[] = [
@@ -63,13 +64,28 @@ export const experiences: Experience[] = [
     "compact": true,
     "organisation": "Stealth Startup (NDA)",
     "date": "April 2026 — July 2026",
-    "location": "Arlington, Virginia, USA",
+    "location": "Arlington, Virginia, USA (Remote)",
     "description": "Embedded computer vision for mobile object-detection platforms and edge AI deployment.",
     "tags": [
       "NVIDIA Jetson",
       "YOLO",
       "PyTorch"
     ]
+  },
+  {
+    "role": "Cybersecurity & Research Intern",
+    "organisation": "IT Rapid Support Inc.",
+    "organisationUrl": "https://itrapidsupport.com/",
+    "date": "September — November 2026",
+    "location": "Vaughan, Ontario, Canada (Remote)",
+    "compact": true,
+    "earlier": true,
+    "tags": [
+      "Cybersecurity",
+      "AI Security",
+      "IT Systems"
+    ],
+    "description": "Cybersecurity research, AI security testing, and technical analysis of IT systems and services."
   },
   {
     "role": "Automation & Sustainability Research Intern",
