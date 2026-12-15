@@ -64,7 +64,7 @@ export const experiences: Experience[] = [
     "compact": true,
     "organisation": "Stealth Startup (NDA)",
     "date": "April 2026 — July 2026",
-    "location": "Arlington, Virginia, USA",
+    "location": "Arlington, Virginia, USA (Remote)",
     "description": "Embedded computer vision for mobile object-detection platforms and edge AI deployment.",
     "tags": [
       "NVIDIA Jetson",
