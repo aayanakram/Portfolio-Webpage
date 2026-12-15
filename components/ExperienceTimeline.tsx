@@ -42,7 +42,7 @@ export function ExperienceTimeline() {
         {recent.map(item => <ExperienceRow key={`${item.role}-${item.organisation}`} item={item} />)}
       </ScrollReveal>
       {earlier.length > 0 && <details className="earlier-experience">
-        <summary><span>Earlier experience <span className="earlier-experience-count">{earlier.length} placements · 2024–2026</span></span><span className="experience-row-toggle" aria-hidden="true" /></summary>
+        <summary><span>Additional Experience <span className="earlier-experience-count">{earlier.length} placements · 2024–2026</span></span><span className="experience-row-toggle" aria-hidden="true" /></summary>
         <div className="experience-list">
           {earlier.map(item => <ExperienceRow key={`${item.role}-${item.organisation}`} item={item} />)}
         </div>
