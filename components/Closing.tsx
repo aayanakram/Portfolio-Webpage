@@ -1,9 +1,10 @@
 import { site } from "@/data/site";
 import { skillGroups } from "@/data/skills";
 import { Brief } from "./Brief";
+import { Chevron } from "./Chevron";
 import { CopyEmail } from "./CopyEmail";
 
-/* About, skills and contact on the last slide. */
+/* About, contact and skills on the last slide. */
 export function Closing() {
   return (
     <section className="closing" id="about" data-slide aria-labelledby="about-title">
@@ -30,14 +31,20 @@ export function Closing() {
           </a>
         </p>
       </div>
-      <dl className="closing-skills" id="skills" aria-label="Skills">
-        {skillGroups.map((group) => (
-          <div key={group.title} data-part>
-            <dt>{group.title}</dt>
-            <dd>{group.skills.join(", ")}</dd>
-          </div>
-        ))}
-      </dl>
+      <details className="drop closing-skills" id="skills" data-part>
+        <summary>
+          <h3>Skills</h3>
+          <Chevron />
+        </summary>
+        <dl>
+          {skillGroups.map((group) => (
+            <div key={group.title}>
+              <dt>{group.title}</dt>
+              <dd>{group.skills.join(", ")}</dd>
+            </div>
+          ))}
+        </dl>
+      </details>
     </section>
   );
 }

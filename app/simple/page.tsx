@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Chevron } from "@/components/Chevron";
 import { RepoLink } from "@/components/RepoLink";
 import { SimpleWindow } from "@/components/SimpleWindow";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -68,12 +69,10 @@ export default function Simple() {
 
         <Lists of={simpleEntries} />
 
-        <details className="simple-earlier">
+        <details className="drop simple-earlier">
           <summary>
             <h2>Earlier work</h2>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="m5.5 9 6.5 7 6.5-7" />
-            </svg>
+            <Chevron />
           </summary>
           <Lists of={simpleEarlier} earlier />
         </details>

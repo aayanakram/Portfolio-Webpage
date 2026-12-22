@@ -71,6 +71,7 @@ function placeOf(id: string) {
   if (id === "top") return 0;
   const target = document.getElementById(id);
   if (!target) return null;
+  if (target instanceof HTMLDetailsElement) target.open = true;
   const slide = target.closest<HTMLElement>("[data-slide]");
   if (!slide || slide.offsetHeight <= window.innerHeight + 2) return topOf(slide ?? target);
   return Math.max(topOf(slide), topOf(target) - 120);
@@ -181,6 +182,13 @@ export function Accelerator({ children }: { children: ReactNode }) {
       made.to(target);
     };
     document.addEventListener("click", follow, { signal: stop.signal });
+    /* A row that drops down past the end of the screen comes into view with what it holds. */
+    const reveal = ({ target }: Event) => {
+      if (!(target instanceof HTMLDetailsElement) || !target.open || target.getBoundingClientRect().bottom <= window.innerHeight) return;
+      made.measure();
+      made.to(placeOf(target.id) ?? window.scrollY);
+    };
+    document.addEventListener("toggle", reveal, { capture: true, signal: stop.signal });
     window.addEventListener(
       "popstate",
       () => {
