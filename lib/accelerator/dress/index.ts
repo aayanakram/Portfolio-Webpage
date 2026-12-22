@@ -9,6 +9,7 @@ import { drone } from "./drone.ts";
 import { factory } from "./factory.ts";
 import { macbook } from "./macbook.ts";
 import { motor } from "./motor.ts";
+import { satellite } from "./satellite.ts";
 import { station } from "./station.ts";
 import { tracking } from "./tracking.ts";
 import { vacuum } from "./vacuum.ts";
@@ -49,7 +50,7 @@ export type Dress = {
   shot?(calm: boolean): Shot;
 };
 
-/* Wires, lights and motion that are not part of the exported model. The processor chip has none. */
+/* Wires, lights and motion that are not part of the exported model. */
 const dressers: Record<string, (model: ObjectModel) => Dress> = {
   adder,
   bionic,
@@ -60,6 +61,7 @@ const dressers: Record<string, (model: ObjectModel) => Dress> = {
   factory,
   macbook,
   motor,
+  satellite,
   station,
   tracking,
   vacuum,

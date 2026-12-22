@@ -23,7 +23,7 @@ const VIEWS: Record<string, View> = {
   webtest: { turn: 0.34, tilt: 1.32 },
   factory: { turn: 0.56, tilt: 1.02 },
   vacuum: { turn: 0.56, tilt: 1.12 },
-  chip: { turn: 0.7, tilt: 1.02, apart: true },
+  satellite: { turn: 0.42, tilt: 1.12 },
 };
 
 export const viewOf = (model: string): View => VIEWS[model] ?? USUAL;
