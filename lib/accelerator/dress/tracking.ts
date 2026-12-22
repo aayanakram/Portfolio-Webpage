@@ -1,6 +1,6 @@
 import type { ObjectModel } from "../model.ts";
 import { BEAM } from "../materials.ts";
-import type { Dress, Size } from "./index.ts";
+import type { Dress } from "./index.ts";
 import { Extras, lamp, Screen, X } from "./kit.ts";
 import { TrackView } from "./tracks.ts";
 
@@ -8,10 +8,9 @@ const RADAR = { at: [226, 34, 74], turn: (26 * Math.PI) / 180 };
 const PULSES = 3;
 
 /* A laptop that shows drones being tracked, and the small radar beside it that sends out pulses. */
-export function tracking(model: ObjectModel, size: Size): Dress {
-  const small = size === "small";
+export function tracking(model: ObjectModel): Dress {
   const [display] = model.tagged("lid");
-  const screen = new Screen(model, display, [326, 206], small ? 2 : 5, (mesh) => {
+  const screen = new Screen(model, display, [326, 206], 5, (mesh) => {
     mesh.rotateOnAxis(X, Math.PI / 2);
     mesh.position.set(0, -0.1, 120);
   });
@@ -38,10 +37,10 @@ export function tracking(model: ObjectModel, size: Size): Dress {
         material.opacity = shown * 0.8 * Math.min(1, along * 6) * (1 - along) ** 1.4;
       });
       power.forEach((light) => light(calm || time % 2 < 1 ? 1.5 : 0.4));
-      const frame = calm ? 0 : Math.floor(time * (small ? 15 : 30));
+      const frame = calm ? 0 : Math.floor(time * 30);
       if (frame === drawn) return;
       drawn = frame;
-      screen.draw((c, w, h) => view.paint(c, w, h, calm ? 0 : time, small));
+      screen.draw((c, w, h) => view.paint(c, w, h, calm ? 0 : time));
     },
   };
 }

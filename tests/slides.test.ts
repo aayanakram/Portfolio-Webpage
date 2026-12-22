@@ -35,6 +35,11 @@ test("the last stop is the end of the page, so the footer is never cut off", () 
   assert.deepEqual(stops, [0, 845]);
 });
 
+test("the end of the page never takes a heading out of view", () => {
+  const stops = layoutStops([{ top: 0, height: 800 }, { top: 800, height: 860, parts: [{ at: 808, end: 1000 }, { at: 1100, end: 1600 }] }], SCREEN, 100, 860);
+  assert.deepEqual(stops, [0, 800, 860]);
+});
+
 test("a step goes to the next stop from wherever the page is", () => {
   const stops = [0, 800, 1600];
   assert.equal(stepFrom(stops, 0, 1), 800);

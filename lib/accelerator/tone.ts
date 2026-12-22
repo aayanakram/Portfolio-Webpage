@@ -10,9 +10,11 @@ type Panel = [color: string, strength: number];
 export type Tone = {
   /* What lies behind everything, and what the distance fades into. The page has the same colour in globals.css. */
   ground: string;
-  /* The circle behind an object on the page, and the space around the object in the window. */
-  disc: string;
+  /* The space around the object in the window. */
   stand: string;
+  /* The ring, and the dot that travels round it. */
+  line: string;
+  strong: string;
   /* Light adds to a dark ground. On a pale one it would vanish, so there it is drawn over the ground, and darker. */
   blending: Blending;
   ink(color: ColorRepresentation): Color;
@@ -20,11 +22,8 @@ export type Tone = {
   glare: number;
   /* The clear steam above the factory. */
   steam: string;
-  /* Strength of the flash that a collision throws on the ring. */
-  flash: number;
-  /* Reflections on the ring, on the objects inside it, and on the object in the viewer. */
-  reflection: { ring: number; scene: number; viewer: number };
-  ring: { bending: string; focusing: string; coil: string; steel: string; girder: string; barrel: string; metalness: number; glow: number };
+  /* Strength of the reflections on an object. */
+  reflection: number;
   /* The studio that the objects are lit in. */
   studio: { walls: string; above: Panel; left: Panel; right: Panel; front: Panel; behind: Panel; cool: Panel; warm: Panel; low: Panel };
   lights: { key: Panel; fill: Panel; cool: Panel; warm: Panel };
@@ -35,15 +34,14 @@ const inks: Record<string, string> = { [AMBER]: "#9c7443", [BEAM]: "#34508f", [V
 export const TONES: Record<"dark" | "light", Tone> = {
   dark: {
     ground: "#000000",
-    disc: "#0b0f1e",
     stand: "#0b0f1e",
+    line: "#666d7c",
+    strong: "#ffffff",
     blending: AdditiveBlending,
     ink: (color) => new Color(color),
     glare: 0.6,
     steam: "#e2e8f4",
-    flash: 420,
-    reflection: { ring: 0.55, scene: 1.3, viewer: 1.7 },
-    ring: { bending: "#34507f", focusing: "#75659a", coil: "#bd9771", steel: "#a9afbb", girder: "#2a2f3c", barrel: "#39425a", metalness: 1, glow: 0.9 },
+    reflection: 1.7,
     studio: {
       walls: "#07080d",
       above: ["#ffffff", 9],
@@ -59,15 +57,14 @@ export const TONES: Record<"dark" | "light", Tone> = {
   },
   light: {
     ground: "#e9ecf1",
-    disc: "#f6f7fa",
     stand: "#f6f7fa",
+    line: "#8891a6",
+    strong: "#10182e",
     blending: NormalBlending,
     ink: (color) => new Color(typeof color === "string" ? (inks[color] ?? "#2a3a63") : color),
     glare: 0,
     steam: "#7b8aa5",
-    flash: 60,
-    reflection: { ring: 0.8, scene: 1, viewer: 1.15 },
-    ring: { bending: "#47608f", focusing: "#8674ae", coil: "#c09a74", steel: "#b9c0cc", girder: "#b4bbc8", barrel: "#c6cddb", metalness: 0.4, glow: 0.4 },
+    reflection: 1.15,
     studio: {
       walls: "#a9b0be",
       above: ["#ffffff", 7],

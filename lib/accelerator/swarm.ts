@@ -2,10 +2,9 @@ import { InstancedBufferAttribute, InstancedBufferGeometry, Mesh, PlaneGeometry,
 import { crowd, lapSpeed } from "./opening.ts";
 import { random } from "./random.ts";
 import type { Tone } from "./tone.ts";
-import type { Track } from "./track.ts";
 
-/* After the collision this share of the particles keeps moving slowly from one entry to the next. */
-const AFTER = 0.045;
+/* After the collision this share of the particles goes on slowly round the ring. */
+const AFTER = 0.01;
 const AFTER_SPEED = 0.035;
 
 /*
@@ -62,10 +61,10 @@ export class Swarm {
   }
 
   /*
-   * `width` is the room for the beam in pixels to either side of the middle.
+   * `radius` is the ring's, and `width` the room for the beam to either side of it, in pixels.
    * `after` goes from 0 before the collision to 1 when all is calm again.
    */
-  update(track: Track, dt: number, energy: number, after: number, width: number) {
+  update(radius: number, dt: number, energy: number, after: number, width: number) {
     const hit = after > 0 && after < 1;
     const speed = after > 0 ? AFTER_SPEED : lapSpeed(energy);
     this.lap += speed * dt;
@@ -76,17 +75,16 @@ export class Swarm {
     this.mesh.visible = shown > 0;
     if (!this.mesh.visible) return;
 
-    const pixels = speed * track.length;
+    const pixels = speed * Math.PI * 2 * radius;
     /* As far as a dot moves in a thirtieth of a second, which is how a camera would see it. */
     const streak = Math.min(54, Math.max(0, pixels / 30 - 3));
-    const spot = { x: 0, y: 0, hx: 0, hy: 0 };
     for (let i = 0; i < shown; i++) {
       const [phase, lane, pace] = [this.seeds[i * 3], this.seeds[i * 3 + 1], this.seeds[i * 3 + 2]];
       const way = i % 2 ? 1 : -1;
-      track.at(phase + way * this.lap * pace, spot);
-      const off = (lane * 0.8 + way * 0.2) * width;
-      /* Page y runs down, the scene's up. */
-      this.spots.setXYZW(i, spot.x - spot.hy * off, -(spot.y + spot.hx * off), spot.hx * way, -spot.hy * way);
+      const angle = (phase + way * this.lap * pace) * Math.PI * 2;
+      const [x, y] = [Math.cos(angle), Math.sin(angle)];
+      const from = radius + (lane * 0.8 + way * 0.2) * width;
+      this.spots.setXYZW(i, x * from, y * from, -y * way, x * way);
       const newest = Math.min(1, shown - i);
       this.looks.setXYZ(i, 1.35 + pace * 0.35, streak * pace, strength * newest * (0.65 + 0.35 * (1 - Math.abs(lane))));
     }

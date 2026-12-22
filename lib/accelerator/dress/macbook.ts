@@ -8,9 +8,9 @@ const MENU = 7.4;
 const BAR = 10.4;
 
 /* GLXY News open in a browser at its featured stories. */
-export function macbook(model: ObjectModel, size: "small" | "large"): Dress {
+export function macbook(model: ObjectModel): Dress {
   const [display] = model.tagged("lid");
-  const screen = new Screen(model, display, [345.7, 225.5], size === "small" ? 2.4 : 5, (mesh) => {
+  const screen = new Screen(model, display, [345.7, 225.5], 5, (mesh) => {
     mesh.rotateOnAxis(X, Math.PI / 2);
     mesh.position.set(0, -0.1, 132.35);
   });

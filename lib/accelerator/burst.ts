@@ -14,7 +14,7 @@ import {
   Vector4,
 } from "three";
 import { MeshSurfaceSampler } from "three/examples/jsm/math/MeshSurfaceSampler.js";
-import { AMBER, BEAM, VIOLET } from "./materials.ts";
+import { SPARK } from "./materials.ts";
 import type { ObjectModel } from "./model.ts";
 import { random } from "./random.ts";
 import type { Tone } from "./tone.ts";
@@ -76,13 +76,12 @@ export class Burst {
   readonly group = new Group();
   private readonly uniforms;
   private readonly dust: Points<BufferGeometry, ShaderMaterial>;
-  private readonly tracks: LineSegments<BufferGeometry, ShaderMaterial> | null = null;
-  private readonly flash: Mesh<PlaneGeometry, ShaderMaterial> | null = null;
+  private readonly tracks: LineSegments<BufferGeometry, ShaderMaterial>;
+  private readonly flash: Mesh<PlaneGeometry, ShaderMaterial>;
   private readonly targets: BufferAttribute;
   private aimed: ObjectModel | null = null;
 
-  /* A quiet one has only the particles, without tracks and flash. */
-  constructor(private readonly kit: BurstKit, quiet: boolean) {
+  constructor(private readonly kit: BurstKit) {
     const { tone, count } = kit;
     this.uniforms = {
       uForm: { value: 0 },
@@ -93,16 +92,15 @@ export class Burst {
       uHome: { value: new Matrix4() },
       uPort: { value: new Vector4(0, 0, 1, 1) },
       uPixels: { value: 1 },
-      uA: { value: tone.ink(VIOLET) },
-      uB: { value: tone.ink(AMBER) },
-      uC: { value: tone.ink(BEAM) },
+      /* Most of it is white, the rest a pale blue. */
+      uTint: { value: tone.ink(SPARK) },
       uCore: { value: tone.ink("#ffffff") },
       uGlare: { value: tone.glare },
     };
     const glow = { side: DoubleSide, transparent: true, depthWrite: false, depthTest: false, blending: tone.blending, uniforms: this.uniforms };
     const curl = `uniform float uForm; uniform vec2 uCentre; uniform float uReach;
       vec2 curl(float angle, float bend, float r) { float a = angle + bend * r; return vec2(cos(a), sin(a)) * r; }
-      vec3 tint(float k, vec3 a, vec3 b, vec3 c, vec3 d) { return k < 0.45 ? d : k < 0.65 ? a : k < 0.85 ? b : c; }`;
+      vec3 ink(float k, vec3 tint, vec3 core) { return k < 0.7 ? core : tint; }`;
 
     const dust = new BufferGeometry();
     this.targets = new BufferAttribute(new Float32Array(count * 3), 3);
@@ -114,7 +112,7 @@ export class Burst {
       new ShaderMaterial({
         ...glow,
         vertexShader: `${curl} attribute float aRay; attribute vec3 aSeed; uniform mat4 uHome; uniform vec4 uPort; uniform float uPixels;
-          uniform vec3 uA; uniform vec3 uB; uniform vec3 uC; uniform vec3 uCore; varying vec4 vColor;
+          uniform vec3 uTint; uniform vec3 uCore; varying vec4 vColor;
           void main() {
             float late = aSeed.x * 0.14;
             float out_ = 1.0 - pow(1.0 - smoothstep(0.0, 0.5 + late, uForm), 2.0);
@@ -124,7 +122,7 @@ export class Burst {
             vec2 home = uPort.xy + near.xy / near.w * uPort.zw;
             float settle = smoothstep(0.32 + late, 0.8 + late, uForm);
             float alpha = smoothstep(0.0, 0.05, uForm) * (1.0 - smoothstep(0.86, 1.0, uForm));
-            vColor = vec4(tint(aSeed.z, uA, uB, uC, uCore), alpha * mix(1.0, 0.75, settle));
+            vColor = vec4(ink(aSeed.z, uTint, uCore), alpha * mix(1.0, 0.75, settle));
             gl_PointSize = uPixels * mix(1.6 + 3.2 * aSeed.y * aSeed.x, 1.7, settle);
             gl_Position = vec4(mix(far.xy / far.w, home, settle), 0.0, 1.0); }`,
         fragmentShader: `varying vec4 vColor; uniform float uGlare;
@@ -135,18 +133,17 @@ export class Burst {
       })
     );
     this.add(this.dust);
-    if (quiet) return;
 
     this.tracks = new LineSegments(
       kit.tracks,
       new ShaderMaterial({
         ...glow,
-        vertexShader: `${curl} attribute vec4 aTrack; uniform vec3 uA; uniform vec3 uB; uniform vec3 uC; uniform vec3 uCore; varying vec4 vColor;
+        vertexShader: `${curl} attribute vec4 aTrack; uniform vec3 uTint; uniform vec3 uCore; varying vec4 vColor;
           void main() {
             float grow = 1.0 - pow(1.0 - smoothstep(0.0, 0.42, uForm), 2.0); float head = aTrack.x;
             vec2 w = uCentre + curl(position.x, aTrack.y, aTrack.z * head * grow) * uReach;
             float alpha = smoothstep(0.0, 0.04, uForm) * (1.0 - smoothstep(0.3, 0.7, uForm)) * (0.2 + 0.7 * head);
-            vColor = vec4(tint(aTrack.w, uA, uB, uC, uCore), alpha);
+            vColor = vec4(ink(aTrack.w, uTint, uCore), alpha);
             gl_Position = projectionMatrix * modelViewMatrix * vec4(w, 12.0, 1.0); }`,
         fragmentShader: `varying vec4 vColor; void main() { gl_FragColor = vColor;
             #include <colorspace_fragment>
@@ -160,10 +157,10 @@ export class Burst {
         vertexShader: `uniform vec2 uCentre; uniform float uReach; uniform float uForm; varying vec2 vAt;
           void main() { vAt = position.xy * 2.0; float wide = uReach * (0.35 + 0.9 * smoothstep(0.0, 0.3, uForm));
             gl_Position = projectionMatrix * modelViewMatrix * vec4(uCentre + position.xy * wide, 14.0, 1.0); }`,
-        fragmentShader: `uniform float uForm; uniform vec3 uA; uniform vec3 uCore; varying vec2 vAt;
+        fragmentShader: `uniform float uForm; uniform vec3 uTint; uniform vec3 uCore; varying vec2 vAt;
           void main() { float d = length(vAt); float f = smoothstep(0.0, 0.05, uForm) * (1.0 - smoothstep(0.08, 0.42, uForm));
             float halo = pow(max(1.0 - d, 0.0), 3.0); float heart = pow(max(1.0 - d * 2.6, 0.0), 2.0);
-            gl_FragColor = vec4(uA * halo + uCore * heart, (halo * 0.55 + heart) * f);
+            gl_FragColor = vec4(uTint * halo + uCore * heart, (halo * 0.55 + heart) * f);
             #include <colorspace_fragment>
           }`,
       })
@@ -224,6 +221,6 @@ export class Burst {
 
   dispose() {
     this.dust.geometry.dispose();
-    for (const item of [this.dust, this.tracks, this.flash]) item?.material.dispose();
+    for (const item of [this.dust, this.tracks, this.flash]) item.material.dispose();
   }
 }

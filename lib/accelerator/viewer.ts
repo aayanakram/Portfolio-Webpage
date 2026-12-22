@@ -261,7 +261,8 @@ export class Viewer {
     camera.aspect = this.width / this.height;
     camera.setViewOffset(this.width, this.height, 0, (ROOM.bottom - ROOM.top) / 2, this.width, this.height);
     const distance = camera.position.distanceTo(controls.target);
-    camera.near = Math.max(0.004, Math.min(0.1, distance * 0.05));
+    /* As far out as the object allows, or print that lies on a surface flickers. */
+    camera.near = Math.max(0.004, Math.min(0.1, distance * 0.05), camera.position.length() - this.size().length() * 1.6);
     camera.updateProjectionMatrix();
 
     const facing = controls.getAzimuthalAngle();
