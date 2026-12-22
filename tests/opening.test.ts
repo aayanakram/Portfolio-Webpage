@@ -25,6 +25,16 @@ test("the last step ends with every object formed and the ring in place", () => 
   assert.equal(crowd(1), 1);
 });
 
+test("the line grows faster and faster until the circle is full, and the burst opens it again", () => {
+  const steps = Array.from({ length: 24 }, (_, i) => openingAt((i / 23) * IMPACT).fill);
+  assert.equal(steps[0], 0);
+  assert.ok(Math.abs(steps[23] - 1) < 1e-9);
+  for (let i = 2; i < steps.length; i++) assert.ok(steps[i] - steps[i - 1] > steps[i - 1] - steps[i - 2]);
+  const after = places.filter((place) => place > IMPACT).map((place) => openingAt(place));
+  for (let i = 1; i < after.length; i++) assert.ok(after[i].fill <= after[i - 1].fill);
+  for (const { fill, form } of after) if (form >= 0.5) assert.equal(fill, 0);
+});
+
 /* Plays the opening at 60 frames a second and returns the seconds it takes. `loaded` is when the first object arrives. */
 function play(loaded: number, hurried = Infinity) {
   let clock: Clock = { at: 0, waited: 0 };

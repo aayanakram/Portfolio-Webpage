@@ -335,7 +335,7 @@ export class Stage {
     renderer.clear();
     renderer.render(this.plan, this.above);
     this.burst.group.visible = false;
-    for (const show of this.shows) this.drawObject(show, state.spread, place < OPENING_END, dt);
+    for (const show of this.shows) this.drawObject(show, place < OPENING_END, dt);
     if (this.burst.group.visible) {
       renderer.setScissorTest(false);
       renderer.setViewport(0, 0, view.width, view.height);
@@ -362,7 +362,7 @@ export class Stage {
     }
   }
 
-  private placeRing(place: number, { energy, spread }: ReturnType<typeof openingAt>, dt: number) {
+  private placeRing(place: number, { energy, fill, heat, spread }: ReturnType<typeof openingAt>, dt: number) {
     const { ring, swarm, at, options } = this;
     const screen = this.screen();
     const lens = options.lens.getBoundingClientRect();
@@ -376,16 +376,21 @@ export class Stage {
     /* The dot goes a fifth of the way round with each main entry. */
     const [{ slide }] = this.shows;
     const gone = Math.max(0, -slide.getBoundingClientRect().top / screen);
-    ring.update(at.radius, gone, (place - IMPACT) * 6);
+    const building = place < IMPACT;
+    ring.update(at.radius, gone, (place - IMPACT) * 6, fill, heat, swarm.lap, building ? Math.min(0.8, energy * 1.6) : 0);
     if (options.calm) swarm.mesh.visible = false;
-    else swarm.update(at.radius, dt, energy, place < OPENING_END ? this.shows[0].form : 1, 6 + 7 * energy ** 3 * (1 - spread));
+    else {
+      /* While the line grows, the beam is as wide as the line. */
+      const wide = building ? (at.radius * fill) / 2 : 0;
+      swarm.update(at.radius - wide, dt, energy, place < OPENING_END ? this.shows[0].form : 1, Math.max(wide, 6 + 7 * energy ** 3 * (1 - spread)));
+    }
   }
 
   private readonly target = new Vector3();
   private readonly home = new Matrix4();
   private readonly port = new Vector4();
 
-  private drawObject(show: Show, spread: number, colliding: boolean, dt: number) {
+  private drawObject(show: Show, colliding: boolean, dt: number) {
     const { model, held, form } = show;
     const { renderer, camera, options, at, view } = this;
     if (held) held.model.root.visible = false;
@@ -433,13 +438,13 @@ export class Stage {
     }
     if (options.calm || !colliding || form >= 0.999) return;
 
-    /* The beams meet at the top of the ring, and what comes out of that becomes the object inside it. */
+    /* The full circle bursts from its centre, and what comes out of that becomes the object inside it. */
     if (held) {
       held.model.root.updateWorldMatrix(true, false);
       this.home.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(held.model.root.matrixWorld);
     }
     this.port.set((at.x / this.width) * 2 - 1, 1 - (at.y / this.height) * 2, side / this.width, side / this.height);
-    this.burst.update(form, { x: at.x, y: at.radius * (1 - spread) - at.y }, Math.min(this.width, this.height) * 0.75, this.home, this.port, this.pace.ratio);
+    this.burst.update(form, { x: at.x, y: -at.y }, Math.min(this.width, this.height) * 0.75, this.home, this.port, this.pace.ratio);
   }
 
   dispose() {

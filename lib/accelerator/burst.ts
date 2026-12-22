@@ -69,7 +69,7 @@ export class BurstKit {
 
 /*
  * One collision, seen from above. As `form` goes from 0 to 1, tracks curl out of
- * the crossing point as they do in a detector's magnetic field, and then the
+ * the centre as they do in a detector's magnetic field, and then the
  * particles settle onto the surface of the object that takes shape there.
  */
 export class Burst {
@@ -85,7 +85,7 @@ export class Burst {
     const { tone, count } = kit;
     this.uniforms = {
       uForm: { value: 0 },
-      /* The crossing point and the reach of the burst, in pixels. */
+      /* The centre and the reach of the burst, in pixels. */
       uCentre: { value: new Vector2() },
       uReach: { value: 1 },
       /* From the object's own space to the small view it is drawn in, and where that view is in the whole one. */

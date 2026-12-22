@@ -15,7 +15,8 @@ const AFTER_SPEED = 0.035;
  */
 export class Swarm {
   readonly mesh: Mesh<InstancedBufferGeometry, ShaderMaterial>;
-  private lap = 0;
+  /* Laps done so far. */
+  lap = 0;
 
   constructor(private readonly count: number, tone: Tone) {
     const next = random(41);
@@ -51,9 +52,10 @@ export class Swarm {
             float way = gl_InstanceID % 2 == 1 ? 1.0 : -1.0;
             float angle = fract(aSeed.x + way * uLap * aSeed.z) * ${(Math.PI * 2).toFixed(7)};
             vec2 out_ = vec2(cos(angle), sin(angle));
-            vec2 spot = out_ * (uRadius + (aSeed.y * 0.8 + way * 0.2) * uWidth);
+            float far = uRadius + (aSeed.y * 0.8 + way * 0.2) * uWidth;
+            vec2 spot = out_ * far;
             vec2 ahead = vec2(-out_.y, out_.x) * way;
-            vLook = vec3(1.35 + aSeed.z * 0.35, uStreak * aSeed.z, uStrength * min(1.0, uShown - float(gl_InstanceID)) * (0.65 + 0.35 * (1.0 - abs(aSeed.y))));
+            vLook = vec3(1.35 + aSeed.z * 0.35, uStreak * aSeed.z * min(1.0, abs(far) / uRadius), uStrength * min(1.0, uShown - float(gl_InstanceID)) * (0.65 + 0.35 * (1.0 - abs(aSeed.y))));
             float r = vLook.x + 1.0;
             vAt = vec2(position.x * (vLook.y + 2.0 * r), position.y * 2.0 * r);
             vec2 w = spot + ahead * (vAt.x - vLook.y * 0.5) + vec2(-ahead.y, ahead.x) * vAt.y;
@@ -73,7 +75,7 @@ export class Swarm {
   }
 
   /*
-   * `radius` is the ring's, and `width` the room for the beam to either side of it, in pixels.
+   * `radius` is that of the beam's middle, and `width` its room to either side of that, in pixels.
    * `after` goes from 0 before the collision to 1 when all is calm again.
    */
   update(radius: number, dt: number, energy: number, after: number, width: number) {

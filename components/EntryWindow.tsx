@@ -5,9 +5,9 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { flushSync } from "react-dom";
 import { entries } from "@/data/entries";
 import type { Showcase } from "@/lib/accelerator/showcase";
+import { viewOf } from "@/lib/accelerator/views";
 import { LIGHT } from "@/lib/models";
-import { unbroken } from "@/lib/text";
-import { RepoLink } from "./RepoLink";
+import { EntryDetails } from "./EntryDetails";
 import { Still } from "./Still";
 
 const demos = {
@@ -201,7 +201,7 @@ export function EntryWindow({ id, scene, plain, onClose, onClosed, onMove }: Pro
               )}
             </div>
           )}
-          {working && (
+          {working && viewOf(entry!.model).names && (
             <div className="window-parts" role="group" aria-label="Parts of the model">
               {labels.map((_, i) => (
                 <button
@@ -253,49 +253,13 @@ export function EntryWindow({ id, scene, plain, onClose, onClosed, onMove }: Pro
             </div>
 
             <div ref={details} className="window-details" tabIndex={0} role="region" aria-label="Details" hidden={live}>
-              <h2 id="window-title">{unbroken(entry.title)}</h2>
-              <div className="facts">
-                <div>
-                  <p>{entry.sub}</p>
-                  <p className="date">{entry.date}</p>
-                  {entry.place && <p className="window-place">{entry.place}</p>}
-                </div>
-                {entry.repo && <RepoLink href={entry.repo} title={entry.title} />}
-              </div>
-              {entry.summary.length > 1 ? (
-                <ul className="window-text">
-                  {entry.summary.map((line) => (
-                    <li key={line}>{unbroken(line)}</li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="window-text">{unbroken(entry.summary[0])}</p>
-              )}
-              {entry.specs && (
-                <dl className="window-specs">
-                  {entry.specs.map(([name, value]) => (
-                    <div key={name}>
-                      <dt>{name}</dt>
-                      <dd>{value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              )}
-              <p className="tags">{entry.tags.join(", ")}</p>
-              {(entry.demo || entry.website) && (
-                <div className="actions">
-                  {entry.demo && (
-                    <button type="button" className="button button-main" ref={demoButton} onClick={() => swap(true)}>
-                      Try it live
-                    </button>
-                  )}
-                  {entry.website && (
-                    <a className="button" href={entry.website} target="_blank" rel="noreferrer">
-                      Visit website
-                    </a>
-                  )}
-                </div>
-              )}
+              <EntryDetails entry={entry}>
+                {entry.demo && (
+                  <button type="button" className="button button-main" ref={demoButton} onClick={() => swap(true)}>
+                    Try it live
+                  </button>
+                )}
+              </EntryDetails>
             </div>
           </div>
         )}

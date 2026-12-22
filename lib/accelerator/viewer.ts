@@ -14,8 +14,8 @@ const TAP = 6;
 const ROOM = { top: 8, bottom: 68 };
 
 /*
- * The view of one object: turn, move and zoom within limits, and name the part
- * under the pointer. Some objects come apart and back together by themselves.
+ * The view of one object: turn, move and zoom within limits. Some name the part
+ * under the pointer, and some come apart and back together by themselves.
  */
 export class Viewer {
   readonly scene = new Scene();
@@ -388,6 +388,7 @@ export class Viewer {
 
   /* Under a pointer that rests, only what moves by itself can change. So that is looked up less often. */
   private point(dt: number) {
+    if (!this.start.names) return;
     const { pointer } = this;
     this.looked += dt;
     if (!pointer.over || pointer.down) this.hovered = null;
