@@ -309,6 +309,7 @@ h2 { font-size: clamp(1.75rem, 3.8vw - 0.3rem, 4rem); }
 .window-view canvas { cursor: grab; }
 .window-view canvas:active { cursor: grabbing; }
 .window-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 1rem; }
+.window-view:has(> .window-still) canvas { visibility: hidden; }
 .window-wait { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); pointer-events: none; }
 .part-name {
   position: absolute;
