@@ -365,35 +365,66 @@
 
 .log-frame { --line: #628ed0; }
 :root[data-theme="light"] .log-frame { --line: #3563b0; }
-.log-demo { display: grid; grid-template-rows: repeat(2, max-content) minmax(min-content, 1fr) max-content; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; min-height: 100%; font-variant-numeric: tabular-nums; }
+.log-demo { display: grid; grid-template-rows: max-content minmax(min-content, 1fr) max-content; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; min-height: 100%; font-variant-numeric: tabular-nums; }
 .log-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .log-head h2 { font-size: 1.375rem; line-height: 1.3; }
 .log-play { display: inline-flex; flex: none; align-items: center; gap: 0.4rem; min-width: 5.6rem; }
 .log-play svg { width: 0.85rem; height: 0.85rem; }
 
-/* The three numbers. The picked one is what the plot shows. */
-.log-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; }
-.log-tile { display: grid; gap: 0.1rem; padding: 0.7rem 1.1rem 0.8rem; border: 1px solid var(--border-strong); border-radius: 0.9rem; background: none; color: var(--muted); font: inherit; font-size: 1.0625rem; line-height: 1.4; text-align: left; cursor: pointer; transition: background-color 150ms ease, border-color 150ms ease; }
-.log-tile span { white-space: nowrap; }
-.log-tile b { color: var(--strong); font-size: clamp(2rem, 6.5svh, 3.5rem); font-weight: 500; line-height: 1.1; }
-.log-tile:hover { background: var(--accent-soft); }
-.log-tile[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+/* One panel: the signals beside the plot, and the frame below both. */
+.log-frame { display: grid; grid-template-columns: 19rem minmax(0, 1fr); grid-template-rows: minmax(min-content, 1fr) max-content; }
 
-.log-frame { display: grid; grid-template-rows: max-content minmax(11rem, 1fr); padding: 0.9rem 0.75rem 0.5rem; }
+.log-list { display: grid; border-right: 1px solid var(--scope-edge); }
+.log-list button { display: grid; grid-template-columns: 1fr max-content; align-content: center; align-items: center; gap: 0 1rem; padding: 0.4rem 1.1rem; border: 0; background: none; color: var(--ink); font: inherit; line-height: 1.4; text-align: left; cursor: pointer; transition: background-color 150ms ease; }
+.log-list button + button { border-top: 1px solid var(--rule); }
+.log-list button:hover { background: rgb(var(--ink-rgb) / 0.05); }
+.log-list button[aria-pressed="true"] { background: rgb(var(--ink-rgb) / 0.1); box-shadow: inset 3px 0 0 var(--line); }
+.log-frame .log-list button:focus-visible { outline-offset: -3px; }
+.log-list code { grid-area: 2 / 1; }
+.log-frame code { color: var(--ink-2); font: 0.875rem/1.4 var(--mono); }
+.log-now { grid-area: 1 / 2 / span 2; color: var(--ink-2); font-size: 0.9375rem; white-space: nowrap; }
+.log-now b { color: var(--ink); font-size: 1.5rem; font-weight: 500; }
+
+.log-plot { display: grid; grid-template-rows: max-content minmax(11rem, 1fr); min-width: 0; padding: 0.9rem 0.75rem 0.5rem; }
 .log-plot-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 1.5rem; padding: 0 0.35rem 0.5rem; }
 .log-plot-head h3 { font-size: 1.0625rem; font-weight: 500; line-height: 1.5; }
-.log-target { display: flex; align-items: center; gap: 0.5rem; color: var(--ink-2); font-size: 0.9375rem; }
-.log-target[hidden] { display: none; }
-.log-target i { width: 1.4rem; border-top: 2px dashed var(--ink-2); }
-.log-plot { position: relative; }
+.log-beside { display: flex; align-items: center; gap: 0.5rem; color: var(--ink-2); font-size: 0.9375rem; }
+.log-beside[hidden] { display: none; }
+.log-beside i { width: 1.4rem; border-top: 2px dashed var(--ink-2); }
+.log-beside b { min-width: 2.5rem; color: var(--ink); font-weight: 500; text-align: right; }
+.log-plot > div:last-child { position: relative; }
 .log-plot canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: pan-y; }
 .log-frame canvas:focus-visible { outline-offset: -3px; }
+
+/* The frame that the picked number arrives in, its two bytes, and the sum that turns them into the number. */
+.log-can { display: grid; grid-column: 1 / -1; grid-template-columns: 19rem auto 1fr; align-items: center; border-top: 1px solid var(--scope-edge); background: var(--panel); }
+.log-can p { padding: 0.8rem 1.1rem; }
+.log-id span, .log-sum span { display: block; color: var(--ink-2); font-size: 0.9375rem; }
+.log-can b { font-size: 1.0625rem; font-weight: 500; }
+.log-bytes { display: flex; gap: 0.3rem; min-width: 0; }
+.log-frame .log-bytes code { flex: 0 1 2.4rem; padding-block: 0.35rem; border: 1px solid var(--rule); border-radius: 0.35rem; font-size: 1.0625rem; text-align: center; }
+.log-frame .log-bytes .is-picked { border-color: var(--line); background: color-mix(in srgb, var(--line) 26%, transparent); color: var(--ink); }
+
 .log-caption { color: var(--muted); font-size: 0.95rem; line-height: 1.5; }
 
+@media (max-width: 1240px) {
+  .log-can { grid-template-columns: 19rem minmax(0, 1fr); }
+  .log-id { grid-row: span 2; }
+  .log-can .log-bytes { padding-bottom: 0; }
+}
 @media (max-width: 860px) {
   .log-head h2 { font-size: 1.125rem; }
-  .log-tiles { gap: 0.5rem; }
-  .log-tile { padding: 0.55rem 0.7rem 0.65rem; font-size: 0.9375rem; }
-  .log-tile span { font-size: 0.8125rem; }
-  .log-tile b { font-size: 1.75rem; }
+  .log-frame { grid-template-columns: minmax(0, 1fr); grid-template-rows: max-content minmax(min-content, 1fr) max-content; }
+  .log-list { border-right: 0; border-bottom: 1px solid var(--scope-edge); }
+  .log-list button { padding: 0.25rem 0.85rem; line-height: 1.3; }
+  .log-list code { font-size: 0.8125rem; }
+  .log-now b { font-size: 1.25rem; }
+  .log-can { grid-template-columns: minmax(0, 1fr); padding-block: 0.4rem; }
+  .log-can p { padding: 0.35rem 0.85rem; }
+  .log-id { grid-row: auto; }
+  .log-id span { display: inline; margin-left: 0.5rem; }
+  .log-id span, .log-sum span { font-size: 0.875rem; }
+}
+@media (max-width: 440px) {
+  .log-sum b { display: block; }
 }

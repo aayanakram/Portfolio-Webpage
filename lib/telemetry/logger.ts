@@ -1,10 +1,11 @@
+import { decode, encode, type Key, messageOf } from "./can.ts";
 import { drive, type Sample } from "./car.ts";
 
 /*
- * The Python telemetry logger, redrawn for the browser and cut down to what can
- * be read at a glance: three numbers, and one plot of the number that is
- * picked. The logger's own simulated car feeds it (car.ts). Colours are custom
- * properties in app/demos.css.
+ * The Python telemetry logger, redrawn for the browser and cut down to one
+ * screen: six signals, a plot of the one that is picked, and the CAN frame that
+ * its number comes out of (can.ts). The logger's own simulated car feeds it
+ * (car.ts). Colours are custom properties in app/demos.css.
  *
  * mountLogger(root) builds it inside root and returns a function that removes
  * it again.
@@ -16,14 +17,25 @@ const STEP = 0.05;
 /* The car has been driving for this long, so that the plot is full from the start. */
 const BEFORE = 47;
 
-type Shown = { key: "speed" | "gap" | "brake"; name: string; title: string; unit: string; top: number; ticks: number[] };
-/* The tops hold everything that the simulated car does, so the scales never jump. */
-export const SHOWN: Shown[] = [
-  { key: "speed", name: "Speed", title: "Speed", unit: "km/h", top: 90, ticks: [0, 30, 60, 90] },
-  { key: "gap", name: "Gap ahead", title: "Gap to the car ahead", unit: "m", top: 33, ticks: [0, 10, 20, 30] },
-  { key: "brake", name: "Brake", title: "Brake pressure", unit: "bar", top: 80, ticks: [0, 40, 80] },
+type Signal = { key: Key; name: string; unit: string; digits: number; ticks: number[]; beside?: { key: Key; name: string } };
+const TORQUE = { unit: "N·m", digits: 0, ticks: [-750, -500, -250, 0, 250, 500, 750] };
+/* Names and units as in signals.yaml. The ticks hold everything that the simulated car does, so the scales never jump. */
+export const SIGNALS: Signal[] = [
+  { key: "speed", name: "Ego vehicle speed", unit: "km/h", digits: 1, ticks: [0, 30, 60, 90], beside: { key: "target", name: "Target speed" } },
+  { key: "accelerator", name: "Accelerator pedal", unit: "%", digits: 1, ticks: [0, 25, 50, 75, 100] },
+  { key: "brake", name: "Brake pedal pressure", unit: "bar", digits: 1, ticks: [0, 20, 40, 60, 80] },
+  { key: "front", name: "Front wheel torque", ...TORQUE, beside: { key: "rear", name: "Rear wheel torque" } },
+  { key: "rear", name: "Rear wheel torque", ...TORQUE, beside: { key: "front", name: "Front wheel torque" } },
+  { key: "gap", name: "Lead vehicle distance", unit: "m", digits: 1, ticks: [0, 10, 20, 30, 40] },
 ];
-const PAD = { left: 44, right: 12, top: 12, bottom: 32 };
+const PAD = { left: 52, right: 14, top: 12, bottom: 32 };
+
+const hex = (value: number, digits: number) => value.toString(16).toUpperCase().padStart(digits, "0");
+const idOf = (key: Key) => `0x${hex(messageOf(key).id, 3)}`;
+const text = (value: number, digits: number) => {
+  const shown = Math.abs(value).toFixed(digits);
+  return (value < 0 && Number(shown) ? "−" : "") + shown;
+};
 
 const ICONS = {
   pause: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3h3v10H4zM9 3h3v10H9z" fill="currentColor"/></svg>Pause',
@@ -35,14 +47,21 @@ const template = `
     <h2>Python telemetry logger</h2>
     <button type="button" class="drone-pick log-play"></button>
   </div>
-  <div class="log-tiles" role="group" aria-label="Number to plot">${SHOWN.map(({ key, name, unit }) => `
-    <button type="button" class="log-tile" data-key="${key}">${name} <span><b></b> ${unit}</span></button>`).join("")}
-  </div>
   <div class="log-frame">
-    <div class="log-plot-head"><h3></h3><p class="log-target"><i></i>Target speed</p></div>
-    <div class="log-plot"><canvas tabindex="0" role="img"></canvas></div>
+    <div class="log-list" role="group" aria-label="Signal to plot">${SIGNALS.map(({ key, name, unit }) => `
+      <button type="button" data-key="${key}"><span class="log-name">${name}</span> <code>${idOf(key)}</code> <span class="log-now"><b></b> ${unit}</span></button>`).join("")}
+    </div>
+    <section class="log-plot">
+      <div class="log-plot-head"><h3></h3><p class="log-beside"><i></i><span></span> <b></b></p></div>
+      <div><canvas tabindex="0" role="img"></canvas></div>
+    </section>
+    <section class="log-can" aria-label="CAN frame">
+      <p class="log-id"><b></b> <span></span></p>
+      <p class="log-bytes"></p>
+      <p class="log-sum"><b></b> <b></b> <span></span></p>
+    </section>
   </div>
-  <p class="log-caption">A simulated car follows another one through traffic lights.</p>`;
+  <p class="log-caption">A simulated car follows another one through traffic lights. CAN IDs and scaling are example values.</p>`;
 
 export function mountLogger(root: HTMLElement) {
   root.innerHTML = template;
@@ -52,7 +71,7 @@ export function mountLogger(root: HTMLElement) {
   const car = drive(1 + Math.floor(Math.random() * 99999));
   let readings: Sample[] = [];
   let clock = 0;
-  let shown = SHOWN[0];
+  let shown = SIGNALS[0];
   let playing = !still;
   /* Seconds before now that the pointer or the arrow keys are at. */
   let back: number | null = null;
@@ -88,28 +107,33 @@ export function mountLogger(root: HTMLElement) {
     c.lineJoin = c.lineCap = "round";
     c.textBaseline = "middle";
 
-    const { key, top, ticks } = shown;
+    const { key, ticks, beside } = shown;
+    const [least, most] = [ticks[0], ticks[ticks.length - 1]];
     const [left, right, high, low] = [PAD.left, w - PAD.right, PAD.top, h - PAD.bottom];
     const x = (ago: number) => right - (ago / SPAN) * (right - left);
-    const y = (value: number) => low - (value / top) * (low - high);
+    const y = (value: number) => low - ((value - least) / (most - least)) * (low - high);
 
     c.lineWidth = 1;
     c.fillStyle = color("ink-2");
     c.textAlign = "right";
-    for (const tick of ticks) {
+    /* On a low plot, only every second line, counted from zero. */
+    const skip = (low - high) / (ticks.length - 1) < 26 ? 2 : 1;
+    for (const tick of ticks.filter((_, i) => (i - ticks.indexOf(0)) % skip === 0)) {
       const level = Math.round(y(tick)) + 0.5;
-      c.strokeStyle = color("rule");
+      c.strokeStyle = color(tick ? "rule" : "ink-3");
       c.beginPath();
       c.moveTo(left, level);
       c.lineTo(right, level);
       c.stroke();
-      c.fillText(`${tick}`, left - 10, level);
+      c.fillText(text(tick, 0), left - 10, level);
     }
-    c.fillText("Now", w - 4, h - 11);
+    c.fillText("now", right, h - 11);
     c.textAlign = "left";
-    c.fillText(`${SPAN} seconds ago`, left, h - 11);
+    c.fillText(`−${SPAN} s`, left, h - 11);
+    c.textAlign = "center";
+    for (const ago of [20, 10]) c.fillText(`−${ago} s`, x(ago), h - 11);
 
-    const trace = (id: "target" | typeof key) => {
+    const trace = (id: Key) => {
       c.beginPath();
       let pen = false;
       for (const reading of readings) {
@@ -121,14 +145,14 @@ export function mountLogger(root: HTMLElement) {
       }
     };
     trace(key);
-    c.lineTo(right, low);
-    c.lineTo(left, low);
+    c.lineTo(right, y(0));
+    c.lineTo(left, y(0));
     c.fillStyle = color("line");
     c.globalAlpha = 0.14;
     c.fill();
     c.globalAlpha = 1;
-    if (key === "speed") {
-      trace("target");
+    if (beside) {
+      trace(beside.key);
       c.strokeStyle = color("ink-2");
       c.lineWidth = 1.5;
       c.setLineDash([6, 6]);
@@ -137,7 +161,7 @@ export function mountLogger(root: HTMLElement) {
     }
     trace(key);
     c.strokeStyle = color("line");
-    c.lineWidth = 3;
+    c.lineWidth = 2.5;
     c.stroke();
 
     const place = x(back ?? 0);
@@ -163,11 +187,33 @@ export function mountLogger(root: HTMLElement) {
   const write = (element: Element, words: string) => {
     if (element.textContent !== words) element.textContent = words;
   };
-  const tiles = SHOWN.map((one) => ({ one, button: $(`[data-key="${one.key}"]`), number: $(`[data-key="${one.key}"] b`) }));
+  /* The number as it comes out of its frame, which is what the logger shows. */
+  const read = (key: Key, reading: Sample) => {
+    const message = messageOf(key);
+    const bytes = encode(message, reading);
+    return { message, bytes, ...decode(message, key, bytes) };
+  };
+  const rows = SIGNALS.map((one) => ({ one, button: $(`[data-key="${one.key}"]`), number: $(`[data-key="${one.key}"] b`) }));
   const showNumbers = () => {
     const reading = at(back ?? 0);
-    for (const { one, number } of tiles) write(number, reading[one.key].toFixed(0));
-    write($("h3"), `${shown.title}, ${back === null ? `last ${SPAN} seconds` : `${back.toFixed(0)} seconds ago`}`);
+    for (const { one, number } of rows) write(number, text(read(one.key, reading).value, one.digits));
+    const { key, name, unit, digits, beside } = shown;
+    write($("h3"), `${name}, ${back === null ? `last ${SPAN} s` : `${back.toFixed(1)} s ago`}`);
+    if (beside) write($(".log-beside b"), text(read(beside.key, reading).value, digits));
+
+    const { message, bytes, start, bits, raw, factor, signed, value } = read(key, reading);
+    write($(".log-id b"), `CAN ${idOf(key)}`);
+    write($(".log-id span"), `${message.name}, ${message.rate} Hz`);
+    const cells = $(".log-bytes");
+    while (cells.children.length > bytes.length) cells.lastElementChild!.remove();
+    while (cells.children.length < bytes.length) cells.append(document.createElement("code"), " ");
+    bytes.forEach((byte, i) => {
+      write(cells.children[i], hex(byte, 2));
+      cells.children[i].classList.toggle("is-picked", i === start || i === start + 1);
+    });
+    write($(".log-sum b"), `0x${hex(bits, 4)} = ${text(raw, 0)},`);
+    write($(".log-sum b + b"), `× ${factor} = ${text(value, -Math.log10(factor))} ${unit}`);
+    write($(".log-sum span"), `Bytes ${start} and ${start + 1}, low byte first, ${signed ? "signed" : "unsigned"}`);
   };
 
   /* ---------- running it ---------- */
@@ -200,12 +246,13 @@ export function mountLogger(root: HTMLElement) {
     $(".log-play").innerHTML = value ? ICONS.pause : ICONS.play;
     schedule();
   };
-  const show = (one: Shown) => {
+  const show = (one: Signal) => {
     shown = one;
     told = 0;
-    for (const { one: other, button } of tiles) button.setAttribute("aria-pressed", String(other === one));
-    canvas.setAttribute("aria-label", `${one.title} over the last ${SPAN} seconds. The left and right arrow keys read a moment.`);
-    $(".log-target").hidden = one.key !== "speed";
+    for (const { one: other, button } of rows) button.setAttribute("aria-pressed", String(other === one));
+    canvas.setAttribute("aria-label", `${one.name} over the last ${SPAN} seconds. The left and right arrow keys read a moment.`);
+    $(".log-beside").hidden = !one.beside;
+    write($(".log-beside span"), one.beside?.name ?? "");
     schedule();
   };
   const point = (ago: number | null) => {
@@ -215,7 +262,7 @@ export function mountLogger(root: HTMLElement) {
   };
 
   $(".log-play").onclick = () => setPlaying(!playing);
-  for (const { one, button } of tiles) button.onclick = () => show(one);
+  for (const { one, button } of rows) button.onclick = () => show(one);
   canvas.onpointermove = ({ offsetX }) => point(((canvas.clientWidth - PAD.right - offsetX) / (canvas.clientWidth - PAD.left - PAD.right)) * SPAN);
   canvas.onpointerleave = canvas.onblur = () => point(null);
   canvas.onkeydown = (event) => {
