@@ -7,16 +7,19 @@ import { entries } from "@/data/entries";
 import type { Showcase } from "@/lib/accelerator/showcase";
 import { viewOf } from "@/lib/accelerator/views";
 import { LIGHT } from "@/lib/models";
+import type { Shown } from "./Accelerator";
+import { DemoLink } from "./DemoLink";
 import { EntryDetails } from "./EntryDetails";
 import { Still } from "./Still";
 
 const demos = {
   adder: dynamic(() => import("./AdderBoard").then((file) => file.AdderBoard), { ssr: false }),
   radar: dynamic(() => import("./DroneRadar").then((file) => file.DroneRadar), { ssr: false }),
+  telemetry: dynamic(() => import("./TelemetryLogger").then((file) => file.TelemetryLogger), { ssr: false }),
 };
 
 type Props = {
-  id: string | null;
+  shown: Shown | null;
   /* Changes with the mode, which needs a new picture. */
   scene: number;
   /* 3D is not available in this browser. */
@@ -24,7 +27,7 @@ type Props = {
   onClose(): void;
   /* The window has closed on this entry. */
   onClosed(id: string): void;
-  onMove(id: string): void;
+  onMove(to: Shown): void;
 };
 
 const TURN = 0.26;
@@ -37,13 +40,13 @@ function spoken(labels: string[], index: number) {
 }
 
 /* One entry: its object on the left to turn, move and zoom, and everything about it on the right. */
-export function EntryWindow({ id, scene, plain, onClose, onClosed, onMove }: Props) {
+export function EntryWindow({ shown, scene, plain, onClose, onClosed, onMove }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const view = useRef<HTMLDivElement>(null);
   const tag = useRef<HTMLDivElement>(null);
   const details = useRef<HTMLDivElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
-  const demoButton = useRef<HTMLButtonElement>(null);
+  const demoButton = useRef<HTMLButtonElement & HTMLAnchorElement>(null);
   const modelButton = useRef<HTMLButtonElement>(null);
   const last = useRef<string | null>(null);
   const [show, setShow] = useState<Showcase | null>(null);
@@ -54,8 +57,9 @@ export function EntryWindow({ id, scene, plain, onClose, onClosed, onMove }: Pro
   const [calm, setCalm] = useState(false);
   const [asked, setAsked] = useState<boolean | null>(null);
   const moving = asked ?? !calm;
-  const [live, setLive] = useState(false);
 
+  const id = shown?.id ?? null;
+  const live = shown?.live ?? false;
   const index = entries.findIndex((entry) => entry.id === id);
   const entry = index < 0 ? null : entries[index];
   const model = entry?.model;
@@ -67,7 +71,6 @@ export function EntryWindow({ id, scene, plain, onClose, onClosed, onMove }: Pro
   const [shownId, setShownId] = useState(id);
   if (id !== shownId) {
     setShownId(id);
-    setLive(false);
     setFailed(null);
     setParts(null);
     if (id === null) {
@@ -93,7 +96,7 @@ export function EntryWindow({ id, scene, plain, onClose, onClosed, onMove }: Pro
     details.current?.scrollTo({ top: 0, behavior: "instant" });
   }, [id]);
 
-  if (isOpen && made !== scene) setMade(scene);
+  if (isOpen && !live && made !== scene) setMade(scene);
   useEffect(() => {
     if (made === null || plain) return;
     let picture: Showcase | null = null;
@@ -135,10 +138,10 @@ export function EntryWindow({ id, scene, plain, onClose, onClosed, onMove }: Pro
 
   /* The button that changes between model and demo goes away when pressed, so the keyboard moves on to the other one. */
   const swap = (demo: boolean) => {
-    flushSync(() => setLive(demo));
+    flushSync(() => onMove({ id: entry!.id, live: demo }));
     (demo ? modelButton : demoButton).current?.focus();
   };
-  const step = (by: number) => onMove(entries[(index + by + entries.length) % entries.length].id);
+  const step = (by: number) => onMove({ id: entries[(index + by + entries.length) % entries.length].id, live: false });
   const play = () => {
     show?.play(!moving);
     setAsked(!moving);
@@ -254,10 +257,21 @@ export function EntryWindow({ id, scene, plain, onClose, onClosed, onMove }: Pro
 
             <div ref={details} className="window-details" tabIndex={0} role="region" aria-label="Details" hidden={live}>
               <EntryDetails entry={entry}>
-                {entry.demo && (
-                  <button type="button" className="button button-main" ref={demoButton} onClick={() => swap(true)}>
-                    Try it live
-                  </button>
+                {entry.demoName ? (
+                  <DemoLink
+                    entry={entry}
+                    ref={demoButton}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      swap(true);
+                    }}
+                  />
+                ) : (
+                  entry.demo && (
+                    <button type="button" className="button button-main" ref={demoButton} onClick={() => swap(true)}>
+                      Try it live
+                    </button>
+                  )
                 )}
               </EntryDetails>
             </div>

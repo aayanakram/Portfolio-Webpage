@@ -36,6 +36,14 @@ const Engine = dynamic(() => {
 });
 
 const isEntry = (id: string) => entries.some((entry) => entry.id === id);
+/* What the window shows: an entry, or its live demo. */
+export type Shown = { id: string; live: boolean };
+const addressOf = ({ id, live }: Shown) => `#${id}${live ? "/live" : ""}`;
+function shownAt(address: string): Shown | null {
+  const [id, part] = address.slice(1).split("/");
+  const entry = entries.find((one) => one.id === id);
+  return entry ? { id, live: part === "live" && entry.demo !== undefined } : null;
+}
 const slides = () => [...document.querySelectorAll<HTMLElement>("[data-slide]")];
 const isCalm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const topOf = (element: Element) => element.getBoundingClientRect().top + window.scrollY;
@@ -77,7 +85,7 @@ export function Accelerator({ children }: { children: ReactNode }) {
   const host = useRef<HTMLDivElement>(null);
   const deck = useRef<Deck | null>(null);
   const stage = useRef<Stage | null>(null);
-  const [viewing, setViewing] = useState<string | null>(null);
+  const [viewing, setViewing] = useState<Shown | null>(null);
   const [plain, setPlain] = useState(false);
   const closing = useRef(false);
   const picked = useRef(otherEntries[0].id);
@@ -140,7 +148,8 @@ export function Accelerator({ children }: { children: ReactNode }) {
     sizes.observe(document.body);
 
     /* An address such as /#skills starts there, and one that names an entry opens it. */
-    const id = window.location.hash.slice(1);
+    const shown = shownAt(window.location.hash);
+    const id = shown?.id ?? window.location.hash.slice(1);
     const place = id ? placeOf(id) : left && (placeOf(left.id) ?? 0) + left.down;
     if (place !== null) made.to(place, true);
     /* The opening is for those who come to the front of the site. */
@@ -149,16 +158,22 @@ export function Accelerator({ children }: { children: ReactNode }) {
     const late = window.setTimeout(() => {
       if (intro.current && !stage.current) finish();
     }, PATIENCE);
-    if (isEntry(id)) {
+    if (shown) {
       window.history.replaceState(null, "", window.location.pathname);
-      window.history.pushState(null, "", `#${id}`);
-      queueMicrotask(() => setViewing(id));
+      window.history.pushState(null, "", addressOf(shown));
+      queueMicrotask(() => setViewing(shown));
     }
 
-    /* Links to places on the page move like the slides do. */
+    /* Links to places on the page move like the slides do. One to a live demo opens it. */
     const follow = (event: MouseEvent) => {
       if (event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       const link = (event.target as Element).closest?.<HTMLAnchorElement>('a[href^="#"]');
+      const demo = link && shownAt(link.hash);
+      if (demo?.live) {
+        event.preventDefault();
+        window.history.pushState(null, "", link!.hash);
+        return setViewing(demo);
+      }
       const target = link && placeOf(link.hash.slice(1));
       if (target === null || target === undefined) return;
       event.preventDefault();
@@ -169,12 +184,11 @@ export function Accelerator({ children }: { children: ReactNode }) {
     window.addEventListener(
       "popstate",
       () => {
-        const to = window.location.hash.slice(1);
+        const to = shownAt(window.location.hash);
         closing.current = false;
         setViewing((now) => {
-          if (isEntry(to)) return to;
-          if (now === null) made.to(placeOf(to || "top") ?? 0);
-          return null;
+          if (now === null && !to) made.to(placeOf(window.location.hash.slice(1) || "top") ?? 0);
+          return to;
         });
       },
       { signal: stop.signal }
@@ -253,8 +267,9 @@ export function Accelerator({ children }: { children: ReactNode }) {
 
   const actions = useMemo<Actions>(() => {
     const open = (id: string) => {
-      window.history.pushState(null, "", `#${id}`);
-      setViewing(id);
+      const shown = { id, live: false };
+      window.history.pushState(null, "", addressOf(shown));
+      setViewing(shown);
     };
     return {
       open,
@@ -277,16 +292,18 @@ export function Accelerator({ children }: { children: ReactNode }) {
     window.history.back();
   }, []);
 
-  const move = useCallback((id: string) => {
-    window.history.replaceState(null, "", `#${id}`);
-    setViewing(id);
+  const move = useCallback((shown: Shown) => {
+    window.history.replaceState(null, "", addressOf(shown));
+    setViewing(shown);
   }, []);
 
   /* The page goes to the last entry that was looked at. */
   const closed = useCallback((id: string) => {
     const place = placeOf(id);
     if (place !== null) deck.current?.to(place, true);
-    document.getElementById(id)?.querySelector("button")?.focus({ preventScroll: true });
+    /* The browser has put the keyboard back on what opened the window, unless that was on another slide. */
+    const slide = document.getElementById(id);
+    if (!slide?.contains(document.activeElement)) slide?.querySelector("button")?.focus({ preventScroll: true });
   }, []);
 
   return (
@@ -297,7 +314,7 @@ export function Accelerator({ children }: { children: ReactNode }) {
         <Engine />
       </Suspense>
       {children}
-      <EntryWindow id={viewing} scene={scene} plain={plain} onClose={close} onClosed={closed} onMove={move} />
+      <EntryWindow shown={viewing} scene={scene} plain={plain} onClose={close} onClosed={closed} onMove={move} />
     </Actions.Provider>
   );
 }

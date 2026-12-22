@@ -32,3 +32,7 @@ test("every entry has one place: a slide, the list or the line of names", () => 
   assert.deepEqual(ids(briefEntries), ["it-rapid-support", "ngf-europe", "stfc-daresbury", "arm", "siemens", "glxy-news"]);
   assert.deepEqual([...mainEntries, ...otherEntries, ...briefEntries], entries);
 });
+
+test("the telemetry logger is linked from the EcoCAR entry, and only a named demo is", () => {
+  assert.deepEqual(entries.filter(({ demoName }) => demoName).map(({ id, demo, demoName }) => [id, demo, demoName]), [["mcmaster-ecocar", "telemetry", "Python telemetry logger"]]);
+});

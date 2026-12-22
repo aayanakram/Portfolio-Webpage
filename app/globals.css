@@ -119,6 +119,12 @@ p, li, dd { text-wrap: pretty; }
 
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
 
+/* A link to a demo with a name of its own: underlined and in the accent colour, so that it reads as a link. */
+.demo-link { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; color: var(--accent); font-weight: 500; line-height: 1.2; text-decoration: none; }
+.demo-link span { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 0.25em; }
+.demo-link:hover span { text-decoration-thickness: 3px; }
+.demo-link svg { flex: none; width: 1.375rem; height: 1.375rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
 .copy-email { position: relative; }
 .copy-email-note {
   position: absolute;
@@ -224,7 +230,7 @@ h2 { font-size: clamp(1.75rem, 3.8vw - 0.3rem, 4rem); }
 .feature-text h2 { color: var(--strong); }
 .feature-text .facts { margin-top: 0.75rem; }
 .feature-text .date { margin-top: 0.25rem; }
-.feature-text .button { margin-top: 1.75rem; font-size: 1rem; }
+.feature-text .actions { gap: 0.75rem 1.5rem; margin-top: 1.75rem; font-size: 1rem; }
 .next { position: absolute; bottom: clamp(0.25rem, 2svh, 1.5rem); left: calc(50% - 1.375rem); color: var(--dim); pointer-events: auto; }
 .next:hover { color: var(--strong); }
 .date { color: var(--dim); font-variant-numeric: tabular-nums; }
@@ -400,7 +406,7 @@ ul.window-text { display: grid; gap: 0.75rem; padding-left: 1.125rem; list-style
   .feature { align-content: start; padding: calc(var(--top) + var(--lens) + 1.5rem) var(--edge) 1rem; }
   .feature-text { max-width: 36rem; font-size: 1rem; }
   .feature-text .facts { margin-top: 0.5rem; }
-  .feature-text .button { margin-top: 1rem; }
+  .feature-text .actions { margin-top: 1rem; }
   .others-list { width: 100%; }
   /* The model above, the details below. */
   .window-body { grid-template-rows: minmax(0, 44%) minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); }
@@ -434,7 +440,7 @@ ul.window-text { display: grid; gap: 0.75rem; padding-left: 1.125rem; list-style
   h2 { font-size: 1.625rem; }
   .feature { padding-bottom: 1.25rem; }
   .feature-text { font-size: 1rem; }
-  .feature-text .button { margin-top: 0.75rem; }
+  .feature-text .actions { margin-top: 0.75rem; }
   .next { display: none; }
   .simple { --nav: 3rem; padding-bottom: 0; }
   .simple-lead { max-width: none; padding: 0; font-size: 1rem; }
