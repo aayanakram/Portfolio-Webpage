@@ -461,6 +461,8 @@ export class Stage {
     const { stations, opening, calm } = this.options;
     const floats = this.width / this.height > 1 ? WIDE : TALL;
     const shown = 1 - MathUtils.smoothstep(this.flight, 0.06, 0.42);
+    /* On a narrow phone, objects shrink to the width of the view. */
+    const room = Math.tan((this.camera.fov * Math.PI) / 360) * REACH * (this.width / this.height) * 1.02;
     let busy = -1;
 
     for (const [id, held] of this.held) {
@@ -488,7 +490,7 @@ export class Stage {
         if (reveal === 0) held.turn = calm ? 0 : -0.35;
         const angle = angleAt(station);
         pointAt(angle, root.position);
-        root.scale.setScalar(stations[station].size);
+        root.scale.setScalar(Math.min(stations[station].size, room));
         /* Face the arriving camera, tipped forward to show the top. */
         this.turner.rotation.set(0.36, 0.62 + held.turn, 0, "XYZ");
         root.quaternion.setFromAxisAngle(this.up, Math.atan2(-headingAt(angle, this.spot).x, -this.spot.z)).multiply(this.turner.quaternion);
