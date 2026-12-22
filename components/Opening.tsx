@@ -1,7 +1,7 @@
-import Image from "next/image";
 import { entries, opening } from "@/data/entries";
 import { site } from "@/data/site";
 import { SocialLinks } from "./SocialLinks";
+import { Still } from "./Still";
 
 /* The first screen: who this is, and five of the objects floating inside the ring. */
 export function Opening() {
@@ -22,7 +22,7 @@ export function Opening() {
       <div className="opening-stills">
         {opening.map((index) => (
           <a key={index} href={`#${entries[index].id}`}>
-            <Image src={`/stills/${entries[index].model}.webp`} alt={entries[index].title} width={600} height={600} unoptimized loading="eager" />
+            <Still model={entries[index].model} alt={entries[index].title} />
           </a>
         ))}
       </div>

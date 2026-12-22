@@ -16,6 +16,7 @@ import {
   type Material,
 } from "three";
 import { AMBER, BEAM, VIOLET } from "./materials.ts";
+import type { Tone } from "./tone.ts";
 
 /*
  * The accelerator: a ring of magnets around a beam pipe, with a detector at
@@ -29,7 +30,7 @@ const START = Math.PI * 0.94;
 const CELLS_PER_STEP = 10;
 
 /* Keeps the steel yokes from taking on the colour of the amber light, which made them look like wood. */
-const COOL = "outgoingLight = mix(outgoingLight, dot(outgoingLight, vec3(0.3, 0.6, 0.1)) * vec3(0.72, 0.84, 1.16), 0.94);";
+const COOL = "outgoingLight = mix(outgoingLight, dot(outgoingLight, vec3(0.3, 0.6, 0.1)) * uTint, 0.94);";
 
 /* Surface detail drawn in the shader. Each one fades out before its lines get too fine for the screen. */
 type Finish = "plain" | "laminated" | "wound" | "panel";
@@ -91,11 +92,11 @@ export class Ring {
   readonly group = new Group();
   /* Closer to the camera than this, the structure dissolves instead of clipping through the view. */
   readonly near = { value: 1.4 };
-  /* Brightness of the structure, lowered while an object is on show. */
+  /* Strength of the structure, which fades towards the ground while an object is on show. */
   readonly level = { value: 1 };
   private readonly owned: (BufferGeometry | Material)[] = [];
 
-  constructor() {
+  constructor(private readonly tone: Tone) {
     const cells: number[] = [];
     const total = (STATIONS + 1) * CELLS_PER_STEP;
     for (let i = 0; i < total; i++) {
@@ -106,14 +107,14 @@ export class Ring {
     }
     const stations = Array.from({ length: STATIONS }, (_, i) => angleAt(i));
 
-    const iron = this.metal("#353b4c", 0.44, 0.95, "laminated");
-    const winding = this.metal("#e08a63", 0.3, 1, "wound");
-    const copper = this.metal("#c97f5e", 0.26, 1);
-    const steel = this.metal("#8d95a5", 0.3, 1);
-    const paint = this.metal("#0a1c78", 0.42, 0.55, "panel");
+    const iron = this.metal(tone.ring.yoke, 0.44, 0.95, "laminated");
+    const winding = this.metal(tone.ring.coil, 0.3, 1, "wound");
+    const copper = this.metal(tone.ring.copper, 0.26, 1);
+    const steel = this.metal(tone.ring.steel, 0.3, 1);
+    const paint = this.metal(tone.ring.cover, 0.42, 0.55, "panel");
     const cold = this.light(BEAM, 1.7);
-    const warm = this.light(AMBER, 1.5);
-    const hot = this.light(VIOLET, 1.8);
+    const warm = this.light(AMBER, 1.1);
+    const hot = this.light(VIOLET, 1);
 
     /* Magnets: an iron yoke, four copper coils on its inside, and a status light on each corner. */
     this.repeat(frame(8, 3.15, 3.95, 0.95, 0.1), iron, cells);
@@ -155,17 +156,19 @@ export class Ring {
   }
 
   private metal(color: string, roughness: number, metalness: number, finish: Finish = "plain") {
-    return this.dissolving(new MeshStandardMaterial({ color, roughness, metalness, envMapIntensity: 0.42 }), finish);
+    return this.dissolving(new MeshStandardMaterial({ color, roughness, metalness: metalness * this.tone.ring.metalness, envMapIntensity: this.tone.reflection.ring }), finish);
   }
 
   private light(color: string, strength: number) {
-    return this.dissolving(new MeshStandardMaterial({ color: "#000000", emissive: new Color(color), emissiveIntensity: strength }), "plain");
+    return this.dissolving(new MeshStandardMaterial({ color: this.tone.ink(color), emissive: this.tone.ink(color), emissiveIntensity: strength * this.tone.ring.glow }), "plain");
   }
 
   private dissolving(material: MeshStandardMaterial, finish: Finish) {
     material.onBeforeCompile = (shader) => {
       shader.uniforms.uNear = this.near;
       shader.uniforms.uLevel = this.level;
+      shader.uniforms.uGround = { value: new Color(this.tone.ground) };
+      shader.uniforms.uTint = { value: new Vector3(...this.tone.ring.tint) };
       shader.vertexShader = shader.vertexShader
         .replace("#include <common>", "#include <common>\nvarying vec3 vSpot; varying vec3 vFace; varying vec3 vAcross; varying vec3 vUpward;")
         .replace(
@@ -178,10 +181,10 @@ export class Ring {
           #endif`
         );
       shader.fragmentShader = shader.fragmentShader
-        .replace("#include <common>", "#include <common>\nuniform float uNear; uniform float uLevel; varying vec3 vSpot; varying vec3 vFace; varying vec3 vAcross; varying vec3 vUpward;")
+        .replace("#include <common>", "#include <common>\nuniform float uNear; uniform float uLevel; uniform vec3 uGround; uniform vec3 uTint; varying vec3 vSpot; varying vec3 vFace; varying vec3 vAcross; varying vec3 vUpward;")
         .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>\n${FINISHES[finish]}`)
         .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>\n${finish === "wound" ? ROUND : ""}`)
-        .replace("#include <opaque_fragment>", `${finish === "laminated" ? COOL : ""} outgoingLight *= uLevel;\n#include <opaque_fragment>`)
+        .replace("#include <opaque_fragment>", `${finish === "laminated" ? COOL : ""} outgoingLight = mix(uGround, outgoingLight, uLevel);\n#include <opaque_fragment>`)
         .replace(
           "#include <clipping_planes_fragment>",
           `#include <clipping_planes_fragment>

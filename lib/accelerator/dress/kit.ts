@@ -1,5 +1,4 @@
 import {
-  AdditiveBlending,
   BoxGeometry,
   CanvasTexture,
   CatmullRomCurve3,
@@ -27,6 +26,7 @@ import {
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { ObjectModel, Part } from "../model.ts";
+import type { Tone } from "../tone.ts";
 
 export type Point = [number, number, number];
 
@@ -43,9 +43,17 @@ export class Extras {
   private readonly lights: Material[] = [];
   private readonly solids: Material[] = [];
 
+  private readonly tone: Tone;
+
   constructor(model: ObjectModel) {
+    this.tone = model.tone;
     model.inner.add(this.group);
     model.owned.push({ dispose: () => this.dispose() });
+  }
+
+  /* Light that shows through solid parts is seen against the object, not against the ground, so it keeps its colour. */
+  private ink(color: ColorRepresentation, through: boolean) {
+    return through ? new Color(color) : this.tone.ink(color);
   }
 
   curve(points: Point[]) {
@@ -66,14 +74,14 @@ export class Extras {
     return material;
   }
 
-  /* Light that adds to whatever is behind it. Each call makes its own, so it can change alone. `through` shows it through solid parts, and `flat` is for shapes seen from both sides. */
+  /* Light, drawn as the mode needs it. Each call makes its own, so it can change alone. `through` shows it through solid parts, and `flat` is for shapes seen from both sides. */
   glow(color: ColorRepresentation, { through = false, flat = false } = {}) {
     const material = new MeshBasicMaterial({
-      color,
+      color: this.ink(color, through),
       transparent: true,
       depthWrite: false,
       depthTest: !through,
-      blending: AdditiveBlending,
+      blending: this.tone.blending,
       side: flat ? DoubleSide : FrontSide,
       toneMapped: false,
       fog: false,
@@ -99,7 +107,7 @@ export class Extras {
 
   /* Bright beads that can each be moved and resized. `through` shows them through solid parts. */
   beads(count: number, color: ColorRepresentation, through = false) {
-    const material = new MeshBasicMaterial({ color, transparent: true, depthTest: !through, toneMapped: false, fog: false });
+    const material = new MeshBasicMaterial({ color: this.ink(color, through), transparent: true, depthTest: !through, toneMapped: false, fog: false });
     this.solids.push(material);
     const mesh = new InstancedMesh(new IcosahedronGeometry(1, 2), material, count);
     mesh.frustumCulled = false;
@@ -118,7 +126,7 @@ export class Extras {
 
   /* The corners of an upright square, as detection displays draw a box. It faces along y. */
   corners(half: number, width: number, color: ColorRepresentation) {
-    const material = new MeshBasicMaterial({ color, transparent: true, toneMapped: false, fog: false });
+    const material = new MeshBasicMaterial({ color: this.tone.ink(color), transparent: true, toneMapped: false, fog: false });
     this.solids.push(material);
     const long = half * 0.42;
     const bars = [-1, 1].flatMap((x) =>

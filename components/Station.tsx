@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import type { Entry } from "@/data/entries";
 import { useOpenEntry } from "./Accelerator";
+import { Still } from "./Still";
 
 /* One stop on the ring: the text stays in place while its object forms beside it. */
 export function Station({ entry }: { entry: Entry }) {
@@ -23,7 +23,7 @@ export function Station({ entry }: { entry: Entry }) {
         </div>
         {/* The object itself also opens the viewer. The button beside it does the same for keyboards and screen readers. */}
         <div className="station-object" onClick={() => open(entry.id)}>
-          <Image src={`/stills/${entry.model}.webp`} alt={entry.object} width={1200} height={1200} unoptimized />
+          <Still model={entry.model} alt={entry.object} />
         </div>
       </div>
     </article>

@@ -32,7 +32,7 @@ export function phone(model: ObjectModel): Dress {
       c.fillText("Newsroom", 5, 15);
       STEPS.forEach((name, i) => {
         const top = HEAD + i * LANE;
-        c.fillStyle = "#0d1430";
+        c.fillStyle = "#101529";
         c.beginPath();
         c.roundRect(3, top, w - 6, LANE - 2.5, 3);
         c.fill();
@@ -56,7 +56,7 @@ export function phone(model: ObjectModel): Dress {
         if (c.globalAlpha <= 0) continue;
         const top = HEAD + 10 + lane * LANE + (place > 2 ? (place - 2) * 6 : 0);
         const near = Math.min(2, Math.round(lane));
-        c.fillStyle = "#1a2350";
+        c.fillStyle = "#1f2641";
         c.beginPath();
         c.roundRect(6, top, w - 12, 25, 2.4);
         c.fill();
@@ -65,16 +65,16 @@ export function phone(model: ObjectModel): Dress {
         c.roundRect(6, top, 1.6, 25, 0.8);
         c.fill();
         /* Picture and lines of text, drawn as plain blocks. */
-        c.fillStyle = ["#2a3aa0", "#5a3796", "#94683a"][((card % 3) + 3) % 3];
+        c.fillStyle = ["#384576", "#544675", "#886d52"][((card % 3) + 3) % 3];
         c.beginPath();
         c.roundRect(10.5, top + 3.5, 16, 18, 1.4);
         c.fill();
-        c.fillStyle = "#c4cdee";
+        c.fillStyle = "#c6cde7";
         for (const [row, wide, thick] of [[4, 25 - ((card * 5) % 7), 2.4], [9.4, 26, 1.4], [13, 23, 1.4], [16.6, 15 + ((card * 3) % 8), 1.4]]) {
           c.beginPath();
           c.roundRect(29.5, top + row, wide, thick, thick / 2);
           c.fill();
-          c.fillStyle = "#6f7cae";
+          c.fillStyle = "#757e9d";
         }
       }
       c.globalAlpha = 1;

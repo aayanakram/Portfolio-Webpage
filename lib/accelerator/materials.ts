@@ -6,11 +6,11 @@ import {
   type WebGLProgramParametersWithUniforms,
 } from "three";
 
-/* Sanzo Wada, combination 344. */
-export const AMBER = "#ffbf6e";
-export const VIOLET = "#9c52f2";
+/* Sanzo Wada, combination 344, with each colour made quieter. */
+export const AMBER = "#e9c69d";
+export const VIOLET = "#8d72b9";
 /* Lighter blue for light sources: the pure tone is too dark to read as glowing on black. */
-export const BEAM = "#3d63ff";
+export const BEAM = "#5b74ba";
 
 type Pattern = "weave" | "cells" | "brushed" | "grain";
 type Preset = MeshPhysicalMaterialParameters & { pattern?: Pattern; size?: number };
@@ -21,14 +21,14 @@ const PRESETS: Record<string, Preset> = {
   aluminium: { color: "#c3c8d0", metalness: 1, roughness: 0.32, pattern: "brushed", size: 0.5 },
   darkmetal: { color: "#555c6b", metalness: 0.95, roughness: 0.36 },
   steel: { color: "#c3c8d0", metalness: 1, roughness: 0.22 },
-  copper: { color: "#e08748", metalness: 1, roughness: 0.3 },
-  gold: { color: "#f0c25c", metalness: 1, roughness: 0.24 },
-  brass: { color: "#d9b25a", metalness: 1, roughness: 0.3 },
-  pcb: { color: "#081a68", metalness: 0.1, roughness: 0.4, clearcoat: 0.5, clearcoatRoughness: 0.3 },
+  copper: { color: "#c49576", metalness: 1, roughness: 0.3 },
+  gold: { color: "#dec695", metalness: 1, roughness: 0.24 },
+  brass: { color: "#cab589", metalness: 1, roughness: 0.3 },
+  pcb: { color: "#16244a", metalness: 0.1, roughness: 0.4, clearcoat: 0.5, clearcoatRoughness: 0.3 },
   pcbblack: { color: "#20232c", metalness: 0.1, roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.3 },
-  pcbgreen: { color: "#0d3f2a", metalness: 0.1, roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.3 },
-  trace: { color: "#2c52cf", metalness: 0.45, roughness: 0.34, clearcoat: 0.5, clearcoatRoughness: 0.3 },
-  glow: { color: "#0b1024", emissive: BEAM, emissiveIntensity: 2.4, roughness: 0.4 },
+  pcbgreen: { color: "#1f3c2e", metalness: 0.1, roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.3 },
+  trace: { color: "#475f98", metalness: 0.45, roughness: 0.34, clearcoat: 0.5, clearcoatRoughness: 0.3 },
+  glow: { color: "#0c1121", emissive: BEAM, emissiveIntensity: 2.4, roughness: 0.4 },
   black: { color: "#292b32", metalness: 0, roughness: 0.46, pattern: "grain", size: 0.35 },
   white: { color: "#b3b9c6", metalness: 0, roughness: 0.4, clearcoat: 0.3, clearcoatRoughness: 0.3 },
   dish: { color: "#8f98aa", metalness: 0.55, roughness: 0.46 },
@@ -36,24 +36,24 @@ const PRESETS: Record<string, Preset> = {
   rubber: { color: "#222429", metalness: 0, roughness: 0.82 },
   chip: { color: "#25272d", metalness: 0, roughness: 0.55, pattern: "grain", size: 0.12 },
   ink: { color: "#dfe3ea", metalness: 0, roughness: 0.7 },
-  glass: { color: "#0b1330", metalness: 0, roughness: 0.04, transparent: true, opacity: 0.1, envMapIntensity: 1.6, side: DoubleSide, depthWrite: false },
-  darkglass: { color: "#0b1024", metalness: 0.2, roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.04 },
-  lens: { color: "#140f38", metalness: 0.4, roughness: 0.04, clearcoat: 1, clearcoatRoughness: 0.02, iridescence: 1, iridescenceIOR: 1.9 },
-  blue: { color: "#0726ae", metalness: 0.05, roughness: 0.38, clearcoat: 0.5, clearcoatRoughness: 0.25 },
-  amber: { color: "#d98e36", metalness: 0.02, roughness: 0.4, clearcoat: 0.4, clearcoatRoughness: 0.25 },
-  violet: { color: "#6a30bd", metalness: 0.05, roughness: 0.38, clearcoat: 0.5, clearcoatRoughness: 0.25 },
-  red: { color: "#c22f2c", metalness: 0, roughness: 0.45 },
-  green: { color: "#4c9b4a", metalness: 0, roughness: 0.55, side: DoubleSide },
-  leafvein: { color: "#a3c97a", metalness: 0, roughness: 0.55, side: DoubleSide },
-  solar: { color: "#0a1650", metalness: 0.55, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.08, pattern: "cells", size: 60 },
-  foil: { color: "#e5a94a", metalness: 1, roughness: 0.34 },
+  glass: { color: "#0e1428", metalness: 0, roughness: 0.04, transparent: true, opacity: 0.1, envMapIntensity: 1.6, side: DoubleSide, depthWrite: false },
+  darkglass: { color: "#0c1121", metalness: 0.2, roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.04 },
+  lens: { color: "#14132c", metalness: 0.4, roughness: 0.04, clearcoat: 1, clearcoatRoughness: 0.02, iridescence: 1, iridescenceIOR: 1.9 },
+  blue: { color: "#253d77", metalness: 0.05, roughness: 0.38, clearcoat: 0.5, clearcoatRoughness: 0.25 },
+  amber: { color: "#c09871", metalness: 0.02, roughness: 0.4, clearcoat: 0.4, clearcoatRoughness: 0.25 },
+  violet: { color: "#604e8c", metalness: 0.05, roughness: 0.38, clearcoat: 0.5, clearcoatRoughness: 0.25 },
+  red: { color: "#9c5851", metalness: 0, roughness: 0.45 },
+  green: { color: "#6b9269", metalness: 0, roughness: 0.55, side: DoubleSide },
+  leafvein: { color: "#adc398", metalness: 0, roughness: 0.55, side: DoubleSide },
+  solar: { color: "#121d3b", metalness: 0.55, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.08, pattern: "cells", size: 60 },
+  foil: { color: "#d0b083", metalness: 1, roughness: 0.34 },
   screen: { color: "#05070f", metalness: 0, roughness: 0.12, clearcoat: 1 },
-  paint: { color: "#0b2bbd", metalness: 0.55, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.06 },
+  paint: { color: "#2a4481", metalness: 0.55, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.06 },
   solder: { color: "#b9bec7", metalness: 1, roughness: 0.36 },
   cream: { color: "#b5b0a4", metalness: 0, roughness: 0.6 },
-  ledblue: { color: "#0a1238", emissive: BEAM, emissiveIntensity: 1.5, roughness: 0.3 },
-  ledamber: { color: "#3a2810", emissive: AMBER, emissiveIntensity: 1.1, roughness: 0.3 },
-  ledviolet: { color: "#22103c", emissive: VIOLET, emissiveIntensity: 1.4, roughness: 0.3 },
+  ledblue: { color: "#0e152c", emissive: BEAM, emissiveIntensity: 1.5, roughness: 0.3 },
+  ledamber: { color: "#372917", emissive: AMBER, emissiveIntensity: 1.1, roughness: 0.3 },
+  ledviolet: { color: "#1f1630", emissive: VIOLET, emissiveIntensity: 1.4, roughness: 0.3 },
   ledwhite: { color: "#ffffff", emissive: "#ffffff", emissiveIntensity: 1.2, roughness: 0.3 },
 };
 

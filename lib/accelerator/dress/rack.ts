@@ -32,7 +32,7 @@ export function rack(model: ObjectModel): Dress {
     mesh.position.set(28, -2.86, 18.25);
   });
   screen.draw((c, w, h) => {
-    c.fillStyle = "#060b22";
+    c.fillStyle = "#070c1d";
     c.fillRect(0, 0, w, h);
     c.fillStyle = "#e8ecf8";
     c.font = "600 4px Inter, system-ui, sans-serif";

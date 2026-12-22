@@ -28,6 +28,14 @@ export function Accelerator({ children }: { children: ReactNode }) {
   const [failed, setFailed] = useState<string[]>([]);
   const [lost, setLost] = useState(false);
   const closing = useRef(false);
+  /* Counts changes between dark and light mode. Each one needs a new scene. */
+  const [scene, setScene] = useState(0);
+
+  useEffect(() => {
+    const change = () => setScene((count) => count + 1);
+    window.addEventListener("themechange", change);
+    return () => window.removeEventListener("themechange", change);
+  }, []);
 
   useEffect(() => {
     let made: Stage | null = null;
@@ -56,6 +64,7 @@ export function Accelerator({ children }: { children: ReactNode }) {
           opening,
           calm: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
           light: small || window.matchMedia("(pointer: coarse)").matches,
+          mode: root.dataset.theme === "light" ? "light" : "dark",
           tag: tag.current,
           onReady: () => (root.dataset.stage = "on"),
           onLost: (gone) => {
@@ -89,10 +98,13 @@ export function Accelerator({ children }: { children: ReactNode }) {
       stop.abort();
       sizes.disconnect();
       made?.dispose();
-      delete root.dataset.stage;
+      /* Shows neither the scene nor the still pictures until the next scene is ready. */
+      root.dataset.stage = "wait";
       setStage(null);
+      setLost(false);
+      setFailed([]);
     };
-  }, []);
+  }, [scene]);
 
   /* The viewer is a step in the browser's history, so that Back on a phone closes it. */
   const open = useCallback((id: string) => {

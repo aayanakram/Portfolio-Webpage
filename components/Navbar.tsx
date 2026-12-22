@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { navLinks, site } from "@/data/site";
+import { ThemeToggle } from "./ThemeToggle";
 
 export function Navbar() {
   const [active, setActive] = useState("");
@@ -58,6 +59,7 @@ export function Navbar() {
           )}
         </div>
 
+        <ThemeToggle />
         <button
           className={`nav-menu-button${open ? " is-open" : ""}`}
           type="button"

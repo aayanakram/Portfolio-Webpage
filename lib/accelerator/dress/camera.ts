@@ -14,7 +14,7 @@ export function camera(model: ObjectModel): Dress {
   const items = [
     { geometry: new SphereGeometry(10, 40, 24), color: "#dfe3ec", half: 12.5, at: [-42, -134, 74], tint: AMBER, pace: 0.7 },
     { geometry: new BoxGeometry(15, 15, 15).rotateX(0.5).rotateZ(0.6), color: BEAM, half: 14.5, at: [-6, -138, 106], tint: BEAM, pace: 0.9 },
-    { geometry: new ConeGeometry(9.5, 20, 40).rotateX(Math.PI / 2), color: "#f0a03c", half: 13, at: [32, -130, 80], tint: VIOLET, pace: 0.8 },
+    { geometry: new ConeGeometry(9.5, 20, 40).rotateX(Math.PI / 2), color: "#d5ab7f", half: 13, at: [32, -130, 80], tint: VIOLET, pace: 0.8 },
   ].map(({ geometry, color, half, at, tint, pace }) => {
     const shape = new Mesh(geometry, extras.paint(color, 0.35));
     extras.group.add(shape);

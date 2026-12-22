@@ -1,6 +1,6 @@
 /*
  * The two interactive demos: the breadboard adder (lib/adderBoard.js) and the radar
- * tracker (lib/droneRadar.js). Parts keep their real colours; the mat under them is navy.
+ * tracker (lib/droneRadar.js). Parts keep the hues of the real ones, made quieter; the mat under them is navy, or pale grey in light mode.
  */
 .adder-demo { margin: 1.2rem 0 1.6rem; }
 
@@ -26,13 +26,13 @@
   gap: 3px;
   padding: 4px 5px;
   border-radius: 4px;
-  background: #1f55c4;
+  background: #3a5d9f;
 }
-.adder-hint-icon i { width: 5px; height: 14px; border-radius: 1.5px; background: linear-gradient(#f6f6f2 0 50%, #123a94 50%); }
-.adder-hint-icon i:nth-child(2) { background: linear-gradient(#123a94 0 50%, #f6f6f2 50%); }
+.adder-hint-icon i { width: 5px; height: 14px; border-radius: 1.5px; background: linear-gradient(#f6f6f2 0 50%, #264177 50%); }
+.adder-hint-icon i:nth-child(2) { background: linear-gradient(#264177 0 50%, #f6f6f2 50%); }
 
 .adder-board-frame {
-  --mat: radial-gradient(120% 90% at 50% 40%, #1a2444, #0e1530);
+  --mat: radial-gradient(120% 90% at 50% 40%, #1e253b, #10162a);
   --mat-edge: rgb(255 255 255 / 0.12);
   --mat-shadow: rgb(0 0 0 / 0.4);
   overflow-x: auto;
@@ -40,6 +40,11 @@
   border: 1px solid var(--mat-edge);
   border-radius: 0.9rem;
   background: var(--mat);
+}
+:root[data-theme="light"] .adder-board-frame {
+  --mat: radial-gradient(120% 90% at 50% 40%, #d9dde5, #c4cad6);
+  --mat-edge: rgb(0 0 0 / 0.14);
+  --mat-shadow: rgb(0 0 0 / 0.26);
 }
 .adder-board {
   display: block;
@@ -57,11 +62,11 @@
 .adder-board .bb-channel { fill: #dcd7c8; }
 .adder-board .bb-groove { fill: none; stroke: #e2ddce; stroke-width: 1; }
 .adder-board .bb-holes { fill: #2a2a28; }
-.adder-board .rail-plus { stroke: #d8322c; stroke-width: 0.9; }
-.adder-board .rail-minus { stroke: #2462d0; stroke-width: 0.9; }
+.adder-board .rail-plus { stroke: #b8594f; stroke-width: 0.9; }
+.adder-board .rail-minus { stroke: #4368aa; stroke-width: 0.9; }
 .adder-board .bb-silk text { fill: #a39d8b; font-size: 3.4px; text-anchor: middle; }
-.adder-board .bb-silk .bb-plus { fill: #d8322c; font-size: 6px; font-weight: 700; }
-.adder-board .bb-silk .bb-minus { fill: #2462d0; font-size: 6px; font-weight: 700; }
+.adder-board .bb-silk .bb-plus { fill: #b8594f; font-size: 6px; font-weight: 700; }
+.adder-board .bb-silk .bb-minus { fill: #4368aa; font-size: 6px; font-weight: 700; }
 .adder-board .silk-top path { fill: none; stroke: #7d7767; stroke-width: 0.7; }
 .adder-board .silk-top text { fill: #5d584b; font-size: 6px; font-weight: 700; text-anchor: middle; }
 .adder-board .silk-top .silk-bit { font-size: 3.6px; font-weight: 400; }
@@ -75,7 +80,7 @@
 .adder-board .w-shine { stroke: #ffffff; stroke-width: 0.55; opacity: 0.2; transition: opacity 140ms ease, stroke-width 140ms ease; }
 .adder-board .w.is-high .w-shine { stroke-width: 0.85; opacity: 0.95; }
 .adder-board .w-end { fill: #c9ccd1; stroke: #4a4a4a; stroke-width: 0.4; }
-.adder-board .pw-vcc .w-line { stroke: #d8322c; }
+.adder-board .pw-vcc .w-line { stroke: #b8594f; }
 .adder-board .pw-gnd .w-line { stroke: #262626; }
 .adder-board .pw-gnd .w-under { stroke: #000000; }
 .adder-board .pw-gnd .w-shine { opacity: 0.4; stroke-width: 0.7; }
@@ -92,43 +97,43 @@
 .adder-board .sip text { fill: #d9d6cf; font-size: 3.6px; text-anchor: middle; }
 
 /* DIP switches */
-.adder-board .dip-body { fill: #1f55c4; }
+.adder-board .dip-body { fill: #3a5d9f; }
 .adder-board .dip-top { fill: #ffffff; opacity: 0.14; }
 .adder-board .dip-on { fill: #e6ecff; font-size: 3.4px; font-weight: 700; }
 .adder-board .dip-num { fill: #e6ecff; font-size: 3.6px; text-anchor: middle; }
-.adder-board .dip-slot { fill: #102f7d; }
+.adder-board .dip-slot { fill: #1f3565; }
 .adder-board .dip-knob { fill: #f6f6f2; transform: translateY(7.4px); transition: transform 140ms ease; }
 .adder-board .dip-sw.is-on .dip-knob { transform: none; }
 .adder-board .dip-hit { fill: transparent; }
 .adder-board .dip-sw { cursor: pointer; outline: none; }
-.adder-board .dip-sw:hover .dip-slot { fill: #0a2261; }
-.adder-board .dip-sw:focus-visible .dip-slot { stroke: #ffd24a; stroke-width: 0.9; }
+.adder-board .dip-sw:hover .dip-slot { fill: #15274f; }
+.adder-board .dip-sw:focus-visible .dip-slot { stroke: #f1d58a; stroke-width: 0.9; }
 
 /* Arduino Uno */
 .adder-board .uno-shadow { fill: var(--mat-shadow); }
-.adder-board .uno-pcb { fill: #0d7f8b; stroke: #075a63; stroke-width: 0.8; }
+.adder-board .uno-pcb { fill: #3f7b83; stroke: #28585e; stroke-width: 0.8; }
 .adder-board .uno-trace { fill: none; stroke: #ffffff; stroke-width: 1.1; opacity: 0.1; stroke-linecap: round; stroke-linejoin: round; }
 .adder-board .uno-usb { fill: #aeb3b9; }
 .adder-board .uno-usb-top { fill: #cfd3d8; }
 .adder-board .uno-jack { fill: #161616; }
 .adder-board .uno-jack-top { fill: #2b2b2b; }
 .adder-board .uno-reset { fill: #c9ccd0; }
-.adder-board .uno-reset-cap { fill: #9c2f2a; }
+.adder-board .uno-reset-cap { fill: #88443e; }
 .adder-board .uno-ic { fill: #1b1b1b; }
 .adder-board .uno-xtal { fill: #cfd3d8; stroke: #8c9197; stroke-width: 0.5; }
 .adder-board .uno-cap { fill: #8f959b; }
 .adder-board .uno-cap-top { fill: #c6cacf; }
 .adder-board .uno-header { fill: #121212; }
 .adder-board .uno-socket { fill: #3d3d3d; }
-.adder-board .uno-pin { fill: #d5b548; }
+.adder-board .uno-pin { fill: #cbb777; }
 .adder-board .uno-silk text { fill: #ffffff; opacity: 0.88; font-size: 3px; text-anchor: middle; }
 .adder-board .uno-silk .uno-silk-group { font-size: 3.6px; letter-spacing: 0.08em; opacity: 0.7; }
 .adder-board .uno-mcu-label { fill: #bdbdb7; font-size: 5.6px; text-anchor: middle; letter-spacing: 0.04em; }
 .adder-board .uno-name { fill: #ffffff; opacity: 0.94; font: 700 22px var(--sans); text-anchor: middle; letter-spacing: 0.04em; }
 .adder-board .uno-brand { fill: #ffffff; opacity: 0.8; font: 600 6px var(--sans); text-anchor: middle; letter-spacing: 0.32em; }
-.adder-board .uno-led { fill: #6f6436; }
-.adder-board .uno-led-on { fill: #63e274; }
-.adder-board .uno-led-l.is-on { fill: #ffb43d; }
+.adder-board .uno-led { fill: #6c6443; }
+.adder-board .uno-led-on { fill: #90d795; }
+.adder-board .uno-led-l.is-on { fill: #ebbc7b; }
 .adder-board .uno-led-text { fill: #ffffff; opacity: 0.75; font-size: 3px; text-anchor: end; }
 .adder-board .usb-cable-under { stroke: rgb(0 0 0 / 0.35); stroke-width: 12; stroke-linecap: round; transform: translate(1px, 2.5px); }
 .adder-board .usb-cable { stroke: #2c2c2c; stroke-width: 9; stroke-linecap: round; }
@@ -138,7 +143,7 @@
 .adder-board .sevenseg-body { fill: #2a2a2d; }
 .adder-board .sevenseg-face { fill: #0e0e10; }
 .adder-board .seg { fill: #35110f; transition: fill 120ms ease; }
-.adder-board .seg.is-on { fill: #ff4332; filter: drop-shadow(0 0 2.2px rgb(255 60 44 / 0.9)); }
+.adder-board .seg.is-on { fill: #da6e5f; filter: drop-shadow(0 0 2.2px rgb(218 110 95 / 0.9)); }
 
 /* Result line under the bench */
 .adder-result {
@@ -170,12 +175,12 @@
     gap: 0.3rem;
     padding: 1.15rem 0.5rem 0.5rem;
     border-radius: 0.6rem;
-    background: #1f55c4;
-    box-shadow: 0 2px 0 #123a94, 0 6px 14px rgb(0 0 0 / 0.18);
+    background: #3a5d9f;
+    box-shadow: 0 2px 0 #264177, 0 6px 14px rgb(0 0 0 / 0.18);
   }
   .adder-dip-on { position: absolute; top: 0.25rem; left: 0.65rem; color: #e6ecff; font: 700 0.62rem var(--mono); letter-spacing: 0.08em; }
   .adder-dip-sw { display: grid; justify-items: center; gap: 0.25rem; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  .adder-dip-slot { display: block; width: 100%; max-width: 2.1rem; height: 3.1rem; padding: 3px; border-radius: 5px; background: #102f7d; }
+  .adder-dip-slot { display: block; width: 100%; max-width: 2.1rem; height: 3.1rem; padding: 3px; border-radius: 5px; background: #1f3565; }
   .adder-dip-knob { display: block; height: 50%; border-radius: 3px; background: #f6f6f2; box-shadow: 0 1px 2px rgb(0 0 0 / 0.4); transform: translateY(100%); transition: transform 140ms ease; }
   .adder-dip-sw.is-on .adder-dip-knob { transform: none; }
   .adder-dip-label { color: #e6ecff; font: 0.68rem var(--mono); }
@@ -213,17 +218,17 @@
   --ink-2: rgb(var(--ink-rgb) / 0.72);
   --ink-3: rgb(var(--ink-rgb) / 0.62);
   --rule: rgb(var(--ink-rgb) / 0.12);
-  --surface: #0d1430;
-  --scope: radial-gradient(120% 90% at 40% 40%, #1a2444, #0e1530);
+  --surface: #101529;
+  --scope: radial-gradient(120% 90% at 40% 40%, #1e253b, #10162a);
   --scope-edge: rgb(255 255 255 / 0.12);
-  --glass: rgb(8 13 34 / 0.66);
+  --glass: rgb(12 16 30 / 0.66);
   --panel: rgb(0 0 0 / 0.2);
   --body: #e9edf8;
   --shade: rgb(0 0 0 / 0.35);
   --c-truth: #f1f4fb;
-  --c-raw: #2fa86a;
-  --c-cv: #4f8fe8;
-  --c-ca: #d9722f;
+  --c-raw: #5ea078;
+  --c-cv: #6991c9;
+  --c-ca: #c2805b;
   --ink: rgb(var(--ink-rgb));
   display: grid;
   grid-template-columns: minmax(0, 1fr) 15.5rem;
@@ -233,6 +238,24 @@
   background: var(--scope);
   color: var(--ink);
   font-family: var(--mono);
+}
+:root[data-theme="light"] .drone-frame {
+  --ink-rgb: 18 26 48;
+  --ink-gain: 1.35; /* dark lines on grey need a little more strength than light lines on dark */
+  --ink-2: rgb(var(--ink-rgb) / 0.82);
+  --ink-3: rgb(var(--ink-rgb) / 0.72);
+  --rule: rgb(var(--ink-rgb) / 0.16);
+  --surface: #d8dce5;
+  --scope: radial-gradient(120% 90% at 40% 40%, #e0e4ec, #ced4df);
+  --scope-edge: rgb(0 0 0 / 0.14);
+  --glass: rgb(255 255 255 / 0.62);
+  --panel: rgb(255 255 255 / 0.3);
+  --body: #2b3550;
+  --shade: rgb(0 0 0 / 0.2);
+  --c-truth: #121a30;
+  --c-raw: #3d7554;
+  --c-cv: #4068aa;
+  --c-ca: #a15e3c;
 }
 .drone-frame button { font-family: inherit; color: inherit; cursor: pointer; }
 .drone-frame :focus-visible { outline: 2px solid rgb(var(--ink-rgb) / 0.8); outline-offset: 2px; }

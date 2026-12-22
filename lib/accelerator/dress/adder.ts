@@ -31,9 +31,9 @@ export function adder(model: ObjectModel): Dress {
     drawn = text;
     const sum = values[0] + values[1];
     screen.draw((c, w, h) => {
-      c.fillStyle = "#070a1c";
+      c.fillStyle = "#070a1a";
       c.fillRect(0, 0, w, h);
-      c.fillStyle = "#d7def5";
+      c.fillStyle = "#d7def4";
       c.font = "600 2.7px Inter, system-ui, sans-serif";
       c.fillText(text, 1.1, 4.6);
       c.fillText("=", 1.1, 8.4);
@@ -83,7 +83,7 @@ function digit(c: CanvasRenderingContext2D, x: number, y: number, value: number 
   c.lineCap = "round";
   bars.forEach(([x1, y1, x2, y2], i) => {
     const lit = value !== null && (DIGITS[value] >> i) & 1;
-    c.strokeStyle = lit ? AMBER : "#1a1f38";
+    c.strokeStyle = lit ? AMBER : "#1b2033";
     /* Leaves a small gap where bars meet. */
     const [dx, dy] = [Math.sign(x2 - x1) * 0.55, Math.sign(y2 - y1) * 0.55];
     c.beginPath();
@@ -94,7 +94,7 @@ function digit(c: CanvasRenderingContext2D, x: number, y: number, value: number 
 }
 
 function wires(extras: Extras) {
-  const colors = [BEAM, AMBER, VIOLET, "#d9dce6", "#1d2030", "#c23a34"];
+  const colors = [BEAM, AMBER, VIOLET, "#d9dce6", "#1d2030", "#9e5c55"];
   let made = 0;
   const hop = (x1: number, y1: number, x2: number, y2: number, rise: number, z1 = TOP - 1, z2 = TOP - 1, color = colors[made % colors.length]) => {
     const lean = (chance(made++) - 0.5) * 6;
@@ -118,12 +118,12 @@ function wires(extras: Extras) {
     hop(col(c + 2), 13.97, col(c - 4), 11.43, 7 + (i % 2) * 2);
   });
   for (const c of [44, 36, 28, 20, 12]) {
-    hop(col(c), 13.97, col(c), 20.3, 4, TOP - 1, TOP - 1, "#c23a34");
+    hop(col(c), 13.97, col(c), 20.3, 4, TOP - 1, TOP - 1, "#9e5c55");
     hop(col(c + 6), -13.97, col(c + 6), -20.3, 4, TOP - 1, TOP - 1, "#1d2030");
   }
   /* The Arduino reads the sum and drives the display. */
   for (let k = 0; k < 7; k++) hop(-95.2 + (k + 2) * 2.54, 24, col(2 + k), 13.97 - (k % 2) * 2.54, 11 + k * 1.1, 14.6);
   for (let k = 0; k < 3; k++) hop(col(12 + k * 2), -13.97, -89 + 13.5 + k * 2.54, -24, 12 + k * 2, TOP - 1, 14.6);
-  hop(-89 - 8 + 4 * 2.54, -24, col(3), -22.84, 9, 14.6, TOP - 1, "#c23a34");
+  hop(-89 - 8 + 4 * 2.54, -24, col(3), -22.84, 9, 14.6, TOP - 1, "#9e5c55");
   hop(-89 - 8 + 5 * 2.54, -24, col(4), -20.3, 11, 14.6, TOP - 1, "#1d2030");
 }

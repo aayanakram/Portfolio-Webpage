@@ -18,8 +18,8 @@ export function motor(model: ObjectModel): Dress {
   rotor.position.z = SHAFT;
   twin.add(rotor);
   extras.group.add(twin);
-  const still = new LineBasicMaterial({ color: BEAM, transparent: true, fog: false });
-  const turning = new LineBasicMaterial({ color: AMBER, transparent: true, fog: false });
+  const still = new LineBasicMaterial({ color: model.tone.ink(BEAM), transparent: true, fog: false });
+  const turning = new LineBasicMaterial({ color: model.tone.ink(AMBER), transparent: true, fog: false });
   model.owned.push(still, turning);
   for (const part of model.parts) {
     const spins = part.tag === "rotor";

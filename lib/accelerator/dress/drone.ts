@@ -6,7 +6,7 @@ import { Extras, lamp } from "./kit.ts";
 /* Turning propellers, blinking arm and board lights, and the power leads. */
 export function drone(model: ObjectModel): Dress {
   const extras = new Extras(model);
-  extras.wire([[4, 86, 60], [5, 78, 40], [6, 62, 26], [6, 40, 17], [6, 24, 15]], 3.4, "#b8302c");
+  extras.wire([[4, 86, 60], [5, 78, 40], [6, 62, 26], [6, 40, 17], [6, 24, 15]], 3.4, "#95544d");
   extras.wire([[-4, 86, 60], [-5, 78, 40], [-6, 62, 26], [-6, 40, 17], [-6, 24, 15]], 3.4, "#1b1c21");
   extras.wire([[0, 86, 60], [0, 78, 30], [0, 50, 23], [0, 20, 25]], 1.4, AMBER);
 

@@ -1,11 +1,11 @@
 "use client";
 
-import Image from "next/image";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { entries } from "@/data/entries";
 import type { Stage } from "@/lib/accelerator/stage";
+import { Still } from "./Still";
 
 const demos = {
   adder: dynamic(() => import("./AdderBoard").then((file) => file.AdderBoard), { ssr: false }),
@@ -156,9 +156,7 @@ export function Viewer({ stage, tag, id, parts, failed, onClose, onMove }: Props
       }}
     >
       <div ref={view} className="viewer-view" tabIndex={-1} hidden={Demo !== null}>
-        {entry && (!stage || failed) && (
-          <Image className="viewer-still" src={`/stills/${entry.model}.webp`} alt={entry.object} width={1200} height={1200} unoptimized />
-        )}
+        {entry && (!stage || failed) && <Still className="viewer-still" model={entry.model} alt={entry.object} />}
         {stage && !parts && !failed && <p className="viewer-wait">Loading the model</p>}
         <div ref={tag} className="part-name" aria-hidden="true" hidden />
       </div>

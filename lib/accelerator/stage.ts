@@ -2,6 +2,7 @@ import {
   CatmullRomCurve3,
   Color,
   Fog,
+  type Group,
   MathUtils,
   NeutralToneMapping,
   Object3D,
@@ -20,6 +21,7 @@ import { Pace } from "./pace.ts";
 import { layoutTimeline, sampleTimeline, type Moment, type Span, type Timeline } from "./path.ts";
 import { angleAt, headingAt, pointAt, Ring, RING } from "./ring.ts";
 import { studioLights, studioReflections } from "./studio.ts";
+import { TONES, type Tone } from "./tone.ts";
 import { Viewer, type Insets } from "./viewer.ts";
 
 export type StationObject = { model: string; size: number };
@@ -31,6 +33,7 @@ export type StageOptions = {
   calm: boolean;
   /* Phones and other small devices get simpler models, fewer particles and fewer pixels. */
   light: boolean;
+  mode: "dark" | "light";
   /* Carries the name of the part under the pointer in the viewer. */
   tag: HTMLElement;
   onReady(): void;
@@ -74,8 +77,9 @@ export class Stage {
   private readonly renderer: WebGLRenderer;
   private readonly scene = new Scene();
   private readonly camera = new PerspectiveCamera(FOV, 1, 0.05, 420);
-  private readonly fog = new Fog("#000000", 100, 400);
-  private readonly lights = studioLights();
+  private readonly tone: Tone;
+  private readonly fog: Fog;
+  private readonly lights: Group;
   private readonly burst = new PointLight(VIOLET, 0, 40, 1.6);
   private readonly ring: Ring;
   private readonly beams: Beams;
@@ -117,19 +121,22 @@ export class Stage {
     private readonly host: HTMLElement,
     private readonly options: StageOptions
   ) {
+    const tone = (this.tone = TONES[options.mode]);
     this.canvas = document.createElement("canvas");
     this.renderer = new WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: "high-performance" });
     this.renderer.toneMapping = NeutralToneMapping;
-    this.renderer.setClearColor("#000000");
+    this.renderer.setClearColor(tone.ground);
     this.pace = new Pace(Math.min(window.devicePixelRatio || 1, options.light ? 1.75 : 2));
-    this.reflections = studioReflections(this.renderer);
+    this.reflections = studioReflections(this.renderer, tone);
+    this.lights = studioLights(tone);
+    this.fog = new Fog(tone.ground, 100, 400);
 
     this.forms = options.stations.map(() => 0);
-    this.ring = new Ring();
-    this.beams = new Beams(options.light ? 500 : 1100);
-    this.collision = new Collision(options.light ? 2600 : 6500);
+    this.ring = new Ring(tone);
+    this.beams = new Beams(options.light ? 500 : 1100, tone);
+    this.collision = new Collision(options.light ? 2600 : 6500, tone);
     this.scene.fog = this.fog;
-    this.scene.background = new Color("#000000");
+    this.scene.background = new Color(tone.ground);
     this.scene.add(this.ring.group, this.beams.group, this.collision.group, this.lights, this.burst);
     this.viewer = new Viewer(this.canvas, options.tag, options.calm);
     this.applyReflections();
@@ -164,7 +171,7 @@ export class Stage {
     this.canvas.addEventListener(
       "webglcontextrestored",
       () => {
-        this.reflections = studioReflections(this.renderer);
+        this.reflections = studioReflections(this.renderer, tone);
         this.applyReflections();
         this.lost = false;
         this.seen = "";
@@ -179,8 +186,8 @@ export class Stage {
 
   private applyReflections() {
     this.scene.environment = this.viewer.scene.environment = this.reflections;
-    this.scene.environmentIntensity = 1.3;
-    this.viewer.scene.environmentIntensity = 1.7;
+    this.scene.environmentIntensity = this.tone.reflection.scene;
+    this.viewer.scene.environmentIntensity = this.tone.reflection.viewer;
   }
 
   /* Page positions of the station sections, measured by the page. */
@@ -274,21 +281,29 @@ export class Stage {
   private fetch(id: string) {
     const held = this.held.get(id);
     if (held) return Promise.resolve(held);
+    /* The mode can change while a model loads, which ends this stage. */
+    const ended = this.stop.signal;
     let wait = this.loading.get(id);
     if (!wait) {
-      wait = loadModel(id, this.options.light)
+      wait = loadModel(id, this.options.light, this.tone)
         .then(async (model) => {
           model.setReveal(1);
-          await this.renderer.compileAsync(model.root, this.camera, this.scene);
+          if (!ended.aborted) await this.renderer.compileAsync(model.root, this.camera, this.scene);
           model.setReveal(0);
+          if (ended.aborted) {
+            model.dispose();
+            return null;
+          }
           const made = { model, dress: dressFor(model), turn: 0 };
           this.held.set(id, made);
           this.failed.delete(id);
           return made;
         })
         .catch(() => {
-          this.failed.add(id);
-          this.options.onFail(id);
+          if (!ended.aborted) {
+            this.failed.add(id);
+            this.options.onFail(id);
+          }
           return null;
         })
         .finally(() => this.loading.delete(id));
@@ -514,7 +529,7 @@ export class Stage {
     const lit = Math.max(0, moment.active);
     pointAt(angleAt(busy < 0 ? lit : busy), this.burst.position).y = 0.4;
     const flash = leaving ? 0 : MathUtils.smoothstep(form, 0, 0.08) * (1 - MathUtils.smoothstep(form, 0.12, 0.7));
-    this.burst.intensity = flash * 420;
+    this.burst.intensity = flash * this.tone.flash;
   }
 
   private readonly up = new Vector3(0, 1, 0);
@@ -562,6 +577,8 @@ export class Stage {
     this.collision.dispose();
     this.reflections.dispose();
     this.renderer.dispose();
+    /* Browsers keep only a few of these alive at once. */
+    this.renderer.forceContextLoss();
     this.canvas.remove();
   }
 }

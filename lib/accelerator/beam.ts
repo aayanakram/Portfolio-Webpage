@@ -1,8 +1,6 @@
 import {
-  AdditiveBlending,
   BufferAttribute,
   BufferGeometry,
-  Color,
   DoubleSide,
   Group,
   InstancedBufferAttribute,
@@ -19,6 +17,7 @@ import { MeshSurfaceSampler } from "three/examples/jsm/math/MeshSurfaceSampler.j
 import { AMBER, BEAM, VIOLET } from "./materials.ts";
 import type { ObjectModel } from "./model.ts";
 import { angleAt, headingAt, pointAt, RING } from "./ring.ts";
+import type { Tone } from "./tone.ts";
 
 /* Small repeatable random numbers, so every visit draws the same collisions. */
 function random(seed: number) {
@@ -29,25 +28,27 @@ function random(seed: number) {
   };
 }
 
-const glow = { side: DoubleSide, transparent: true, depthWrite: false, blending: AdditiveBlending } as const;
+const glow = ({ blending }: Tone) => ({ side: DoubleSide, transparent: true, depthWrite: false, blending });
 
 /* The two counter-rotating beams: a bright core, and streaks of particles around it. */
 export class Beams {
   readonly group = new Group();
-  private readonly uniforms = {
-    uTravel: { value: 0 },
-    uStretch: { value: 1 },
-    uStrength: { value: 1 },
-    uClear: { value: new Vector3() },
-    uClearing: { value: 0 },
-    uFar: { value: 40 },
-    uCold: { value: new Color(BEAM) },
-    uWarm: { value: new Color(AMBER) },
-  };
+  private readonly uniforms;
   private readonly core: Mesh<BufferGeometry, ShaderMaterial>;
   private readonly streaks: Mesh<InstancedBufferGeometry, ShaderMaterial>;
 
-  constructor(count: number) {
+  constructor(count: number, tone: Tone) {
+    this.uniforms = {
+      uTravel: { value: 0 },
+      uStretch: { value: 1 },
+      uStrength: { value: 1 },
+      uClear: { value: new Vector3() },
+      uClearing: { value: 0 },
+      uFar: { value: 40 },
+      uCold: { value: tone.ink(BEAM) },
+      uWarm: { value: tone.ink(AMBER) },
+      uCore: { value: tone.ink("#ffffff") },
+    };
     const shared = `uniform vec3 uClear; uniform float uClearing; uniform float uFar; uniform float uStrength;
       float clearing(vec3 p) { return 1.0 - uClearing * (1.0 - smoothstep(1.2, 4.2, distance(p, uClear))); }
       float haze(float d) { return 1.0 - smoothstep(uFar * 0.35, uFar, d); }`;
@@ -66,7 +67,7 @@ export class Beams {
     this.core = new Mesh(
       ribbon,
       new ShaderMaterial({
-        ...glow,
+        ...glow(tone),
         uniforms: this.uniforms,
         vertexShader: `varying vec3 vWorld; varying float vDepth; varying float vAcross;
           void main() {
@@ -77,10 +78,10 @@ export class Beams {
             vWorld = centre + side * position.y * max(0.2, depth * 0.0075);
             vAcross = position.y; vDepth = depth;
             gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0); }`,
-        fragmentShader: `${shared} uniform vec3 uCold; varying vec3 vWorld; varying float vDepth; varying float vAcross;
+        fragmentShader: `${shared} uniform vec3 uCold; uniform vec3 uCore; varying vec3 vWorld; varying float vDepth; varying float vAcross;
           void main() {
             float d = abs(vAcross); float halo = pow(1.0 - d, 2.2); float heart = 1.0 - smoothstep(0.08, 0.24, d);
-            gl_FragColor = vec4(mix(uCold, vec3(1.0), heart), (halo * 0.55 + heart * 0.8) * uStrength * clearing(vWorld) * haze(vDepth) * smoothstep(1.2, 5.0, vDepth));
+            gl_FragColor = vec4(mix(uCold, uCore, heart), (halo * 0.55 + heart * 0.8) * uStrength * clearing(vWorld) * haze(vDepth) * smoothstep(1.2, 5.0, vDepth));
             #include <colorspace_fragment>
           }`,
       })
@@ -106,7 +107,7 @@ export class Beams {
     this.streaks = new Mesh(
       geometry,
       new ShaderMaterial({
-        ...glow,
+        ...glow(tone),
         uniforms: this.uniforms,
         vertexShader: `attribute vec4 aSeed; attribute vec2 aKind; uniform float uTravel; uniform float uStretch;
           varying vec3 vWorld; varying float vDepth; varying float vAlong; varying float vAcross; varying float vWarm;
@@ -156,17 +157,7 @@ export class Beams {
  */
 export class Collision {
   readonly group = new Group();
-  private readonly uniforms = {
-    uForm: { value: 0 },
-    uLeaving: { value: 0 },
-    uCentre: { value: new Vector3() },
-    uAxis: { value: new Vector3(0, 0, 1) },
-    uObject: { value: new Matrix4() },
-    uPixels: { value: 1 },
-    uA: { value: new Color(VIOLET) },
-    uB: { value: new Color(AMBER) },
-    uC: { value: new Color(BEAM) },
-  };
+  private readonly uniforms;
   private readonly dust: Points<BufferGeometry, ShaderMaterial>;
   private readonly tracks: LineSegments<BufferGeometry, ShaderMaterial>;
   private readonly flash: Mesh<PlaneGeometry, ShaderMaterial>;
@@ -174,7 +165,20 @@ export class Collision {
   private shownFor: ObjectModel | null = null;
   private readonly sampled = new WeakMap<ObjectModel, Float32Array>();
 
-  constructor(count: number) {
+  constructor(count: number, tone: Tone) {
+    this.uniforms = {
+      uForm: { value: 0 },
+      uLeaving: { value: 0 },
+      uCentre: { value: new Vector3() },
+      uAxis: { value: new Vector3(0, 0, 1) },
+      uObject: { value: new Matrix4() },
+      uPixels: { value: 1 },
+      uA: { value: tone.ink(VIOLET) },
+      uB: { value: tone.ink(AMBER) },
+      uC: { value: tone.ink(BEAM) },
+      uCore: { value: tone.ink("#ffffff") },
+      uGlare: { value: tone.glare },
+    };
     const next = random(77);
     const ray = () => {
       const z = next() * 2 - 1;
@@ -202,7 +206,7 @@ export class Collision {
     this.dust = new Points(
       dust,
       new ShaderMaterial({
-        ...glow,
+        ...glow(tone),
         uniforms: this.uniforms,
         vertexShader: `${swirl} attribute vec3 aRay; attribute vec3 aSeed; uniform mat4 uObject; uniform float uPixels;
           uniform vec3 uA; uniform vec3 uB; uniform vec3 uC; varying vec4 vColor;
@@ -219,9 +223,9 @@ export class Collision {
             vColor = vec4(tint(aSeed.z, uA, uB, uC), alpha * mix(1.0, uForm, uLeaving));
             gl_PointSize = clamp(uPixels * (0.016 + 0.03 * aSeed.y * (1.0 - settle * 0.6)) / -v.z, 1.0, 26.0);
             gl_Position = projectionMatrix * v; }`,
-        fragmentShader: `varying vec4 vColor;
+        fragmentShader: `varying vec4 vColor; uniform float uGlare;
           void main() { float d = length(gl_PointCoord - 0.5) * 2.0; float a = pow(max(1.0 - d, 0.0), 1.6);
-            gl_FragColor = vec4(vColor.rgb + pow(a, 4.0) * 0.6, vColor.a * a);
+            gl_FragColor = vec4(vColor.rgb + pow(a, 4.0) * uGlare, vColor.a * a);
             #include <colorspace_fragment>
           }`,
       })
@@ -249,7 +253,7 @@ export class Collision {
     this.tracks = new LineSegments(
       tracks,
       new ShaderMaterial({
-        ...glow,
+        ...glow(tone),
         uniforms: this.uniforms,
         vertexShader: `${swirl} attribute vec4 aTrack; uniform vec3 uA; uniform vec3 uB; uniform vec3 uC; varying vec4 vColor;
           void main() {
@@ -267,15 +271,15 @@ export class Collision {
     this.flash = new Mesh(
       new PlaneGeometry(1, 1),
       new ShaderMaterial({
-        ...glow,
+        ...glow(tone),
         depthTest: false,
         uniforms: this.uniforms,
         vertexShader: `uniform vec3 uCentre; uniform float uForm; varying vec2 vAt;
           void main() { vAt = position.xy * 2.0; vec4 v = viewMatrix * vec4(uCentre, 1.0); v.xy += position.xy * (1.5 + 9.0 * smoothstep(0.0, 0.3, uForm)); gl_Position = projectionMatrix * v; }`,
-        fragmentShader: `uniform float uForm; uniform float uLeaving; uniform vec3 uA; varying vec2 vAt;
+        fragmentShader: `uniform float uForm; uniform float uLeaving; uniform vec3 uA; uniform vec3 uCore; varying vec2 vAt;
           void main() { float d = length(vAt); float f = smoothstep(0.0, 0.07, uForm) * (1.0 - smoothstep(0.1, 0.5, uForm)) * (1.0 - uLeaving);
             float halo = pow(max(1.0 - d, 0.0), 3.0); float heart = pow(max(1.0 - d * 2.4, 0.0), 3.0);
-            gl_FragColor = vec4(uA * halo + vec3(heart), (halo * 0.8 + heart) * f);
+            gl_FragColor = vec4(uA * halo + uCore * heart, (halo * 0.8 + heart) * f);
             #include <colorspace_fragment>
           }`,
       })

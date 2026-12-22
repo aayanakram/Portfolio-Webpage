@@ -15,6 +15,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { ease } from "./explode.ts";
 import { MaterialSet } from "./materials.ts";
+import type { Tone } from "./tone.ts";
 
 export type Part = {
   label: string;
@@ -56,7 +57,7 @@ export class ObjectModel {
   amount = 0;
   private hot: Part | null = null;
 
-  constructor(readonly id: string, scene: Object3D) {
+  constructor(readonly id: string, scene: Object3D, readonly tone: Tone) {
     this.inner = scene.children[0];
     this.radius = this.inner.userData.radius;
     this.materials = new MaterialSet(this.radius);
@@ -219,7 +220,7 @@ function bake(source: BufferGeometry, matrix: Matrix4) {
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 
 /* `light` gives the version for phones, with about a third of the triangles. */
-export async function loadModel(id: string, light: boolean) {
+export async function loadModel(id: string, light: boolean, tone: Tone) {
   const { scene } = await loader.loadAsync(`/models/${light ? "light/" : ""}${id}.glb`);
-  return new ObjectModel(id, scene);
+  return new ObjectModel(id, scene, tone);
 }

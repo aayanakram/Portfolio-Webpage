@@ -19,9 +19,9 @@ export function accelerator(model: ObjectModel): Dress {
     const geometry = new TorusGeometry(RADIUS, 3.4, 8, 72, TAIL);
     /* Brightest at the front, fading to nothing behind. */
     const { position } = geometry.attributes;
-    const shade = new Float32Array(position.count * 3);
-    for (let i = 0; i < position.count; i++) shade.fill((Math.max(0, Math.atan2(position.getY(i), position.getX(i))) / TAIL) ** 2, i * 3, i * 3 + 3);
-    geometry.setAttribute("color", new BufferAttribute(shade, 3));
+    const shade = new Float32Array(position.count * 4).fill(1);
+    for (let i = 0; i < position.count; i++) shade[i * 4 + 3] = (Math.max(0, Math.atan2(position.getY(i), position.getX(i))) / TAIL) ** 2;
+    geometry.setAttribute("color", new BufferAttribute(shade, 4));
     const mesh = new Mesh(geometry, light);
     mesh.position.z = HEIGHT;
     extras.group.add(mesh);
