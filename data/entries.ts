@@ -6,6 +6,8 @@ export type Entry = {
   id: string;
   /* One of the five on the ring. The rest come after them. */
   main: boolean;
+  /* Only a name on the last slide, instead of a place in the list. */
+  brief?: boolean;
   kind: "project" | "experience";
   /* The role for a job, the name for a project. */
   title: string;
@@ -116,21 +118,6 @@ export const entries: Entry[] = [
     model: "humanoid",
   }),
 
-  fromProject({
-    id: "glxy-news",
-    line: "A publishing platform for mobile esports, with newsroom roles and articles that move from Draft to Review to Published.",
-    sub: "Mobile esports publishing platform",
-    object: "MacBook Pro showing the GLXY News website",
-    model: "macbook",
-  }),
-  fromProject({
-    id: "discrete-logic-adder",
-    line: "A 4-bit adder built from discrete 74-series logic chips, with an Arduino checking the results in real time.",
-    sub: "Built from 74-series logic chips",
-    object: "Breadboard adder wired to an Arduino",
-    model: "adder",
-    demo: "adder",
-  }),
   fromJob("Kaizen Radical", {
     id: "kaizen-radical",
     line: "Firmware and system architecture for ESP32-S3 visual management stations that read buttons, rotary encoders and analog inputs, update status lights, and connect to Odoo over Wi-Fi.",
@@ -147,37 +134,60 @@ export const entries: Entry[] = [
     model: "box",
     try: "Open the box",
   }),
+  fromProject({
+    id: "discrete-logic-adder",
+    line: "A 4-bit adder built from discrete 74-series logic chips, with an Arduino checking the results in real time.",
+    sub: "Built from 74-series logic chips",
+    object: "Breadboard adder wired to an Arduino",
+    model: "adder",
+    demo: "adder",
+  }),
+
   fromJob("IT Rapid Support Inc.", {
     id: "it-rapid-support",
+    brief: true,
     line: "Cybersecurity research, AI security testing, and technical analysis of IT systems and services.",
     object: "Monitor running security checks on a website",
     model: "webtest",
   }),
   fromJob("NGF Europe", {
     id: "ngf-europe",
+    brief: true,
     line: "Research into automation and robotics to reduce manufacturing emissions.",
     object: "Low-emission factory that gives off only clear steam",
     model: "factory",
   }),
   fromJob("STFC @ Daresbury Labs", {
     id: "stfc-daresbury",
+    brief: true,
     line: "Ultra-high-vacuum systems for the LHC, accelerator maintenance, and electromagnetic simulation.",
     object: "Vacuum chamber cut open to show the beam screen",
     model: "vacuum",
   }),
   fromJob("Arm", {
     id: "arm",
+    brief: true,
     line: "Embedded systems, telemetry, RF communication, and collision-warning concepts for satellite systems.",
     object: "Arm processor chip in layers",
     model: "chip",
   }),
   fromJob("Siemens", {
     id: "siemens",
+    brief: true,
     line: "Electromechanical simulations and digital-twin concepts using Siemens Simcenter.",
     object: "Electric motor beside its wireframe twin",
     model: "motor",
   }),
+  fromProject({
+    id: "glxy-news",
+    brief: true,
+    line: "A publishing platform for mobile esports, with newsroom roles and articles that move from Draft to Review to Published.",
+    sub: "Mobile esports publishing platform",
+    object: "MacBook Pro showing the GLXY News website",
+    model: "macbook",
+  }),
 ];
 
 export const mainEntries = entries.filter((entry) => entry.main);
-export const otherEntries = entries.filter((entry) => !entry.main);
+export const otherEntries = entries.filter((entry) => !entry.main && !entry.brief);
+export const briefEntries = entries.filter((entry) => entry.brief);

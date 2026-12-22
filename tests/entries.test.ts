@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { test } from "node:test";
-import { entries } from "../data/entries.ts";
+import { briefEntries, entries, mainEntries, otherEntries } from "../data/entries.ts";
 
 test("the Kaizen Radical job and its IoT system are one entry", () => {
   const found = entries.filter(({ title, sub, summary }) => /kaizen|IoT/i.test([title, sub, ...summary].join(" ")));
@@ -23,4 +23,12 @@ test("every entry has an address of its own, and its object's files", () => {
   for (const { id, model } of entries)
     for (const file of [`models/${model}.glb`, `models/light/${model}.glb`, `stills/${model}.webp`, `stills/light/${model}.webp`])
       assert.ok(existsSync(new URL(`../public/${file}`, import.meta.url)), `${id}: ${file}`);
+});
+
+test("every entry has one place: a slide, the list or the line of names", () => {
+  const ids = (some: typeof entries) => some.map(({ id }) => id);
+  assert.deepEqual(ids(mainEntries), ["drone-tracking-research", "stm32-flight-controller", "autonomous-uav", "mcmaster-ecocar", "ieee-mcmaster"]);
+  assert.deepEqual(ids(otherEntries), ["kaizen-radical", "stealth-startup", "discrete-logic-adder"]);
+  assert.deepEqual(ids(briefEntries), ["it-rapid-support", "ngf-europe", "stfc-daresbury", "arm", "siemens", "glxy-news"]);
+  assert.deepEqual([...mainEntries, ...otherEntries, ...briefEntries], entries);
 });

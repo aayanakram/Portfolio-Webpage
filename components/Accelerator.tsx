@@ -30,11 +30,11 @@ const topOf = (element: Element) => element.getBoundingClientRect().top + window
 /* The slide on the screen. */
 function slideInView() {
   const off = (slide: HTMLElement) => Math.abs(slide.getBoundingClientRect().top);
-  return slides().reduce((best, slide) => (off(slide) < off(best) ? slide : best)).id;
+  return slides().reduce((best, slide) => (off(slide) < off(best) ? slide : best));
 }
 
-/* The slide that the visitor left for Simple view, for when they come back. */
-let left = "";
+/* The slide that the visitor left for Simple view, and how far down it they were, for when they come back. */
+let left: { id: string; down: number } | null = null;
 
 /* What should stay in one piece when a section takes more than one screen. */
 function partsOf(section: HTMLElement) {
@@ -123,7 +123,7 @@ export function Accelerator({ children }: { children: ReactNode }) {
 
     /* An address such as /#skills starts there, and one that names an entry opens it. */
     const id = window.location.hash.slice(1);
-    const place = id || left ? placeOf(id || left) : null;
+    const place = id ? placeOf(id) : left && (placeOf(left.id) ?? 0) + left.down;
     if (place !== null) made.to(place, true);
     look();
     if (isEntry(id)) {
@@ -158,7 +158,8 @@ export function Accelerator({ children }: { children: ReactNode }) {
     );
 
     return () => {
-      left = root.dataset.view === "in" ? slideInView() : "";
+      const slide = slideInView();
+      left = root.dataset.view === "in" ? { id: slide.id, down: window.scrollY - topOf(slide) } : null;
       stop.abort();
       sizes.disconnect();
       made.dispose();
@@ -224,7 +225,7 @@ export function Accelerator({ children }: { children: ReactNode }) {
     return {
       open,
       openShown() {
-        const slide = slideInView();
+        const slide = slideInView().id;
         open(isEntry(slide) ? slide : picked.current);
       },
       pick(id) {
