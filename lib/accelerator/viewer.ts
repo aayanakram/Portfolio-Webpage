@@ -140,6 +140,7 @@ export class Viewer {
   reset() {
     this.touch();
     if (this.calm) return this.home();
+    this.stopGlide();
     const offset = this.camera.position.clone().sub(this.controls.target);
     const turn = START.turn - Math.atan2(offset.x, offset.z);
     this.push.turn = Math.atan2(Math.sin(turn), Math.cos(turn));
@@ -188,12 +189,18 @@ export class Viewer {
   /* Jumps to the starting view. */
   private home() {
     this.stopPush();
+    this.stopGlide();
+    Object.assign(this.inset, this.wantInset);
     this.controls.target.set(0, 0, 0);
     this.camera.position.setFromSphericalCoords(this.fit(), START.tilt, START.turn);
-    /* Clears any movement still being smoothed out. */
-    this.controls.enableDamping = false;
     this.controls.minDistance = 0;
     this.controls.maxDistance = Infinity;
+    this.controls.update();
+  }
+
+  /* Ends any movement that the controls are still smoothing out. */
+  private stopGlide() {
+    this.controls.enableDamping = false;
     this.controls.update();
     this.controls.enableDamping = true;
   }

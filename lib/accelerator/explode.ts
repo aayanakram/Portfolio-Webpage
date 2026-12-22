@@ -28,7 +28,7 @@ export function fitDistance(half: number[], tilt: number, fov: number, aspect: n
 
 /* Near enough to read a chip's markings; far enough that the object fills a third of the view. */
 export const NEAREST = 0.16;
-export const farthest = (fit: number) => fit * 3;
+export const farthest = (fit: number) => fit * 2.4;
 
 /*
  * How far a line from `from` along the unit vector `toward` runs before it leaves

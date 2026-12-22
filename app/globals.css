@@ -359,7 +359,9 @@ html:not([data-stage="on"]) .opening-objects { position: static; clip-path: inse
   align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
-  padding: 1.1rem clamp(1rem, 2.4vw, 1.9rem);
+  padding: 1.1rem clamp(1rem, 2.4vw, 1.9rem) 2.6rem;
+  /* Keeps the title readable over a bright part. */
+  background: linear-gradient(rgb(0 0 0 / 0.82) 55%, transparent);
   pointer-events: none;
 }
 .viewer-head h2 { max-width: 26ch; font-size: clamp(1.2rem, 1rem + 0.9vw, 1.75rem); line-height: 1.15; }
