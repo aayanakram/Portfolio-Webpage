@@ -48,6 +48,8 @@ const PRESETS: Record<string, Preset> = {
   green: { color: "#6b9269", metalness: 0, roughness: 0.55, side: DoubleSide },
   leafvein: { color: "#adc398", metalness: 0, roughness: 0.55, side: DoubleSide },
   solar: { color: "#14214a", metalness: 0.2, roughness: 0.44, clearcoat: 0.35, clearcoatRoughness: 0.4, pattern: "cells", size: 60 },
+  /* For solar cells that are modelled one by one. */
+  cell: { color: "#14214a", metalness: 0.2, roughness: 0.44, clearcoat: 0.35, clearcoatRoughness: 0.4 },
   foil: { color: "#cfae7f", metalness: 0.65, roughness: 0.42 },
   screen: { color: "#05070f", metalness: 0, roughness: 0.12, clearcoat: 1 },
   paint: { color: "#2a4481", metalness: 0.55, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.06 },

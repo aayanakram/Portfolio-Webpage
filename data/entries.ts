@@ -161,7 +161,7 @@ export const entries: Entry[] = [
   fromJob("Arm", {
     id: "arm",
     brief: true,
-    object: "Small satellite with its computer board showing, sending data and warning of debris",
+    object: "A pyramid satellite and a box satellite with micro:bits. A button on the box opens the door of the pyramid, and both warn when they come too close",
     model: "satellite",
   }),
   fromJob("Siemens", {
