@@ -4,6 +4,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { entries, type Entry } from "@/data/entries";
 import { site } from "@/data/site";
 import { skillGroups } from "@/data/skills";
+import { unbroken } from "@/lib/text";
 
 export const metadata: Metadata = {
   title: "Aayan Akram | Simple view",
@@ -43,13 +44,13 @@ export default function Simple() {
                 <li key={entry.id}>
                   <div>
                     <h3>{entry.website ? <a href={entry.website}>{entry.title}</a> : entry.title}</h3>
-                    <p className="date">
-                      {entry.date}
+                    <div className="facts">
+                      <p className="date">{entry.date}</p>
                       {entry.repo && <RepoLink href={entry.repo} title={entry.title} />}
-                    </p>
+                    </div>
                   </div>
                   <p className="simple-sub">{entry.sub}</p>
-                  <p>{entry.line}</p>
+                  <p>{unbroken(entry.line)}</p>
                 </li>
               ))}
           </ul>

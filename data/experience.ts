@@ -69,7 +69,7 @@ export const experiences: Experience[] = [
     "organisationUrl": "https://kaizenradical.com/?lang=en",
     "date": "July – September 2026",
     "location": "Quebec, Canada",
-    "description": "Firmware and system architecture for modular IoT-connected visual management stations.",
+    "description": "Firmware and system architecture for the Industrial IoT Visual Management System, a set of modular IoT-connected visual management stations.",
     "tags": [
       "ESP32-S3",
       "C++",

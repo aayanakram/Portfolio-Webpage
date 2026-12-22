@@ -48,6 +48,10 @@ function fromJob(organisation: string, shown: Omit<Shown, "sub"> & { sub?: strin
 
 const lab = job("ETF Lab · Faculty of Engineering, McMaster University");
 const radar = project("drone-tracking-research");
+const kaizen = job("Kaizen Radical");
+const iot = project("industrial-iot");
+
+const sentences = (text: string) => text.split(/(?<=\.) /);
 
 /* In the order in which the page shows them. */
 export const entries: Entry[] = [
@@ -127,18 +131,14 @@ export const entries: Entry[] = [
     model: "adder",
     demo: "adder",
   }),
-  fromProject({
-    id: "industrial-iot",
-    line: "ESP32-S3 stations that read buttons, rotary encoders and analog inputs, update status lights, and connect to Odoo over Wi-Fi.",
-    sub: "ESP32-S3 stations connected to Odoo",
-    object: "Desktop station with a knob, buttons and status lights",
-    model: "station",
-  }),
   fromJob("Kaizen Radical", {
     id: "kaizen-radical",
-    line: "Firmware and system architecture for modular IoT-connected visual management stations.",
-    object: "ESP32-S3 development board",
-    model: "esp",
+    line: "Firmware and system architecture for ESP32-S3 visual management stations that read buttons, rotary encoders and analog inputs, update status lights, and connect to Odoo over Wi-Fi.",
+    object: "Desktop station with a knob, buttons and status lights",
+    model: "station",
+    summary: [kaizen.description ?? "", ...sentences(iot.summary)],
+    tags: iot.tags,
+    repo: iot.githubUrl,
   }),
   fromJob("Stealth Startup (NDA)", {
     id: "stealth-startup",

@@ -242,20 +242,22 @@ export function EntryWindow({ id, scene, plain, onClose, onClosed, onMove }: Pro
 
             <div ref={details} className="window-details" tabIndex={0} role="region" aria-label="Details" hidden={live}>
               <h2 id="window-title">{unbroken(entry.title)}</h2>
-              <p className="window-sub">{entry.sub}</p>
-              <p className="date">
-                {entry.date}
+              <div className="facts">
+                <div>
+                  <p>{entry.sub}</p>
+                  <p className="date">{entry.date}</p>
+                  {entry.place && <p className="window-place">{entry.place}</p>}
+                </div>
                 {entry.repo && <RepoLink href={entry.repo} title={entry.title} />}
-              </p>
-              {entry.place && <p className="window-place">{entry.place}</p>}
+              </div>
               {entry.summary.length > 1 ? (
                 <ul className="window-text">
                   {entry.summary.map((line) => (
-                    <li key={line}>{line}</li>
+                    <li key={line}>{unbroken(line)}</li>
                   ))}
                 </ul>
               ) : (
-                <p className="window-text">{entry.summary[0]}</p>
+                <p className="window-text">{unbroken(entry.summary[0])}</p>
               )}
               {entry.specs && (
                 <dl className="window-specs">

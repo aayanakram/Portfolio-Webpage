@@ -36,10 +36,8 @@ export function Others() {
                 {unbroken(entry.title)}
               </button>
               <span>{unbroken(entry.sub)}</span>
-              <span className="date">
-                {year(entry)}
-                {entry.repo && <RepoLink href={entry.repo} title={entry.title} />}
-              </span>
+              <span className="date">{year(entry)}</span>
+              {entry.repo && <RepoLink href={entry.repo} title={entry.title} />}
             </li>
           ))}
         </ul>

@@ -1,0 +1,26 @@
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { test } from "node:test";
+import { entries } from "../data/entries.ts";
+
+test("the Kaizen Radical job and its IoT system are one entry", () => {
+  const found = entries.filter(({ title, sub, summary }) => /kaizen|IoT/i.test([title, sub, ...summary].join(" ")));
+  assert.equal(found.length, 1);
+  const [entry] = found;
+  assert.equal(entry.title, "Embedded Systems Developer");
+  assert.equal(entry.sub, "Kaizen Radical");
+  assert.equal(entry.date, "July – September 2026");
+  assert.equal(entry.place, "Quebec, Canada");
+  assert.equal(entry.repo, "https://github.com/aayanakram/IoT-Visual-Management-System");
+  assert.equal(entry.website, "https://kaizenradical.com/?lang=en");
+  assert.deepEqual(entry.tags, ["ESP32-S3", "C++", "Firmware", "GPIO"]);
+  for (const fact of ["Industrial IoT Visual Management System", "system architecture", "modular", "rotary encoders", "analog inputs", "status indicators", "Odoo", "Wi-Fi", "MQTT", "connection changes"])
+    assert.ok(entry.summary.join(" ").includes(fact), fact);
+});
+
+test("every entry has an address of its own, and its object's files", () => {
+  assert.equal(new Set(entries.map(({ id }) => id)).size, entries.length);
+  for (const { id, model } of entries)
+    for (const file of [`models/${model}.glb`, `models/light/${model}.glb`, `stills/${model}.webp`, `stills/light/${model}.webp`])
+      assert.ok(existsSync(new URL(`../public/${file}`, import.meta.url)), `${id}: ${file}`);
+});

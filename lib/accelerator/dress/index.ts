@@ -5,7 +5,6 @@ import { board } from "./board.ts";
 import { box } from "./box.ts";
 import { car } from "./car.ts";
 import { drone } from "./drone.ts";
-import { esp } from "./esp.ts";
 import { factory } from "./factory.ts";
 import { humanoid } from "./humanoid.ts";
 import { macbook } from "./macbook.ts";
@@ -39,7 +38,6 @@ const dressers: Record<string, (model: ObjectModel) => Dress> = {
   box,
   car,
   drone,
-  esp,
   factory,
   humanoid,
   macbook,
