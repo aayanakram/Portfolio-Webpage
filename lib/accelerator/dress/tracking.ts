@@ -2,19 +2,19 @@ import type { ObjectModel } from "../model.ts";
 import { BEAM } from "../materials.ts";
 import type { Dress } from "./index.ts";
 import { Extras, lamp, Screen, X } from "./kit.ts";
-import { TrackView } from "./tracks.ts";
+import { paintScope } from "./scope.ts";
 
 const RADAR = { at: [226, 34, 74], turn: (26 * Math.PI) / 180 };
 const PULSES = 3;
 
-/* A laptop that shows drones being tracked, and the small radar beside it that sends out pulses. */
+/* A laptop with an air traffic control picture of drones, and the small radar beside it that sends out pulses. */
 export function tracking(model: ObjectModel): Dress {
   const [display] = model.tagged("lid");
   const screen = new Screen(model, display, [326, 206], 5, (mesh) => {
     mesh.rotateOnAxis(X, Math.PI / 2);
     mesh.position.set(0, -0.1, 120);
   });
-  const view = new TrackView();
+  screen.draw(paintScope);
   const extras = new Extras(model);
   const pulses = Array.from({ length: PULSES }, () => {
     const { mesh, material } = extras.ring(0.9, 1, BEAM);
@@ -36,7 +36,6 @@ export function tracking(model: ObjectModel): Dress {
         material.opacity = shown * 0.8 * Math.min(1, along * 6) * (1 - along) ** 1.4;
       });
       power.forEach((light) => light(calm || time % 2 < 1 ? 1.5 : 0.4));
-      screen.play(calm ? 0 : time, view.paint);
     },
   };
 }

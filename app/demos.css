@@ -195,7 +195,9 @@
   .adder-slot { transition: none; }
 }
 
-.drone-demo { margin: 1.2rem 0 1.6rem; }
+/* Fills the window: the view takes every line that the rows around it leave. */
+.window-demo:has(> .drone-demo) { align-content: stretch; padding: 0.25rem 1.5rem 1.25rem; }
+.drone-demo { display: grid; grid-template-rows: repeat(2, max-content) minmax(min-content, 1fr) max-content; grid-template-columns: minmax(0, 1fr); min-height: 100%; }
 .drone-hint-icon { flex: none; width: 1.4rem; height: 1.4rem; color: var(--accent); }
 
 .drone-picker { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.75rem; }
@@ -262,7 +264,7 @@
 .drone-frame button { font-family: inherit; color: inherit; cursor: pointer; }
 .drone-frame :focus-visible { outline: 2px solid rgb(var(--ink-rgb) / 0.8); outline-offset: 2px; }
 
-.drone-view { position: relative; min-width: 0; height: clamp(17rem, 40dvh, 27rem); }
+.drone-view { position: relative; min-width: 0; min-height: 17rem; }
 .drone-canvas {
   position: absolute;
   inset: 0;
@@ -341,8 +343,8 @@
 .drone-caption b { margin-right: 0.5rem; color: var(--label); font: 600 0.8rem var(--mono); }
 
 @media (max-width: 860px) {
-  .drone-frame { grid-template-columns: minmax(0, 1fr); }
-  .drone-view { height: 19rem; }
+  .window-demo:has(> .drone-demo) { padding-inline: 1.2rem; }
+  .drone-frame { grid-template-rows: minmax(19rem, 1fr) auto; grid-template-columns: minmax(0, 1fr); }
   .drone-panel { border-top: 1px solid var(--rule); border-left: 0; }
   .drone-readouts { grid-template-columns: repeat(4, 1fr); }
   .drone-chart { flex: none; height: 5rem; }
