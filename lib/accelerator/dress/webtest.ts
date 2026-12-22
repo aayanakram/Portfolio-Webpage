@@ -36,7 +36,6 @@ export function webtest(model: ObjectModel): Dress {
     mesh.rotateOnAxis(X, Math.PI / 2);
     mesh.position.set(0, 0.05, 333);
   });
-  let drawn = -1;
 
   const paint = (c: CanvasRenderingContext2D, w: number, h: number, time: number) => {
     const ground = c.createRadialGradient(w / 2, h / 2, 40, w / 2, h / 2, w * 0.56);
@@ -108,10 +107,7 @@ export function webtest(model: ObjectModel): Dress {
   return {
     tick(time, _dt, { reveal, calm }) {
       screen.fade(reveal);
-      const frame = calm ? 0 : Math.floor(time * 30);
-      if (frame === drawn) return;
-      drawn = frame;
-      screen.draw((c, w, h) => paint(c, w, h, calm ? 3 : time));
+      screen.play(calm ? 3 : time, paint);
     },
   };
 }

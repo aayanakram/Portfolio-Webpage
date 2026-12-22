@@ -15,9 +15,9 @@ export const BEAM = "#5b74ba";
 export const SPARK = "#9fb1dc";
 
 type Pattern = "weave" | "cells" | "brushed" | "grain";
-type Preset = MeshPhysicalMaterialParameters & { pattern?: Pattern; size?: number };
+type Preset = MeshPhysicalMaterialParameters & { pattern?: Pattern; size?: number; black?: boolean };
 
-/* The names match the material names in the exported models. `size` is the pattern's pitch in mm. */
+/* The names match the material names in the exported models. `size` is the pattern's pitch in mm. `black` takes the colour out of the studio's reflections and all but the brightest of them, so that black stays black. */
 const PRESETS: Record<string, Preset> = {
   carbon: { color: "#33363d", metalness: 0.35, roughness: 0.42, clearcoat: 0.7, clearcoatRoughness: 0.22, pattern: "weave", size: 2.4 },
   aluminium: { color: "#c3c8d0", metalness: 1, roughness: 0.32, pattern: "brushed", size: 0.5 },
@@ -69,7 +69,7 @@ const PRESETS: Record<string, Preset> = {
   gunmetal: { color: "#3f4248", metalness: 0.9, roughness: 0.3, clearcoat: 0.4, clearcoatRoughness: 0.2 },
   spaceblack: { color: "#3a3c43", metalness: 0.9, roughness: 0.42 },
   keycap: { color: "#17181c", metalness: 0, roughness: 0.6 },
-  obsidian: { color: "#0d0813", metalness: 0, roughness: 0.27, envMapIntensity: 0.8, specularColor: "#b9a0d8", clearcoat: 1, clearcoatRoughness: 0.1, sheen: 0.4, sheenColor: "#35234c", sheenRoughness: 0.5, ior: 1.6 },
+  obsidian: { color: "#050505", metalness: 0, roughness: 0.27, clearcoat: 1, clearcoatRoughness: 0.1, black: true },
   blackcarbon: { color: "#15161b", metalness: 0.3, roughness: 0.36, clearcoat: 1, clearcoatRoughness: 0.08, pattern: "weave", size: 3.4 },
   silicon: { color: "#3d4460", metalness: 0.7, roughness: 0.22, clearcoat: 0.6, clearcoatRoughness: 0.1 },
   oxide: { color: "#5a668f", metalness: 0.15, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.05, iridescence: 0.7, iridescenceIOR: 1.6 },
@@ -107,8 +107,14 @@ export type Shared = {
   radius: { value: number };
 };
 
+/* Only bright reflections stay, without their colour. Sides that face away get a little light, or they would vanish against a black page. */
+const BLACK = `
+  float shine = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722));
+  float aside = 1.0 - abs(dot(normalize(vViewPosition), normal));
+  outgoingLight = vec3(shine * shine / (shine + 0.5) + 0.11 * aside * aside);`;
+
 function build(name: string, shared: Shared, hot: boolean) {
-  const { pattern, size = 1, ...options } = PRESETS[name] ?? PRESETS.grey;
+  const { pattern, size = 1, black = false, ...options } = PRESETS[name] ?? PRESETS.grey;
   const material = new MeshPhysicalMaterial(options);
   material.name = name;
   if (hot) {
@@ -155,9 +161,10 @@ function build(name: string, shared: Shared, hot: boolean) {
       .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + patternRough, 0.03, 1.0);")
       .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += uEdge * condense * 3.0;" +
           /* The part under the pointer glows most along its edges, so its surface can still be read. */
-          (hot ? "\ntotalEmissiveRadiance += vec3(1.0, 0.52, 0.16) * pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.0) * 1.5;" : ""));
+          (hot ? "\ntotalEmissiveRadiance += vec3(1.0, 0.52, 0.16) * pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.0) * 1.5;" : ""))
+      .replace("#include <opaque_fragment>", `${black ? BLACK : ""}\n#include <opaque_fragment>`);
   };
-  material.customProgramCacheKey = () => `accelerator-${pattern ?? "plain"}${hot ? "-hot" : ""}`;
+  material.customProgramCacheKey = () => `accelerator-${pattern ?? "plain"}${black ? "-black" : ""}${hot ? "-hot" : ""}`;
   return material;
 }
 

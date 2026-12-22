@@ -42,6 +42,7 @@ export function car(model: ObjectModel): Dress {
   };
 
   return {
+    ready: road.ready,
     enter() {
       seconds = driven = 0;
     },

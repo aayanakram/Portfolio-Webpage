@@ -26,7 +26,9 @@ export type Entry = {
   repo?: string;
   website?: string;
   /* An interactive demo that opens in the entry's window. */
-  demo?: "adder" | "radar";
+  demo?: "adder" | "radar" | "telemetry";
+  /* What the demo is called when it is a piece of work of its own. The entry's slide then links to it as well. */
+  demoName?: string;
   /* What a button under the object says that works one of its parts. */
   try?: string;
 };
@@ -103,6 +105,8 @@ export const entries: Entry[] = [
     main: true,
     object: "Grey Chevrolet Blazer EV SS",
     model: "car",
+    demo: "telemetry",
+    demoName: "Python telemetry logger",
   }),
   fromJob("IEEE McMaster", {
     id: "ieee-mcmaster",

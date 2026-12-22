@@ -59,6 +59,7 @@ export class Road {
   /* Under the car itself. */
   private readonly under: Mesh;
   private traffic: ObjectModel | null = null;
+  readonly ready: Promise<void>;
   private gone = false;
 
   constructor(model: ObjectModel) {
@@ -118,7 +119,7 @@ export class Road {
     this.lights = { red: lamp("#e0685c"), green: lamp("#79c08f") };
 
     /* The light version is as fine as these need. Without it, the road is empty but still there. */
-    void loadModel("traffic", true, model.tone)
+    this.ready = loadModel("traffic", true, model.tone)
       .then((traffic) => {
         if (this.gone) return traffic.dispose();
         this.traffic = traffic;

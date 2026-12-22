@@ -21,7 +21,7 @@ test("the Kaizen Radical job and its IoT system are one entry", () => {
 test("every entry has an address of its own, and its object's files", () => {
   assert.equal(new Set(entries.map(({ id }) => id)).size, entries.length);
   for (const { id, model } of entries)
-    for (const file of [`models/${model}.glb`, `models/light/${model}.glb`, `stills/${model}.webp`, `stills/light/${model}.webp`])
+    for (const file of [`models/${model}.glb.gz`, `models/light/${model}.glb.gz`, `stills/${model}.webp`, `stills/light/${model}.webp`])
       assert.ok(existsSync(new URL(`../public/${file}`, import.meta.url)), `${id}: ${file}`);
 });
 
@@ -31,4 +31,8 @@ test("every entry has one place: a slide, the list or the line of names", () => 
   assert.deepEqual(ids(otherEntries), ["kaizen-radical", "stealth-startup", "discrete-logic-adder"]);
   assert.deepEqual(ids(briefEntries), ["it-rapid-support", "ngf-europe", "stfc-daresbury", "arm", "siemens", "glxy-news"]);
   assert.deepEqual([...mainEntries, ...otherEntries, ...briefEntries], entries);
+});
+
+test("the telemetry logger is linked from the EcoCAR entry, and only a named demo is", () => {
+  assert.deepEqual(entries.filter(({ demoName }) => demoName).map(({ id, demo, demoName }) => [id, demo, demoName]), [["mcmaster-ecocar", "telemetry", "Python telemetry logger"]]);
 });
