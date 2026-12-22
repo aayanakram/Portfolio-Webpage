@@ -10,6 +10,8 @@ const OpenEntry = createContext<(id: string) => void>(() => {});
 /* Opens an entry's 3D object in the full-screen viewer. */
 export const useOpenEntry = () => useContext(OpenEntry);
 
+const places = (model: string) => document.querySelectorAll<HTMLElement>(`[data-model="${model}"]`);
+
 const SIZES = { large: 1.18, small: 0.98 };
 
 /*
@@ -25,6 +27,7 @@ export function Accelerator({ children }: { children: ReactNode }) {
   const [parts, setParts] = useState<{ id: string; labels: string[] } | null>(null);
   const [failed, setFailed] = useState<string[]>([]);
   const [lost, setLost] = useState(false);
+  const closing = useRef(false);
 
   useEffect(() => {
     let made: Stage | null = null;
@@ -62,11 +65,12 @@ export function Accelerator({ children }: { children: ReactNode }) {
           onParts: (id, labels) => {
             setParts({ id, labels });
             setFailed((list) => list.filter((other) => other !== id));
+            for (const place of places(id)) delete place.dataset.still;
           },
           onFail: (id) => {
             setFailed((list) => [...new Set([...list, id])]);
             /* The entry keeps its still picture. */
-            for (const place of document.querySelectorAll<HTMLElement>(`[data-model="${id}"]`)) place.dataset.still = "";
+            for (const place of places(id)) place.dataset.still = "";
           },
         });
         made.setOpenings([...document.querySelectorAll<HTMLElement>("[data-opening]")]);
@@ -92,13 +96,26 @@ export function Accelerator({ children }: { children: ReactNode }) {
 
   /* The viewer is a step in the browser's history, so that Back on a phone closes it. */
   const open = useCallback((id: string) => {
+    /* The browser would otherwise put the page back after the viewer has moved it to another entry. */
+    window.history.scrollRestoration = "manual";
     window.history.pushState(null, "", `#${id}`);
     setViewing(id);
   }, []);
   useEffect(() => {
-    const back = () => setViewing(null);
+    const back = () => {
+      closing.current = false;
+      setViewing(null);
+      window.setTimeout(() => (window.history.scrollRestoration = "auto"), 200);
+    };
     window.addEventListener("popstate", back);
     return () => window.removeEventListener("popstate", back);
+  }, []);
+
+  /* A second press before the first has taken effect must not leave the site. */
+  const close = useCallback(() => {
+    if (closing.current) return;
+    closing.current = true;
+    window.history.back();
   }, []);
 
   const move = useCallback((id: string) => {
@@ -118,7 +135,7 @@ export function Accelerator({ children }: { children: ReactNode }) {
         id={viewing}
         parts={parts && parts.id === model ? parts.labels : null}
         failed={model !== null && failed.includes(model)}
-        onClose={() => window.history.back()}
+        onClose={close}
         onMove={move}
       />
     </OpenEntry.Provider>

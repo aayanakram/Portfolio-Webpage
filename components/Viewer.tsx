@@ -3,6 +3,7 @@
 import Image from "next/image";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
+import { flushSync } from "react-dom";
 import { entries } from "@/data/entries";
 import type { Stage } from "@/lib/accelerator/stage";
 
@@ -39,7 +40,11 @@ export function Viewer({ stage, tag, id, parts, failed, onClose, onMove }: Props
   const [apart, setApart] = useState(false);
   const [details, setDetails] = useState(false);
   const [live, setLive] = useState(false);
+  const first = useRef<string | null>(null);
   const last = useRef<string | null>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const detailsButton = useRef<HTMLButtonElement>(null);
+  const modelButton = useRef<HTMLButtonElement>(null);
 
   const index = entries.findIndex((entry) => entry.id === id);
   const entry = index < 0 ? null : entries[index];
@@ -53,17 +58,28 @@ export function Viewer({ stage, tag, id, parts, failed, onClose, onMove }: Props
     setLive(false);
     if (!id) setDetails(false);
   }
+  /* So does one that comes back after the graphics were lost. */
+  const [shownStage, setShownStage] = useState(stage);
+  if (stage !== shownStage) {
+    setShownStage(stage);
+    setApart(false);
+  }
 
   const isOpen = entry !== null;
   useEffect(() => {
     const element = dialog.current;
     if (!isOpen || !element) return;
     element.showModal();
+    closeButton.current?.focus();
     return () => {
       element.close();
-      /* Bring the page to the entry last looked at. */
-      const target = last.current && document.getElementById(last.current);
-      if (target) window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY, behavior: "instant" });
+      const target = last.current !== first.current && last.current && document.getElementById(last.current);
+      first.current = null;
+      if (!target) return;
+      /* The visitor went on to another entry, so bring the page there. */
+      window.history.replaceState(null, "", `#${target.id}`);
+      window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY, behavior: "instant" });
+      target.querySelector("button")?.focus({ preventScroll: true });
     };
   }, [isOpen]);
 
@@ -77,7 +93,9 @@ export function Viewer({ stage, tag, id, parts, failed, onClose, onMove }: Props
     return () => stage?.leave();
   }, [stage, isOpen]);
   useEffect(() => {
-    if (id) last.current = id;
+    if (!id) return;
+    first.current ??= id;
+    last.current = id;
   }, [id]);
 
   /* Keep the object centred in the space the details leave free. */
@@ -93,7 +111,14 @@ export function Viewer({ stage, tag, id, parts, failed, onClose, onMove }: Props
     return () => window.removeEventListener("resize", fit);
   }, [stage, isOpen, details, id]);
 
+  /* The button that changes between model and demo goes away when pressed, so the keyboard moves on to the next one. */
+  const swap = (demo: boolean) => {
+    flushSync(() => setLive(demo));
+    (demo ? modelButton : detailsButton).current?.focus();
+  };
+
   const explode = () => {
+    if (!parts) return;
     stage?.explode(!apart);
     setApart(!apart);
   };
@@ -130,7 +155,7 @@ export function Viewer({ stage, tag, id, parts, failed, onClose, onMove }: Props
         onClose();
       }}
     >
-      <div ref={view} className="viewer-view" hidden={Demo !== null}>
+      <div ref={view} className="viewer-view" tabIndex={-1} hidden={Demo !== null}>
         {entry && (!stage || failed) && (
           <Image className="viewer-still" src={`/stills/${entry.model}.webp`} alt={entry.object} width={1200} height={1200} unoptimized />
         )}
@@ -142,7 +167,7 @@ export function Viewer({ stage, tag, id, parts, failed, onClose, onMove }: Props
         <>
           <header className="viewer-head">
             <h2 id="viewer-title">{entry.title}</h2>
-            <button type="button" className="round-button" onClick={onClose} aria-label="Close">
+            <button type="button" className="round-button" ref={closeButton} onClick={onClose} aria-label="Close">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M6 6l12 12M18 6 6 18" />
               </svg>
@@ -157,7 +182,7 @@ export function Viewer({ stage, tag, id, parts, failed, onClose, onMove }: Props
 
           <div className="viewer-bar" role="toolbar" aria-label="Viewer controls">
             {live ? (
-              <button type="button" className="button button-main" onClick={() => setLive(false)}>
+              <button type="button" className="button button-main" ref={modelButton} onClick={() => swap(false)}>
                 Back to the 3D model
               </button>
             ) : (
@@ -172,7 +197,7 @@ export function Viewer({ stage, tag, id, parts, failed, onClose, onMove }: Props
                     </button>
                   </>
                 )}
-                <button type="button" className="button" aria-expanded={details} aria-controls="viewer-details" onClick={() => setDetails(!details)}>
+                <button type="button" className="button" ref={detailsButton} aria-expanded={details} aria-controls="viewer-details" onClick={() => setDetails(!details)}>
                   Details
                 </button>
               </>
@@ -214,7 +239,7 @@ export function Viewer({ stage, tag, id, parts, failed, onClose, onMove }: Props
             {(entry.demo || entry.links.length > 0) && (
               <div className="viewer-links">
                 {entry.demo && (
-                  <button type="button" className="button button-main" onClick={() => setLive(true)}>
+                  <button type="button" className="button button-main" onClick={() => swap(true)}>
                     Try it live
                   </button>
                 )}

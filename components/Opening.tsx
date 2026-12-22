@@ -21,8 +21,8 @@ export function Opening() {
       </div>
       <div className="opening-stills">
         {opening.map((index) => (
-          <a key={index} href={`#${entries[index].id}`} tabIndex={-1} aria-hidden="true">
-            <Image src={`/stills/${entries[index].model}.webp`} alt="" width={600} height={600} unoptimized loading="eager" />
+          <a key={index} href={`#${entries[index].id}`}>
+            <Image src={`/stills/${entries[index].model}.webp`} alt={entries[index].title} width={600} height={600} unoptimized loading="eager" />
           </a>
         ))}
       </div>

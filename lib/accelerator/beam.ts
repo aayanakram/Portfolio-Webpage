@@ -331,8 +331,7 @@ export class Collision {
     const angle = angleAt(station);
     pointAt(angle, this.uniforms.uCentre.value);
     headingAt(angle, this.uniforms.uAxis.value);
-    /* With no object yet, hold the particles in flight until it has loaded. */
-    this.uniforms.uForm.value = model ? form : Math.min(form, 0.4);
+    this.uniforms.uForm.value = form;
     this.uniforms.uLeaving.value = leaving ? 1 : 0;
     this.uniforms.uPixels.value = pixels;
   }

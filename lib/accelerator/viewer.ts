@@ -47,11 +47,10 @@ export class Viewer {
     this.controls = new OrbitControls(this.camera, canvas);
     this.controls.enabled = false;
     Object.assign(this.controls, {
-      enableDamping: true,
+      enableDamping: !calm,
       dampingFactor: 0.09,
       rotateSpeed: 0.85,
       zoomSpeed: 0.8,
-      zoomToCursor: true,
       minPolarAngle: 0.02,
       maxPolarAngle: Math.PI - 0.02,
       autoRotateSpeed: 1.1,
@@ -60,6 +59,8 @@ export class Viewer {
       canvas.addEventListener(type, listener, { signal: this.stop.signal });
     on("pointerdown", (event) => {
       this.touch();
+      /* OrbitControls gives a pinch's place from the top of the page, not of the screen, so only a mouse zooms to its pointer. */
+      this.controls.zoomToCursor = event.pointerType === "mouse";
       this.pointer.down = event.isPrimary ? new Vector2(event.clientX, event.clientY) : null;
       if (event.pointerType === "mouse") this.pointer.over = false;
     });
@@ -83,7 +84,15 @@ export class Viewer {
     });
     on("pointercancel", () => (this.pointer.down = null));
     on("pointerleave", () => (this.pointer.over = false));
-    on("wheel", () => this.touch());
+    canvas.addEventListener(
+      "wheel",
+      () => {
+        this.touch();
+        this.controls.zoomToCursor = true;
+      },
+      /* Before the controls handle the same event. */
+      { signal: this.stop.signal, passive: true, capture: true }
+    );
   }
 
   private place(event: PointerEvent) {
@@ -95,10 +104,6 @@ export class Viewer {
   private touch() {
     this.touched = true;
     if (this.homing) this.stopPush();
-  }
-
-  get apart() {
-    return this.wantApart === 1;
   }
 
   open(model: ObjectModel, dress: Dress, lights: Group, appear: boolean) {
@@ -168,8 +173,17 @@ export class Viewer {
   }
 
   resize(width: number, height: number) {
+    const before = this.fit();
     this.width = Math.max(1, width);
     this.height = Math.max(1, height);
+    this.reframe(before);
+  }
+
+  /* Changes the distance as the fitted distance has changed, so that the framing stays the same. */
+  private reframe(before: number) {
+    const { position } = this.camera;
+    const { target } = this.controls;
+    position.sub(target).multiplyScalar(this.fit() / before).add(target);
   }
 
   /* Half the object's size as it is now, between assembled and pulled apart. */
@@ -202,7 +216,7 @@ export class Viewer {
   private stopGlide() {
     this.controls.enableDamping = false;
     this.controls.update();
-    this.controls.enableDamping = true;
+    this.controls.enableDamping = !this.calm;
   }
 
   private stopPush() {
@@ -222,8 +236,7 @@ export class Viewer {
       const amount = model.amount + Math.max(-step, Math.min(step, this.wantApart - model.amount));
       if (amount !== model.amount) {
         model.setExplode(amount);
-        /* Move back as the parts spread, so that the framing stays the same. */
-        camera.position.sub(controls.target).multiplyScalar(this.fit() / before).add(controls.target);
+        this.reframe(before);
       }
       if (this.reveal < 1) {
         this.reveal = Math.min(1, this.reveal + dt / 0.8);
@@ -247,7 +260,7 @@ export class Viewer {
 
   private steer(dt: number) {
     const { camera, controls, push } = this;
-    const ease_ = Math.min(1, dt * 9);
+    const ease_ = this.calm ? 1 : Math.min(1, dt * 9);
     const offset = camera.position.clone().sub(controls.target);
     if (push.turn || push.tilt || push.zoom) {
       const share = { turn: push.turn * ease_, tilt: push.tilt * ease_, zoom: push.zoom * ease_ };

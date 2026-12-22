@@ -16,6 +16,7 @@ import { Beams, Collision } from "./beam.ts";
 import { dressFor, type Dress } from "./dress/index.ts";
 import { VIOLET } from "./materials.ts";
 import { loadModel, type ObjectModel } from "./model.ts";
+import { Pace } from "./pace.ts";
 import { layoutTimeline, sampleTimeline, type Moment, type Span, type Timeline } from "./path.ts";
 import { angleAt, headingAt, pointAt, Ring, RING } from "./ring.ts";
 import { studioLights, studioReflections } from "./studio.ts";
@@ -63,6 +64,8 @@ const TALL: Float[] = [
   { x: 0.6, y: 0.76, depth: 128, size: 0.14 },
   { x: -0.5, y: 0.06, depth: 60, size: 0.15 },
 ];
+/* How far the particles gather while their object is still loading. */
+const HOLD = 0.4;
 /* Which way each opening object faces to begin with. */
 const FACING = [0.55, 0.9, 1.25, 0.5, -1.1];
 
@@ -84,10 +87,13 @@ export class Stage {
 
   private readonly held = new Map<string, Held>();
   private readonly loading = new Map<string, Promise<Held | null>>();
+  private readonly failed = new Set<string>();
   private viewing: { id: string; host: HTMLElement } | null = null;
   private timeline: Timeline = { arrive: [], leave: [], screen: 1 };
   private forms: number[];
   private position = 0;
+  /* The station that the page has reached. */
+  private near = 0;
   private flight = 0;
   private travel = 0;
   private blink = 0;
@@ -95,13 +101,14 @@ export class Stage {
   private readonly pointer = { x: 0, y: 0, easedX: 0, easedY: 0 };
   private width = 1;
   private height = 1;
-  private ratio: number;
-  private slow = { frames: 0, seconds: 0 };
+  private readonly pace: Pace;
   private request = 0;
   private last = 0;
   private time = 0;
   private ready = false;
   private lost = false;
+  /* The canvas has no size, as when a live demo has taken its place. */
+  private covered = false;
   private readonly watch: ResizeObserver;
   private readonly stop = new AbortController();
 
@@ -114,7 +121,7 @@ export class Stage {
     this.renderer = new WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: "high-performance" });
     this.renderer.toneMapping = NeutralToneMapping;
     this.renderer.setClearColor("#000000");
-    this.ratio = Math.min(window.devicePixelRatio || 1, options.light ? 1.75 : 2);
+    this.pace = new Pace(Math.min(window.devicePixelRatio || 1, options.light ? 1.75 : 2));
     this.reflections = studioReflections(this.renderer);
 
     this.forms = options.stations.map(() => 0);
@@ -160,6 +167,7 @@ export class Stage {
         this.reflections = studioReflections(this.renderer);
         this.applyReflections();
         this.lost = false;
+        this.seen = "";
         options.onLost(false);
       },
       { signal }
@@ -194,18 +202,17 @@ export class Stage {
     this.viewer.close();
     this.viewing = { id, host };
     this.blink = 0;
-    this.canvas.style.opacity = "";
     if (known?.host !== host) this.settle(host);
     const held = await this.fetch(id);
     /* The visitor may have closed the viewer or moved on while this loaded. */
-    if (this.viewing?.id !== id || this.viewing.host !== host) return;
-    if (!held) return this.options.onFail(id);
+    if (!held || this.viewing?.id !== id || this.viewing.host !== host) return;
     held.model.root.removeFromParent();
     this.viewer.open(held.model, held.dress, this.lights, !already || known !== null);
     this.options.onParts(
       id,
       held.model.parts.map((part) => part.label)
     );
+    this.free();
   }
 
   leave() {
@@ -252,10 +259,11 @@ export class Stage {
 
   private resize() {
     const host = this.canvas.parentElement;
-    if (!host?.clientWidth || !host.clientHeight) return;
+    this.covered = !host?.clientWidth || !host.clientHeight;
+    if (!host || this.covered) return;
     this.width = host.clientWidth;
     this.height = host.clientHeight;
-    this.renderer.setPixelRatio(this.ratio);
+    this.renderer.setPixelRatio(this.pace.ratio);
     this.renderer.setSize(this.width, this.height, false);
     this.viewer.resize(this.width, this.height);
     if (this.ready && !this.lost) this.draw();
@@ -275,22 +283,27 @@ export class Stage {
           model.setReveal(0);
           const made = { model, dress: dressFor(model), turn: 0 };
           this.held.set(id, made);
+          this.failed.delete(id);
           return made;
         })
-        .catch(() => null)
+        .catch(() => {
+          this.failed.add(id);
+          this.options.onFail(id);
+          return null;
+        })
         .finally(() => this.loading.delete(id));
       this.loading.set(id, wait);
     }
     return wait;
   }
 
-  /* Loads what is about to be seen, nearest first and two at a time, and frees what is far behind. */
+  /* Loads what is about to be seen, nearest first and two at a time. */
   private stock(moment: Moment) {
     const { stations, opening } = this.options;
     /* On the way to somewhere else, nothing on the way is worth loading. */
     if (Math.abs(moment.position - this.position) > 1) return;
     const wanted: number[] = [];
-    const here = Math.max(0, moment.active);
+    const here = (this.near = Math.max(0, moment.active));
     if (moment.flight < 0.95) wanted.push(...opening);
     if (moment.dim < 1) wanted.push(here);
     if (moment.active >= 0) wanted.push(here + 1, here - 1);
@@ -298,20 +311,21 @@ export class Stage {
       const id = stations[station]?.model;
       if (!id || this.held.has(id) || this.loading.has(id) || this.failed.has(id)) continue;
       if (this.loading.size >= 2) break;
-      void this.fetch(id).then((held) => {
-        if (held) return;
-        this.failed.add(id);
-        this.options.onFail(id);
-      });
+      void this.fetch(id);
     }
+    this.free();
+  }
+
+  /* Frees every object that is neither in the viewer, nor at the opening, nor close to where the page is. */
+  private free() {
+    const { stations, opening } = this.options;
     for (const [id, { model }] of this.held) {
       const station = stations.findIndex((item) => item.model === id);
-      if (id === this.viewing?.id || opening.includes(station) || Math.abs(station - here) <= 2) continue;
+      if (id === this.viewing?.id || opening.includes(station) || Math.abs(station - this.near) <= 2) continue;
       model.dispose();
       this.held.delete(id);
     }
   }
-  private readonly failed = new Set<string>();
 
   /* ---- Frames ---- */
 
@@ -319,14 +333,14 @@ export class Stage {
     this.request = requestAnimationFrame(this.frame);
     const passed = (now - this.last) / 1000;
     this.last = now;
-    if (this.lost || document.hidden || passed <= 0) return;
+    if (this.lost || this.covered || document.hidden || passed <= 0) return;
     const dt = Math.min(0.1, passed);
     this.time += dt;
     if (this.viewing) {
       this.viewer.tick(this.time, dt, this.lights);
       this.viewer.render(this.renderer);
     } else if (!this.step(dt)) return;
-    this.pace(passed);
+    if (this.pace.frame(passed)) this.resize();
   };
 
   private draw() {
@@ -334,36 +348,24 @@ export class Stage {
     else this.renderer.render(this.scene, this.camera);
   }
 
-  /* Lowers the resolution if the device cannot keep up. */
-  private pace(passed: number) {
-    if (passed > 0.25) return;
-    const { slow } = this;
-    slow.frames++;
-    slow.seconds += passed;
-    if (slow.seconds < 1.5) return;
-    const rate = slow.frames / slow.seconds;
-    slow.frames = slow.seconds = 0;
-    if (rate < 42 && this.ratio > 0.8) {
-      this.ratio = Math.max(0.8, this.ratio * 0.82);
-      this.resize();
-    }
-  }
-
   /* Advances the scroll scene. Returns false if there was nothing to draw. */
   private step(dt: number) {
     const { calm } = this.options;
     const moment = sampleTimeline(this.timeline, window.scrollY);
     this.stock(moment);
-    this.host.style.opacity = String(1 - moment.dim);
-    if (moment.dim >= 1) return false;
+    if (moment.dim >= 1) {
+      this.host.style.opacity = "0";
+      return false;
+    }
     /* Without motion there is nothing to redraw until the page moves, changes size, or an object arrives. */
     if (calm) {
-      const seen = `${window.scrollY} ${this.width} ${this.height} ${this.ratio} ${[...this.held.keys()]}`;
+      const seen = `${window.scrollY} ${this.width} ${this.height} ${this.pace.ratio} ${[...this.held.keys()]}`;
       if (seen === this.seen) return false;
       this.seen = seen;
     }
 
     this.follow(moment, dt, calm);
+    this.host.style.opacity = String((1 - moment.dim) * (1 - this.blink));
     this.placeCamera();
     this.placeObjects(moment, dt);
     this.renderer.render(this.scene, this.camera);
@@ -379,7 +381,7 @@ export class Stage {
     const ease = calm ? 1 : 1 - Math.exp(-dt * 7);
     if (calm) moment = { ...moment, position: Math.max(0, moment.active), flight: moment.active < 0 ? 0 : 1, forms: moment.forms.map((_, i) => (i === moment.active ? 1 : 0)) };
     const before = this.position;
-    /* After a jump, cut to just short of the station instead of racing past the ones between. */
+    /* After a jump, cut to just short of the station instead of racing past the ones between, and fade in there. */
     if (Math.abs(moment.position - this.position) > 1.4) {
       this.position = moment.position + Math.sign(this.position - moment.position) * 0.5;
       this.flight = moment.flight;
@@ -390,13 +392,16 @@ export class Stage {
     this.flight += (moment.flight - this.flight) * ease;
     if (Math.abs(moment.position - this.position) < 1e-4) this.position = moment.position;
     if (Math.abs(moment.flight - this.flight) < 1e-4) this.flight = moment.flight;
-    this.forms = this.forms.map((form, i) => form + MathUtils.clamp(moment.forms[i] - form, calm ? -1 : -dt * 1.8, calm ? 1 : dt * 0.95));
+    this.forms = this.forms.map((form, i) => {
+      const { model } = this.options.stations[i];
+      const most = this.held.has(model) ? 1 : this.failed.has(model) ? 0 : HOLD;
+      return form + MathUtils.clamp(Math.min(most, moment.forms[i]) - form, calm ? -1 : -dt * 1.8, calm ? 1 : dt * 0.95);
+    });
 
     const step = angleAt(1) - angleAt(0);
     const speed = calm ? 0 : Math.abs(((this.position - before) * step * RING) / dt);
     this.travel += calm ? 0 : dt * (13 + speed * 1.4);
     this.blink = Math.max(0, this.blink - dt * 1.6);
-    this.canvas.style.opacity = this.blink ? String(1 - this.blink) : "";
     this.pointer.easedX += (this.pointer.x - this.pointer.easedX) * Math.min(1, dt * 3);
     this.pointer.easedY += (this.pointer.y - this.pointer.easedY) * Math.min(1, dt * 3);
     this.speed = speed;
@@ -466,7 +471,6 @@ export class Stage {
     let busy = -1;
 
     for (const [id, held] of this.held) {
-      if (id === this.viewing?.id) continue;
       const { model } = held;
       const station = stations.findIndex((item) => item.model === id);
       const slot = opening.indexOf(station);
@@ -504,7 +508,7 @@ export class Stage {
     if (busy < 0) busy = this.forms.findIndex((form) => form > 0.001 && form < 0.999);
     const form = busy < 0 ? 0 : this.forms[busy];
     const leaving = busy >= 0 && window.scrollY > this.timeline.leave[busy];
-    const pixels = (this.height * this.ratio) / (2 * Math.tan((this.camera.fov * Math.PI) / 360));
+    const pixels = (this.height * this.pace.ratio) / (2 * Math.tan((this.camera.fov * Math.PI) / 360));
     this.collision.update(Math.max(0, busy), this.held.get(stations[Math.max(0, busy)]?.model)?.model ?? null, calm ? 0 : form, leaving, pixels);
 
     const lit = Math.max(0, moment.active);
@@ -550,6 +554,7 @@ export class Stage {
     this.stop.abort();
     this.watch.disconnect();
     this.viewer.dispose();
+    this.viewing = null;
     for (const { model } of this.held.values()) model.dispose();
     this.held.clear();
     this.ring.dispose();

@@ -7,7 +7,6 @@ import {
 } from "three";
 
 /* Sanzo Wada, combination 344. */
-export const BLUE = "#0024cc";
 export const AMBER = "#ffbf6e";
 export const VIOLET = "#9c52f2";
 /* Lighter blue for light sources: the pure tone is too dark to read as glowing on black. */
