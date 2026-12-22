@@ -59,20 +59,18 @@ export function Navbar() {
           )}
         </div>
 
-        <div className="nav-actions">
-          <ThemeToggle />
-          <button
-            className={`nav-menu-button${open ? " is-open" : ""}`}
-            type="button"
-            aria-label={open ? "Close menu" : "Open menu"}
-            aria-expanded={open}
-            aria-controls="nav-links"
-            onClick={() => setOpen((value) => !value)}
+        <ThemeToggle />
+        <button
+          className={`nav-menu-button${open ? " is-open" : ""}`}
+          type="button"
+          aria-label={open ? "Close menu" : "Open menu"}
+          aria-expanded={open}
+          aria-controls="nav-links"
+          onClick={() => setOpen((value) => !value)}
           >
-            <span />
-            <span />
-          </button>
-        </div>
+          <span />
+          <span />
+        </button>
       </nav>
     </header>
   );

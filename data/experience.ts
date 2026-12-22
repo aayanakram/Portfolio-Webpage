@@ -7,8 +7,6 @@ export type Experience = {
   bullets?: string[];
   description?: string;
   tags: string[];
-  compact?: boolean;
-  earlier?: boolean;
 };
 
 export const experiences: Experience[] = [
@@ -33,7 +31,6 @@ export const experiences: Experience[] = [
   },
   {
     "role": "Student Researcher - UAV Tracking",
-    "compact": true,
     "organisation": "ETF Lab · Faculty of Engineering, McMaster University",
     "organisationUrl": "https://www.eng.mcmaster.ca/",
     "date": "May 2026 — October 2026",
@@ -47,7 +44,6 @@ export const experiences: Experience[] = [
   },
   {
     "role": "Embedded Systems Developer",
-    "compact": true,
     "organisation": "Kaizen Radical",
     "organisationUrl": "https://kaizenradical.com/?lang=en",
     "date": "July 2026 — September 2026",
@@ -61,7 +57,6 @@ export const experiences: Experience[] = [
   },
   {
     "role": "Embedded Computer Vision Intern",
-    "compact": true,
     "organisation": "Stealth Startup (NDA)",
     "date": "April 2026 — July 2026",
     "location": "Arlington, Virginia, USA (Remote)",
@@ -78,8 +73,6 @@ export const experiences: Experience[] = [
     "organisationUrl": "https://itrapidsupport.com/",
     "date": "September — November 2026",
     "location": "Vaughan, Ontario, Canada (Remote)",
-    "compact": true,
-    "earlier": true,
     "tags": [
       "Cybersecurity",
       "AI Security",
@@ -93,7 +86,6 @@ export const experiences: Experience[] = [
     "organisationUrl": "https://www.ngfeurope.com/",
     "date": "August 2024",
     "location": "Liverpool, United Kingdom",
-    "compact": true,
     "tags": [
       "Automation",
       "Sustainability"
@@ -106,7 +98,6 @@ export const experiences: Experience[] = [
     "organisationUrl": "https://www.ukri.org/councils/stfc/",
     "date": "July — August 2024",
     "location": "Warrington, United Kingdom",
-    "compact": true,
     "tags": [
       "Accelerator Physics",
       "Opera2D"
@@ -119,7 +110,6 @@ export const experiences: Experience[] = [
     "organisationUrl": "https://www.arm.com/",
     "date": "May 2024",
     "location": "Manchester, United Kingdom",
-    "compact": true,
     "tags": [
       "ARM Cortex-M4",
       "Embedded C"
@@ -132,7 +122,6 @@ export const experiences: Experience[] = [
     "organisationUrl": "https://www.siemens.com/en-gb/",
     "date": "February 2024",
     "location": "Manchester, United Kingdom",
-    "compact": true,
     "tags": [
       "Digital Twins",
       "Siemens Simcenter"

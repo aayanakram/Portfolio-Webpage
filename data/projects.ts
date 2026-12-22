@@ -1,19 +1,19 @@
 export type Project = {
   slug: string;
   title: string;
-  kicker: string;
-  category: string;
+  kicker?: string;
+  category?: string;
   status: string;
   timeframe: string;
   githubUrl?: string;
   liveUrl?: string;
   summary: string;
-  problem: string;
-  approach: string;
-  impact: string;
+  problem?: string;
+  approach?: string;
+  impact?: string;
   tags: string[];
-  highlights: string[];
-  nextSteps: string[];
+  highlights?: string[];
+  nextSteps?: string[];
 };
 
 export const projects: Project[] = [
@@ -51,7 +51,7 @@ export const projects: Project[] = [
     "kicker": "Radar processing · tracking · machine learning",
     "category": "Autonomous Systems",
     "status": "Completed",
-    "timeframe": "2025",
+    "timeframe": "2026",
     "summary": "Developed a MATLAB radar-processing pipeline to reconstruct UAV trajectories from simulated detections and benchmark Constant-Velocity and Constant-Acceleration Kalman filters against ground truth. Built a 35-trial, seven-class manoeuvre dataset with 29 radar- and tracker-derived motion features, achieving 80.6% accuracy and 0.81 macro-F1 with a tuned random forest.",
     "problem": "Reliable UAV tracking requires robust sensor fusion, trajectory estimation, and manoeuvre classification to distinguish real targets from clutter and maintain accuracy across motion patterns.",
     "approach": "Developed a simulation-based pipeline for radar measurement processing, coordinate reconstruction, CV/CA Kalman filtering, temporal feature extraction, and Random Forest manoeuvre classification.",
@@ -79,7 +79,7 @@ export const projects: Project[] = [
     "title": "STM32-Based Flight Controller",
     "kicker": "Firmware · PCB · embedded control",
     "category": "Embedded Systems",
-    "status": "Design project",
+    "status": "In development",
     "timeframe": "2026",
     "summary": "Designed, assembled, and brought up a custom STM32F405 flight controller, completing schematic capture and PCB layout in Altium with integrated power regulation, IMU/GPS interfaces, SWD, and motor outputs. I am developing real-time C/C++ firmware using FreeRTOS, interrupts, and DMA for sensor acquisition, attitude estimation, telemetry, failsafes, and closed-loop PID control.",
     "problem": "Flight control depends on reliable timing, clean sensor interfaces, robust firmware structure, and hardware that can tolerate noisy electromechanical environments.",
@@ -158,35 +158,16 @@ export const projects: Project[] = [
     ]
   },
   {
-    "slug": "sar-human-detection",
+    "slug": "industrial-iot",
     "title": "Industrial IoT Visual Management System",
-    "kicker": "Computer vision · rescue workflow",
-    "category": "Perception",
     "status": "Prototype",
     "timeframe": "2026",
     "summary": "Wrote C++ firmware for ESP32-S3 stations that read buttons, rotary encoders, and analog inputs to update status indicators. Connected the stations to Odoo over Wi-Fi using MQTT and added logic to handle connection changes.",
-    "problem": "In a rescue setting, aerial imagery is only useful if it can be processed quickly enough to help operators identify people or regions of interest.",
-    "approach": "The module uses a computer-vision pipeline built around image preprocessing, model inference, confidence filtering, and deployment constraints for compact hardware.",
-    "impact": "It connects ML-based perception with real embedded constraints such as latency, camera quality, compute budget, and mission-level integration.",
     "tags": [
       "ESP32-S3",
       "C++",
       "Firmware",
       "GPIO"
-    ],
-    "highlights": [
-      "Structured the project around a practical UAV search-and-rescue use case.",
-      "Explored detection confidence, false positives, and environmental variability.",
-      "Designed the module to eventually interface with flight telemetry and operator feedback."
-    ],
-    "nextSteps": [
-      "Collect a more diverse image dataset for field-like conditions.",
-      "Benchmark model speed on Raspberry Pi or similar edge hardware.",
-      "Connect detections to mapping, logging, or ground-station display."
     ]
   }
 ];
-
-export function getProject(slug: string) {
-  return projects.find((project) => project.slug === slug);
-}
