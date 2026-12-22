@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { clearance, ease, farthest, fitDistance } from "../lib/accelerator/explode.ts";
+import { clearance, comesApart, ease, farthest, fitDistance } from "../lib/accelerator/explode.ts";
 
 test("easing starts and ends exactly", () => {
   assert.equal(ease(0), 0);
@@ -41,4 +41,10 @@ test("the camera is kept outside the object's box, and the box is ignored once t
   assert.equal(clearance([0, 0, 0], [0, 0, 1], [1, 0.5, 0.3]), 0.3);
   assert.equal(clearance([0.4, 0, 0], [1, 0, 0], [1, 0.5, 0.3]), 0.6);
   assert.equal(clearance([2, 0, 0], [0, 0, 1], [1, 0.5, 0.3]), 0);
+});
+
+test("an object comes apart every 7.5 seconds and goes back together 2.5 seconds later", () => {
+  const changes: number[] = [];
+  for (let i = 1; i <= 2400; i++) if (comesApart(i / 100) !== comesApart((i - 1) / 100)) changes.push(i / 100);
+  assert.deepEqual(changes, [7.5, 10, 15, 17.5, 22.5]);
 });

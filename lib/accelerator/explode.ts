@@ -1,5 +1,11 @@
 /* Pure helpers for the exploded view and the viewer's zoom range. */
 
+/* Seconds from one time an object comes apart to the next, and how long it stays that way. */
+const EVERY = 7.5;
+const APART = 2.5;
+
+export const comesApart = (seconds: number) => seconds >= EVERY && seconds % EVERY < APART;
+
 export function ease(amount: number) {
   const t = Math.min(1, Math.max(0, amount));
   return t * t * t * (t * (t * 6 - 15) + 10);

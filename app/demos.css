@@ -111,7 +111,7 @@
 
 /* Arduino Uno */
 .adder-board .uno-shadow { fill: var(--mat-shadow); }
-.adder-board .uno-pcb { fill: #3f7b83; stroke: #28585e; stroke-width: 0.8; }
+.adder-board .uno-pcb { fill: #24262c; stroke: #4a4e58; stroke-width: 0.8; }
 .adder-board .uno-trace { fill: none; stroke: #ffffff; stroke-width: 1.1; opacity: 0.1; stroke-linecap: round; stroke-linejoin: round; }
 .adder-board .uno-usb { fill: #aeb3b9; }
 .adder-board .uno-usb-top { fill: #cfd3d8; }
@@ -127,14 +127,14 @@
 .adder-board .uno-socket { fill: #3d3d3d; }
 .adder-board .uno-pin { fill: #cbb777; }
 .adder-board .uno-silk text { fill: #ffffff; opacity: 0.88; font-size: 3px; text-anchor: middle; }
-.adder-board .uno-silk .uno-silk-group { font-size: 3.6px; letter-spacing: 0.08em; opacity: 0.7; }
+.adder-board .uno-silk .uno-silk-group { font-size: 3.6px; letter-spacing: 0.08em; }
 .adder-board .uno-mcu-label { fill: #bdbdb7; font-size: 5.6px; text-anchor: middle; letter-spacing: 0.04em; }
 .adder-board .uno-name { fill: #ffffff; opacity: 0.94; font: 700 22px var(--sans); text-anchor: middle; letter-spacing: 0.04em; }
 .adder-board .uno-brand { fill: #ffffff; opacity: 0.8; font: 600 6px var(--sans); text-anchor: middle; letter-spacing: 0.32em; }
 .adder-board .uno-led { fill: #6c6443; }
 .adder-board .uno-led-on { fill: #90d795; }
 .adder-board .uno-led-l.is-on { fill: #ebbc7b; }
-.adder-board .uno-led-text { fill: #ffffff; opacity: 0.75; font-size: 3px; text-anchor: end; }
+.adder-board .uno-led-text { fill: #ffffff; font-size: 3px; text-anchor: end; }
 .adder-board .usb-cable-under { stroke: rgb(0 0 0 / 0.35); stroke-width: 12; stroke-linecap: round; transform: translate(1px, 2.5px); }
 .adder-board .usb-cable { stroke: #2c2c2c; stroke-width: 9; stroke-linecap: round; }
 .adder-board .usb-boot { fill: #262626; }
@@ -277,7 +277,7 @@
 
 /* What each colour is; click one to hide it. */
 .drone-legend { position: absolute; top: 0.6rem; left: 0.7rem; right: 8.6rem; display: flex; flex-wrap: wrap; gap: 0.1rem 0.75rem; }
-.drone-key { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.15rem 0; border: 0; background: none; font-size: 0.7rem; color: var(--ink-2); white-space: nowrap; }
+.drone-key { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 1.5rem; padding: 0; border: 0; background: none; font-size: 0.7rem; color: var(--ink-2); white-space: nowrap; }
 .drone-frame .drone-key { color: var(--ink-2); }
 .drone-key i { width: 0.6rem; height: 0.6rem; border-radius: 50%; }
 .drone-key[data-layer="truth"] i,
@@ -310,8 +310,8 @@
 
 /* Live measurements beside the view. */
 .drone-panel { display: flex; flex-direction: column; gap: 0.45rem; min-width: 0; padding: 0.7rem 0.85rem 0.75rem; border-left: 1px solid var(--rule); background: var(--panel); }
-.drone-panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-2); }
-.drone-panel-head > span:last-child { letter-spacing: 0.01em; text-transform: none; color: var(--ink-3); white-space: nowrap; }
+.drone-panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; font-size: 0.66rem; color: var(--ink-2); }
+.drone-panel-head > span:last-child { color: var(--ink-3); white-space: nowrap; }
 .drone-returns i { display: inline-block; width: 6px; height: 6px; margin-right: 0.35rem; border-radius: 50%; background: var(--c-raw); vertical-align: 1px; }
 .drone-returns.is-empty i { background: var(--ink-3); }
 

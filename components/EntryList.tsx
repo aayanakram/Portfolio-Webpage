@@ -1,33 +1,34 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { entries } from "@/data/entries";
+import { entries, mainEntries, otherEntries } from "@/data/entries";
+import { useOpenEntry } from "./Accelerator";
 
 const groups = [
-  { title: "Projects", kind: "project" },
-  { title: "Experience", kind: "experience" },
-] as const;
+  { title: "Main work", list: mainEntries },
+  { title: "More work", list: otherEntries },
+];
 
-/* A small ring with a mark for each entry, lit at the one on screen. It opens the full list. */
+/* A small ring with a mark for each entry, lit for those on screen. It opens the full list. */
 export function EntryList() {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [active, setActive] = useState(-1);
+  const open = useOpenEntry();
+  const [shown, setShown] = useState<string[]>([]);
 
   useEffect(() => {
     const watch = new IntersectionObserver(
-      (seen) => {
-        for (const { isIntersecting, target } of seen) {
-          const index = entries.findIndex((entry) => entry.id === target.id);
-          if (isIntersecting) setActive(index);
-          else setActive((now) => (now === index ? -1 : now));
-        }
-      },
-      { rootMargin: "-50% 0px -50% 0px" }
+      (seen) =>
+        setShown((now) => {
+          const next = new Set(now);
+          for (const { isIntersecting, target } of seen) {
+            if (isIntersecting) next.add(target.id);
+            else next.delete(target.id);
+          }
+          return [...next];
+        }),
+      { threshold: 0.6 }
     );
-    for (const entry of entries) {
-      const section = document.getElementById(entry.id);
-      if (section) watch.observe(section);
-    }
+    for (const port of document.querySelectorAll(".port")) watch.observe(port);
     return () => watch.disconnect();
   }, []);
 
@@ -35,17 +36,12 @@ export function EntryList() {
 
   return (
     <>
-      <button type="button" className="ring-button" onClick={() => dialog.current?.showModal()} aria-haspopup="dialog">
+      <button type="button" className="pill ring-button" onClick={() => dialog.current?.showModal()} aria-haspopup="dialog">
         <svg viewBox="-24 -24 48 48" aria-hidden="true">
-          {entries.map((entry, i) => (
-            <line
-              key={entry.id}
-              className={i === active ? "is-here" : undefined}
-              y1={i === active ? -11 : -15.5}
-              y2="-20.5"
-              transform={`rotate(${(i * 360) / entries.length})`}
-            />
-          ))}
+          {entries.map(({ id }, i) => {
+            const lit = shown.includes(id);
+            return <line key={id} className={lit ? "is-here" : undefined} y1={lit ? -11 : -15.5} y2="-20.5" transform={`rotate(${(i * 360) / entries.length})`} />;
+          })}
         </svg>
         All entries
       </button>
@@ -53,6 +49,7 @@ export function EntryList() {
       <dialog
         ref={dialog}
         className="entry-list"
+        id="all-entries"
         aria-labelledby="entry-list-title"
         onClick={(event) => {
           if (event.target === event.currentTarget) close();
@@ -67,20 +64,25 @@ export function EntryList() {
           </button>
         </div>
         <div className="entry-list-groups">
-          {groups.map((group) => (
-            <section key={group.kind}>
-              <h3>{group.title}</h3>
+          {groups.map(({ title, list }) => (
+            <section key={title}>
+              <h3>{title}</h3>
               <ol>
-                {entries.map((entry, i) =>
-                  entry.kind === group.kind ? (
-                    <li key={entry.id}>
-                      <a href={`#${entry.id}`} onClick={close} aria-current={i === active ? "location" : undefined}>
-                        {entry.title}
-                        {entry.kind === "experience" && <span>{entry.note}</span>}
-                      </a>
-                    </li>
-                  ) : null
-                )}
+                {list.map((entry) => (
+                  <li key={entry.id}>
+                    <a
+                      href={`#${entry.id}`}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        close();
+                        open(entry.id);
+                      }}
+                    >
+                      {entry.title}
+                      <span>{entry.sub}</span>
+                    </a>
+                  </li>
+                ))}
               </ol>
             </section>
           ))}

@@ -1,20 +1,19 @@
 import type { Mesh } from "three";
 import type { ObjectModel, Part } from "../model.ts";
-import { accelerator } from "./accelerator.ts";
 import { adder } from "./adder.ts";
 import { board } from "./board.ts";
-import { camera } from "./camera.ts";
+import { box } from "./box.ts";
 import { car } from "./car.ts";
 import { drone } from "./drone.ts";
 import { esp } from "./esp.ts";
+import { factory } from "./factory.ts";
+import { humanoid } from "./humanoid.ts";
+import { macbook } from "./macbook.ts";
 import { motor } from "./motor.ts";
-import { phone } from "./phone.ts";
-import { rack } from "./rack.ts";
-import { radar } from "./radar.ts";
-import { robot } from "./robot.ts";
-import { satellite } from "./satellite.ts";
 import { station } from "./station.ts";
-import { tracker } from "./tracker.ts";
+import { tracking } from "./tracking.ts";
+import { vacuum } from "./vacuum.ts";
+import { webtest } from "./webtest.ts";
 
 /* What the moving details need to know on each frame. */
 export type Scene = {
@@ -29,25 +28,30 @@ export type Dress = {
   tick(time: number, dt: number, scene: Scene): void;
   /* A part was clicked, tapped, or pressed with the keyboard (then without a mesh). True if that did something. */
   press?(part: Part, mesh: Mesh | null): boolean;
+  /* The object has just been opened in the window. */
+  greet?(): void;
 };
+/* In a small circle on the page, or large in the window. Pictures on displays are drawn to suit. */
+export type Size = "small" | "large";
 
-/* Wires, lights and motion that are not part of the exported model. */
-const dressers: Record<string, (model: ObjectModel) => Dress> = {
-  accelerator,
+/* Wires, lights and motion that are not part of the exported model. The processor chip has none. */
+const dressers: Record<string, (model: ObjectModel, size: Size) => Dress> = {
   adder,
   board,
-  camera,
+  box,
   car,
   drone,
   esp,
+  factory,
+  humanoid,
+  macbook,
   motor,
-  phone,
-  rack,
-  radar,
-  robot,
-  satellite,
   station,
-  tracker,
+  tracking,
+  vacuum,
+  webtest,
 };
 
-export const dressFor = (model: ObjectModel): Dress => dressers[model.id](model);
+const still: Dress = { tick() {} };
+
+export const dressFor = (model: ObjectModel, size: Size): Dress => dressers[model.id]?.(model, size) ?? still;

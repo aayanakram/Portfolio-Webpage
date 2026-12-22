@@ -5,7 +5,7 @@ export function Contact() {
   return (
     <section className="band contact" id="contact">
       <h2>Contact</h2>
-      <div>
+      <div className="contact-ways" data-part>
         <p>Open to coop/internship, research, and other engineering opportunities.</p>
         <CopyEmail className="contact-email">{site.email}</CopyEmail>
         <div className="actions">

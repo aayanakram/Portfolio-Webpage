@@ -12,10 +12,8 @@ export const site = {
 };
 
 export const navLinks = [
-  { href: "/#about", label: "About" },
-  { href: "/#projects", label: "Projects" },
-  { href: "/#experience", label: "Experience" },
-  { href: "/#skills", label: "Skills" },
-  { href: "/#contact", label: "Contact" },
+  { href: "#main", label: "Main work" },
+  { href: "#more", label: "More work" },
+  { href: "#about", label: "About and contact" },
   { href: "/resume.pdf", label: "Resume" },
 ];

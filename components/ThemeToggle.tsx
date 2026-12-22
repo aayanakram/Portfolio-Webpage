@@ -8,7 +8,7 @@ const GROUND = { dark: "#000000", light: "#e9ecf1" };
  * before the first paint by the small script in app/layout.tsx, so this button
  * only has to change it and remember the choice.
  */
-export function ThemeToggle() {
+export function ThemeToggle({ still = false }: { still?: boolean }) {
   const toggle = () => {
     const root = document.documentElement;
     const next = root.dataset.theme === "light" ? "dark" : "light";
@@ -21,8 +21,8 @@ export function ThemeToggle() {
       localStorage.setItem("theme", next);
     } catch {}
 
-    /* Fade the whole page over where the browser can. */
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    /* Fade the whole page over where the browser can, except on a page without animation. */
+    const calm = still || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (!calm && "startViewTransition" in document) document.startViewTransition(apply);
     else apply();
   };

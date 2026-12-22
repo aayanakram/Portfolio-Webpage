@@ -11,12 +11,13 @@ export type Experience = {
 
 export const experiences: Experience[] = [
   {
-    "role": "Connected & Automated Vehicles (CAVs) Developer",
+    "role": "CAVs Developer",
     "organisation": "McMaster EcoCAR",
     "organisationUrl": "https://www.macecocar.ca/",
-    "date": "October 2026 — Present",
+    "date": "October 2026 – Present",
     "location": "Hamilton, Ontario, Canada",
     "bullets": [
+      "Part of the Connected and Automated Vehicles (CAVs) team, working on a Chevrolet Blazer EV SS.",
       "Built a Python telemetry logger for the car's HMI that records vehicle data and plots it live, so the team can keep an eye on signals during testing.",
       "Wrote the CAN decoder behind it, set up so adding a new signal takes a single config entry.",
       "Developing braking, acceleration, steering, and cornering baseline tests to validate controls after the vehicle conversion.",
@@ -30,10 +31,30 @@ export const experiences: Experience[] = [
     ]
   },
   {
+    "role": "Embedded Perception Developer",
+    "organisation": "IEEE McMaster",
+    "organisationUrl": "https://mac-ieee.github.io/",
+    "date": "October 2026 – Present",
+    "location": "Hamilton, Ontario, Canada",
+    "bullets": [
+      "On the Perception & Autonomy sub-team of the McMaster IEEE Bionic Arm, a prosthetic arm with a camera in its palm.",
+      "The sub-team works on detecting everyday objects, such as a mug, a bottle or a phone, from that camera in real time.",
+      "It turns each detection into a 3D position, size and orientation relative to the hand, with calibrated cameras and depth sensing.",
+      "It chooses grasps in simulation and blends them with the user's muscle signals (EMG), so that the person stays in control."
+    ],
+    "tags": [
+      "Python",
+      "PyTorch",
+      "YOLO",
+      "OpenCV",
+      "ROS 2"
+    ]
+  },
+  {
     "role": "Student Researcher - UAV Tracking",
     "organisation": "ETF Lab · Faculty of Engineering, McMaster University",
     "organisationUrl": "https://www.eng.mcmaster.ca/",
-    "date": "May 2026 — October 2026",
+    "date": "May – October 2026",
     "location": "Hamilton, Ontario, Canada",
     "description": "Research in the Estimation, Tracking, & Fusion Lab on radar-based UAV tracking, state estimation, and machine learning for motion classification.",
     "tags": [
@@ -46,7 +67,7 @@ export const experiences: Experience[] = [
     "role": "Embedded Systems Developer",
     "organisation": "Kaizen Radical",
     "organisationUrl": "https://kaizenradical.com/?lang=en",
-    "date": "July 2026 — September 2026",
+    "date": "July – September 2026",
     "location": "Quebec, Canada",
     "description": "Firmware and system architecture for modular IoT-connected visual management stations.",
     "tags": [
@@ -58,7 +79,7 @@ export const experiences: Experience[] = [
   {
     "role": "Embedded Computer Vision Intern",
     "organisation": "Stealth Startup (NDA)",
-    "date": "April 2026 — July 2026",
+    "date": "April – July 2026",
     "location": "Arlington, Virginia, USA (Remote)",
     "description": "Embedded computer vision for mobile object-detection platforms and edge AI deployment.",
     "tags": [
@@ -71,7 +92,7 @@ export const experiences: Experience[] = [
     "role": "Cybersecurity & Research Intern",
     "organisation": "IT Rapid Support Inc.",
     "organisationUrl": "https://itrapidsupport.com/",
-    "date": "September — November 2026",
+    "date": "September – November 2026",
     "location": "Vaughan, Ontario, Canada (Remote)",
     "tags": [
       "Cybersecurity",
@@ -96,7 +117,7 @@ export const experiences: Experience[] = [
     "role": "Accelerator Physics Intern",
     "organisation": "STFC @ Daresbury Labs",
     "organisationUrl": "https://www.ukri.org/councils/stfc/",
-    "date": "July — August 2024",
+    "date": "July – August 2024",
     "location": "Warrington, United Kingdom",
     "tags": [
       "Accelerator Physics",

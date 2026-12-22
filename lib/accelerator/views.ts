@@ -1,0 +1,26 @@
+/* How each object is shown: which way it is turned to begin with, and whether it comes apart. */
+export type View = {
+  /* The camera's place in radians: `turn` around the object, 0 being its front, and `tilt` down from straight above. */
+  turn: number;
+  tilt: number;
+  apart?: boolean;
+};
+
+const USUAL: View = { turn: 0.62, tilt: 1.16 };
+
+const VIEWS: Record<string, View> = {
+  tracking: { turn: 0.3, tilt: 1.24 },
+  board: { turn: 0.5, tilt: 0.72, apart: true },
+  drone: { turn: 0.62, tilt: 0.98, apart: true },
+  car: { turn: -0.72, tilt: 1.3 },
+  humanoid: { turn: -0.5, tilt: 1.36 },
+  macbook: { turn: -0.34, tilt: 1.24 },
+  adder: { turn: 0.36, tilt: 0.7, apart: true },
+  box: { turn: 0.62, tilt: 1.12 },
+  webtest: { turn: 0.34, tilt: 1.32 },
+  factory: { turn: 0.56, tilt: 1.02 },
+  vacuum: { turn: 0.56, tilt: 1.12 },
+  chip: { turn: 0.7, tilt: 1.02, apart: true },
+};
+
+export const viewOf = (model: string): View => VIEWS[model] ?? USUAL;
