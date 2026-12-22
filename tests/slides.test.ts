@@ -1,0 +1,126 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { random as seeded } from "../lib/accelerator/random.ts";
+import { layoutStops, nearestStop, stepFrom } from "../lib/slides/stops.ts";
+import { WheelGesture } from "../lib/slides/wheel.ts";
+
+const SCREEN = 800;
+
+test("the opening rests once for each of its steps, and each section once at its top", () => {
+  const blocks = [{ top: 0, height: 3200, steps: 3 }, { top: 3200, height: 800 }, { top: 4000, height: 800 }];
+  assert.deepEqual(layoutStops(blocks, SCREEN, 100, 4000), [0, 800, 1600, 2400, 3200, 4000]);
+});
+
+test("a section taller than the screen can be read to its end, with some overlap between stops", () => {
+  const stops = layoutStops([{ top: 0, height: 1900 }, { top: 1900, height: 800 }], SCREEN, 100, 1900);
+  assert.deepEqual(stops, [0, 700, 1100, 1900]);
+  /* Nothing between two stops is ever out of reach. */
+  for (let i = 1; i < stops.length; i++) assert.ok(stops[i] - stops[i - 1] <= SCREEN);
+});
+
+test("a slide never begins in the middle of a part that fits on the screen", () => {
+  const parts = [100, 400, 700, 1000, 1300].map((from) => ({ at: from - 60, end: from + 280 }));
+  const stops = layoutStops([{ top: 0, height: 1640, parts }], SCREEN, 100, 5000);
+  /* The third part is cut off by the first screen, so the second begins with it. */
+  assert.deepEqual(stops, [0, 640, 840, 5000]);
+});
+
+test("a part taller than the screen can still be read to its end", () => {
+  const stops = layoutStops([{ top: 0, height: 2000, parts: [{ at: 0, end: 2000 }] }], SCREEN, 100, 5000);
+  assert.deepEqual(stops, [0, 700, 1200, 5000]);
+});
+
+test("the last stop is the end of the page, so the footer is never cut off", () => {
+  const stops = layoutStops([{ top: 0, height: 800 }, { top: 800, height: 800 }], SCREEN, 100, 845);
+  assert.deepEqual(stops, [0, 845]);
+});
+
+test("a step goes to the next stop from wherever the page is", () => {
+  const stops = [0, 800, 1600];
+  assert.equal(stepFrom(stops, 0, 1), 800);
+  assert.equal(stepFrom(stops, 801, 1), 1600);
+  assert.equal(stepFrom(stops, 500, -1), 0);
+  assert.equal(stepFrom(stops, 1600, 1), null);
+  assert.equal(stepFrom(stops, 0, -1), null);
+  assert.equal(nearestStop(stops, 1100), 800);
+});
+
+type Event = { delta: number; time: number };
+const every = (gap: number, deltas: number[]): Event[] => deltas.map((delta, i) => ({ delta, time: 1000 + i * gap }));
+
+/* Feeds events and returns the steps taken. The page is busy for `glide` ms after each step. */
+function playAll(events: Event[], glide = 900) {
+  const wheel = new WheelGesture();
+  let free = -Infinity;
+  let steps = 0;
+  for (const { delta, time } of events) {
+    const step = wheel.feed(delta, time, time < free);
+    if (!step) continue;
+    steps += step;
+    free = time + glide;
+  }
+  return steps;
+}
+const play = (deltas: number[], gap = 16, glide = 900) => playAll(every(gap, deltas), glide);
+
+test("one turn of the wheel is one slide, whatever the mouse is set to", () => {
+  for (const size of [4, 40, 100, 120, 600]) assert.equal(play([size]), 1, `wheel delta ${size}`);
+  for (const size of [40, 100, 600]) assert.equal(play(Array(6).fill(size), 30), 1, `fast turn, wheel delta ${size}`);
+  assert.equal(play(Array(3).fill(-120), 30), -1);
+});
+
+test("a touchpad flick is one slide, however hard, and its glide afterwards adds none", () => {
+  for (const peak of [12, 60, 300]) {
+    const rise = [0.1, 0.3, 0.7, 1].map((share) => share * peak);
+    const fall = Array.from({ length: 110 }, (_, i) => peak * 0.96 ** i);
+    assert.equal(play([...rise, ...fall]), 1, `peak ${peak}`);
+  }
+});
+
+test("a second flick counts even while the first one is still gliding", () => {
+  const flick = [10, 40, 80, ...Array.from({ length: 30 }, (_, i) => 80 * 0.92 ** i)];
+  assert.equal(play([...flick, ...flick]), 2);
+});
+
+test("a wheel that keeps turning goes on at a steady pace, one slide after another", () => {
+  assert.equal(play(Array(100).fill(100), 30, 900), 4);
+});
+
+test("turning back takes effect at once", () => {
+  assert.equal(play([100, 100, -100], 30), 0);
+});
+
+/* A browser that is busy makes one event of several: their sizes added up, at the time of the last. */
+function merged(events: Event[], most: number, random: () => number) {
+  const out: Event[] = [];
+  for (let i = 0; i < events.length; ) {
+    const group = events.slice(i, i + 1 + Math.floor(random() * most));
+    out.push({ delta: group.reduce((sum, { delta }) => sum + delta, 0), time: group[group.length - 1].time });
+    i += group.length;
+  }
+  return out;
+}
+const glideOff = (peak: number) => [0.1, 0.3, 0.7, 1].map((share) => share * peak).concat(Array.from({ length: 150 }, (_, i) => peak * 0.97 ** i));
+
+test("a flick is one slide when the browser merges some of its events", () => {
+  for (let seed = 1; seed <= 200; seed++) {
+    const random = seeded(seed * 7919);
+    for (const peak of [12, 60, 300]) assert.equal(playAll(merged(every(8, glideOff(peak)), 1 + (seed % 5), random)), 1, `peak ${peak}, seed ${seed}`);
+  }
+});
+
+test("a flick is one slide when its events come at uneven times", () => {
+  for (let seed = 1; seed <= 200; seed++) {
+    const random = seeded(seed * 7919);
+    const uneven = every(8, glideOff(60)).map(({ delta, time }) => ({ delta, time: time + random() * 6 }));
+    assert.equal(playAll(merged(uneven, 3, random)), 1, `seed ${seed}`);
+  }
+});
+
+test("a second flick counts when the browser merges some of its events", () => {
+  for (let seed = 1; seed <= 200; seed++) {
+    const random = seeded(seed * 7919);
+    const twice = [...glideOff(60).slice(0, 60), ...glideOff(60)];
+    assert.equal(playAll(merged(every(8, twice), 3, random)), 2, `seed ${seed}`);
+  }
+});

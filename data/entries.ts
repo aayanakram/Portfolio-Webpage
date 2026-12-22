@@ -1,153 +1,183 @@
-import { experiences } from "./experience.ts";
-import { projects } from "./projects.ts";
+import { experiences, type Experience } from "./experience.ts";
+import { projects, type Project } from "./projects.ts";
 
 export type Entry = {
-  /* Also the address of the entry on the page: /#id */
+  /* Also the address that opens the entry: /#id */
   id: string;
+  /* One of the five on the ring. The rest come after them. */
+  main: boolean;
   kind: "project" | "experience";
+  /* The role for a job, the name for a project. */
   title: string;
-  /* Shown beside the title: the role for a job, the status for a project. */
-  note: string;
+  /* Where the job was, or what the project is. */
+  sub: string;
   date: string;
   place?: string;
-  line: string;
-  /* What the 3D object is, for screen readers and the details panel. */
+  /* What the 3D object is, for screen readers and the details. */
   object: string;
   /* File name of the 3D object in public/models and of its picture in public/stills. */
   model: string;
-  size: "large" | "small";
+  /* In one sentence, for the simple view. */
+  line: string;
   summary: string[];
+  specs?: [name: string, value: string][];
   tags: string[];
-  links: { label: string; href: string }[];
-  /* An interactive demo that opens from the details. */
+  /* The source code, linked beside the date. */
+  repo?: string;
+  website?: string;
+  /* An interactive demo that opens in the entry's window. */
   demo?: "adder" | "radar";
+  /* What a button under the object says that works one of its parts. */
+  try?: string;
 };
 
-type Shown = Pick<Entry, "line" | "object" | "model"> & Partial<Pick<Entry, "demo">>;
+type Shown = Pick<Entry, "id" | "sub" | "line" | "object" | "model"> & Partial<Entry>;
 
-const projectObjects: Record<string, Shown> = {
-  "autonomous-uav": {
-    line: "A 10-inch autonomous drone with GPS navigation and an NVIDIA Jetson computer. Onboard human detection is in development.",
-    object: "Search-and-rescue drone with a camera",
-    model: "drone",
-  },
-  "drone-tracking-research": {
+const project = (slug: string) => projects.find((one) => one.slug === slug) as Project;
+const job = (organisation: string) => experiences.find((one) => one.organisation === organisation) as Experience;
+
+function fromProject(shown: Shown): Entry {
+  const { title, timeframe, summary, tags, githubUrl, liveUrl } = project(shown.id);
+  return { kind: "project", main: false, title, date: timeframe, summary: [summary], tags, repo: githubUrl, website: liveUrl, ...shown };
+}
+
+function fromJob(organisation: string, shown: Omit<Shown, "sub"> & { sub?: string }): Entry {
+  const { role, date, location, bullets, description, tags, organisationUrl } = job(organisation);
+  return { kind: "experience", main: false, title: role, sub: organisation, date, place: location, summary: bullets ?? [description ?? ""], tags, website: organisationUrl, ...shown };
+}
+
+const lab = job("ETF Lab · Faculty of Engineering, McMaster University");
+const radar = project("drone-tracking-research");
+
+/* In the order in which the page shows them. */
+export const entries: Entry[] = [
+  {
+    id: "drone-tracking-research",
+    kind: "experience",
     line: "A MATLAB pipeline that rebuilds drone flight paths from simulated radar detections and sorts seven manoeuvres with 80.6% accuracy.",
-    object: "Radar dish following a small drone",
-    model: "radar",
+    main: true,
+    title: radar.title,
+    sub: "ETF Lab, McMaster University",
+    date: lab.date,
+    place: lab.location,
+    object: "Laptop showing tracked drones, with a small radar beside it",
+    model: "tracking",
+    summary: [lab.description ?? "", ...radar.summary.split(/(?<=ground truth\.) /)],
+    tags: radar.tags,
+    repo: radar.githubUrl,
+    website: lab.organisationUrl,
     demo: "radar",
   },
-  "stm32-flight-controller": {
-    line: "A custom STM32F405 flight controller, designed in Altium, assembled and brought up. Its real-time firmware is in development.",
+  fromProject({
+    id: "stm32-flight-controller",
+    line: "A custom STM32F405 flight controller, designed in Altium, assembled and brought up, with real-time firmware in C and C++.",
+    main: true,
+    sub: "Custom board and firmware",
     object: "Flight controller circuit board",
     model: "board",
-  },
-  "glxy-news": {
+  }),
+  fromProject({
+    id: "autonomous-uav",
+    line: "A 10-inch autonomous search-and-rescue drone with GPS navigation and a companion computer for onboard human detection.",
+    main: true,
+    sub: "10-inch custom drone",
+    object: "10-inch search-and-rescue drone",
+    model: "drone",
+    specs: [
+      ["Frame", "HGLRC MY10, 10-inch carbon fibre"],
+      ["Motors", "4 × Hobbywing XRotor 3110 900KV"],
+      ["Propellers", "HQProp MR 10×4.5"],
+      ["Flight controller", "TBS Lucid H7 with 60A ESC"],
+      ["Navigation", "Holybro Micro M10 GPS and compass"],
+      ["Battery", "CNHL G+ 6S 5000mAh 70C LiPo"],
+      ["Receiver", "BetaFPV SuperX GemX Nano, dual-band ELRS (2.4GHz/915MHz)"],
+      ["Power", "XT90-S connector, 1000µF 35V capacitor"],
+      ["Companion computer", "Raspberry Pi 5 or Jetson Orin Nano"],
+      ["Software", "ArduPilot, YOLOv8n, OpenCV, MAVLink"],
+      ["Estimated weight", "1.5–2kg, depending on payload"],
+    ],
+  }),
+  fromJob("McMaster EcoCAR", {
+    id: "mcmaster-ecocar",
+    line: "A Python telemetry logger and CAN decoder that record the car's data and plot it live during testing.",
+    main: true,
+    object: "Grey Chevrolet Blazer EV SS",
+    model: "car",
+  }),
+  fromJob("IEEE McMaster", {
+    id: "ieee-mcmaster",
+    line: "Object detection, 3D localisation and grasp planning for the McMaster IEEE Bionic Arm.",
+    main: true,
+    object: "Humanoid robot that has recognised the mug in its hand",
+    model: "humanoid",
+  }),
+
+  fromProject({
+    id: "glxy-news",
     line: "A publishing platform for mobile esports, with newsroom roles and articles that move from Draft to Review to Published.",
-    object: "Phone showing the newsroom's article stages",
-    model: "phone",
-  },
-  "discrete-logic-adder": {
+    sub: "Mobile esports publishing platform",
+    object: "MacBook Pro showing the GLXY News website",
+    model: "macbook",
+  }),
+  fromProject({
+    id: "discrete-logic-adder",
     line: "A 4-bit adder built from discrete 74-series logic chips, with an Arduino checking the results in real time.",
+    sub: "Built from 74-series logic chips",
     object: "Breadboard adder wired to an Arduino",
     model: "adder",
     demo: "adder",
-  },
-  "industrial-iot": {
+  }),
+  fromProject({
+    id: "industrial-iot",
     line: "ESP32-S3 stations that read buttons, rotary encoders and analog inputs, update status lights, and connect to Odoo over Wi-Fi.",
+    sub: "ESP32-S3 stations connected to Odoo",
     object: "Desktop station with a knob, buttons and status lights",
     model: "station",
-  },
-};
-
-const experienceObjects: Record<string, Shown & { id: string }> = {
-  "McMaster EcoCAR": {
-    id: "mcmaster-ecocar",
-    line: "A Python telemetry logger and CAN decoder that record the car's data and plot it live during testing.",
-    object: "Electric car with its battery, motors and sensors",
-    model: "car",
-  },
-  "ETF Lab · Faculty of Engineering, McMaster University": {
-    id: "etf-lab",
-    line: "Research on radar-based UAV tracking, state estimation, and machine learning for motion classification.",
-    object: "Small drone with its measured and predicted path",
-    model: "tracker",
-  },
-  "Kaizen Radical": {
+  }),
+  fromJob("Kaizen Radical", {
     id: "kaizen-radical",
     line: "Firmware and system architecture for modular IoT-connected visual management stations.",
     object: "ESP32-S3 development board",
     model: "esp",
-  },
-  "Stealth Startup (NDA)": {
+  }),
+  fromJob("Stealth Startup (NDA)", {
     id: "stealth-startup",
     line: "Embedded computer vision for mobile object-detection platforms and edge AI deployment.",
-    object: "Generic detection camera",
-    model: "camera",
-  },
-  "IT Rapid Support Inc.": {
+    object: "Sealed box of obsidian and black carbon",
+    model: "box",
+    try: "Open the box",
+  }),
+  fromJob("IT Rapid Support Inc.", {
     id: "it-rapid-support",
     line: "Cybersecurity research, AI security testing, and technical analysis of IT systems and services.",
-    object: "Server rack",
-    model: "rack",
-  },
-  "NGF Europe": {
+    object: "Monitor running security checks on a website",
+    model: "webtest",
+  }),
+  fromJob("NGF Europe", {
     id: "ngf-europe",
     line: "Research into automation and robotics to reduce manufacturing emissions.",
-    object: "Robotic arm holding a leaf",
-    model: "robot",
-  },
-  "STFC @ Daresbury Labs": {
+    object: "Low-emission factory that gives off only clear steam",
+    model: "factory",
+  }),
+  fromJob("STFC @ Daresbury Labs", {
     id: "stfc-daresbury",
     line: "Ultra-high-vacuum systems for the LHC, accelerator maintenance, and electromagnetic simulation.",
-    object: "Miniature accelerator ring",
-    model: "accelerator",
-  },
-  Arm: {
+    object: "Vacuum chamber cut open to show the beam screen",
+    model: "vacuum",
+  }),
+  fromJob("Arm", {
     id: "arm",
     line: "Embedded systems, telemetry, RF communication, and collision-warning concepts for satellite systems.",
-    object: "Small satellite",
-    model: "satellite",
-  },
-  Siemens: {
+    object: "Arm processor chip in layers",
+    model: "chip",
+  }),
+  fromJob("Siemens", {
     id: "siemens",
     line: "Electromechanical simulations and digital-twin concepts using Siemens Simcenter.",
     object: "Electric motor beside its wireframe twin",
     model: "motor",
-  },
-};
-
-export const entries: Entry[] = [
-  ...projects.map((project): Entry => ({
-    ...projectObjects[project.slug],
-    id: project.slug,
-    kind: "project",
-    title: project.title,
-    note: project.status,
-    date: project.timeframe,
-    size: "large",
-    summary: [project.summary],
-    tags: project.tags,
-    links: [
-      ...(project.githubUrl ? [{ label: "View on GitHub", href: project.githubUrl }] : []),
-      ...(project.liveUrl ? [{ label: "Visit website", href: project.liveUrl }] : []),
-    ],
-  })),
-  ...experiences.map((job, index): Entry => ({
-    ...experienceObjects[job.organisation],
-    kind: "experience",
-    title: job.organisation,
-    note: job.role,
-    date: job.date,
-    place: job.location,
-    size: index < 4 ? "large" : "small",
-    summary: job.bullets ?? (job.description ? [job.description] : []),
-    tags: job.tags,
-    links: job.organisationUrl ? [{ label: "Visit website", href: job.organisationUrl }] : [],
-  })),
+  }),
 ];
 
-/* The five objects that float at the opening. The first is the largest. */
-export const opening = ["autonomous-uav", "stm32-flight-controller", "mcmaster-ecocar", "arm", "glxy-news"].map((id) =>
-  entries.findIndex((entry) => entry.id === id)
-);
+export const mainEntries = entries.filter((entry) => entry.main);
+export const otherEntries = entries.filter((entry) => !entry.main);

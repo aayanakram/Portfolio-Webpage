@@ -1,153 +1,169 @@
 import {
-  BoxGeometry,
   Color,
   CylinderGeometry,
   ExtrudeGeometry,
   Group,
   InstancedMesh,
   Matrix4,
-  Mesh,
   MeshStandardMaterial,
   Path,
   Shape,
-  TorusGeometry,
   Vector3,
   type BufferGeometry,
   type Material,
 } from "three";
-import { AMBER, BEAM, VIOLET } from "./materials.ts";
+import { BEAM } from "./materials.ts";
 import type { Tone } from "./tone.ts";
+import type { Spot, Track } from "./track.ts";
 
 /*
- * The accelerator: a ring of magnets around a beam pipe, with a detector at
- * each of the stations. Distances are in scene units, where an object at a
- * station is about 1.2 units in radius.
+ * The accelerator, seen from straight above: long bending magnets and short
+ * focusing ones along a beam pipe, with a detector at each station. It is built
+ * from pieces laid along a track, so the same machine can be a circle, an
+ * ellipse or an oval. The view's units are pixels.
  */
-export const RING = 60;
-export const STATIONS = 15;
-const STEP = (Math.PI * 2) / (STATIONS + 1);
-const START = Math.PI * 0.94;
-const CELLS_PER_STEP = 10;
 
-/* Keeps the steel yokes from taking on the colour of the amber light, which made them look like wood. */
-const COOL = "outgoingLight = mix(outgoingLight, dot(outgoingLight, vec3(0.3, 0.6, 0.1)) * uTint, 0.94);";
+/* Units from one pair of magnets to the next, and the length of beam that a detector takes up to either side. */
+export const PITCH = 6;
+const CLEAR = 4.9;
+/* Pieces of pipe for each pair of magnets, enough to look round. */
+const FINE = 5;
 
-/* Surface detail drawn in the shader. Each one fades out before its lines get too fine for the screen. */
-type Finish = "plain" | "laminated" | "wound" | "panel";
-const FINISHES: Record<Finish, string> = {
-  plain: "",
-  /* Magnet yokes are stacks of thin steel sheets. */
-  laminated: `{ float p = vSpot.z * 34.0; float fine = 1.0 - smoothstep(0.3, 0.9, fwidth(p)); float f = abs(fract(p) - 0.5);
-    float side = 1.0 - smoothstep(0.6, 0.9, vFace.z);
-    diffuseColor.rgb *= mix(1.0, 0.82 + 0.26 * smoothstep(0.02, 0.2, f), fine * side);
-    roughnessFactor += (fract(sin(floor(p) * 91.7) * 437.5) - 0.5) * 0.22 * fine * side; }`,
-  /* Coils: turns of round copper wire. ROUND bends the light around each turn. */
-  wound: `float turnAt = (vFace.x > 0.6 ? vSpot.y : vSpot.x) * 9.0; float turnFine = 1.0 - smoothstep(0.3, 0.8, fwidth(turnAt)); float turnOff = (fract(turnAt) - 0.5) * 2.0;
-    diffuseColor.rgb *= mix(0.7, 1.0 - 0.9 * pow(abs(turnOff), 6.0), turnFine);`,
-  /* Detector chambers: bolted covers in rows. */
-  panel: `{ vec2 p = (vFace.y > 0.6 ? vSpot.xz : vFace.x > 0.6 ? vSpot.yz : vSpot.xy) * vec2(1.6, 1.15); vec2 w = fwidth(p); float fine = 1.0 - smoothstep(0.1, 0.35, max(w.x, w.y));
-    vec2 f = abs(fract(p) - 0.5); float seam = smoothstep(0.465, 0.485, max(f.x, f.y)); float bolt = 1.0 - smoothstep(0.03, 0.045, length(f - 0.4));
-    diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * (1.0 - seam * 0.8), vec3(0.55, 0.58, 0.66), bolt), fine);
-    roughnessFactor = mix(roughnessFactor, 0.28, bolt * fine); }`,
-};
-
-const ROUND = `normal = normalize(mix(normal, normal * sqrt(1.0 - 0.92 * turnOff * turnOff) + normalize(vFace.x > 0.6 ? vUpward : vAcross) * turnOff * 0.95, turnFine));`;
-
-/* Angle around the ring of a station, or of any place between two of them. */
-export const angleAt = (position: number) => START + position * STEP;
-
-export function pointAt(angle: number, out = new Vector3()) {
-  return out.set(Math.cos(angle) * RING, 0, Math.sin(angle) * RING);
+const across = new Vector3();
+const above = new Vector3(0, 0, 1);
+const ahead = new Vector3();
+const size = new Vector3();
+/* Lays something drawn with the beam along Z and the machine's top on +Y flat on the page. Page y runs down, the scene's up. */
+function place({ x, y, hx, hy }: Spot, scale: number, out: Matrix4) {
+  ahead.set(hx, -hy, 0);
+  across.crossVectors(above, ahead);
+  return out.makeBasis(across, above, ahead).scale(size.setScalar(scale)).setPosition(x, -y, 0);
 }
 
-/* Direction of travel along the beam. */
-export function headingAt(angle: number, out = new Vector3()) {
-  return out.set(-Math.sin(angle), 0, Math.cos(angle));
-}
-
-const basis = { x: new Vector3(), y: new Vector3(0, 1, 0), z: new Vector3(), p: new Vector3() };
-/* Places something drawn with the beam along Z and the ring's outside on +X. */
-function place(angle: number, out = new Matrix4()) {
-  basis.x.set(Math.cos(angle), 0, Math.sin(angle));
-  headingAt(angle, basis.z);
-  return out.makeBasis(basis.x, basis.y, basis.z).setPosition(pointAt(angle, basis.p));
-}
-
-function polygon(sides: number, apothem: number, shape: Shape | Path) {
-  const radius = apothem / Math.cos(Math.PI / sides);
-  for (let i = 0; i <= sides; i++) {
-    const a = ((i + 0.5) / sides) * Math.PI * 2;
-    shape[i ? "lineTo" : "moveTo"](Math.cos(a) * radius, Math.sin(a) * radius);
-  }
+function rounded<T extends Shape | Path>(shape: T, x: number, y: number, r: number): T {
+  shape.moveTo(-x + r, -y);
+  shape.lineTo(x - r, -y).absarc(x - r, -y + r, r, -Math.PI / 2, 0, false);
+  shape.lineTo(x, y - r).absarc(x - r, y - r, r, 0, Math.PI / 2, false);
+  shape.lineTo(-x + r, y).absarc(-x + r, y - r, r, Math.PI / 2, Math.PI, false);
+  shape.lineTo(-x, -y + r).absarc(-x + r, -y + r, r, Math.PI, Math.PI * 1.5, false);
   return shape;
 }
 
-function frame(sides: number, inner: number, outer: number, depth: number, bevel: number) {
-  const shape = polygon(sides, outer, new Shape()) as Shape;
-  shape.holes.push(polygon(sides, inner, new Path()) as Path);
-  return new ExtrudeGeometry(shape, { depth, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 1 }).translate(0, 0, -depth / 2);
+/* A block with rounded corners as seen from above and a bevelled top, which catches the light. */
+function block(wide: number, tall: number, long: number, corner: number, bevel: number) {
+  const shape = rounded(new Shape(), wide / 2 - bevel, long / 2 - bevel, Math.max(0.01, corner - bevel));
+  return new ExtrudeGeometry(shape, { depth: tall - bevel * 2, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 2, curveSegments: 4 })
+    .translate(0, 0, -(tall - bevel * 2) / 2)
+    .rotateX(-Math.PI / 2);
+}
+
+/* A flat loop of cable, standing on its edge along the beam. */
+function loop(long: number, tall: number, thick: number, width: number) {
+  const shape = rounded(new Shape(), long / 2, tall / 2, tall / 2 - 0.01);
+  shape.holes.push(rounded(new Path(), long / 2 - width, tall / 2 - width, tall / 2 - width - 0.01));
+  return new ExtrudeGeometry(shape, { depth: thick, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 1, curveSegments: 6 }).translate(0, 0, -thick / 2).rotateY(Math.PI / 2);
+}
+
+type Row = { mesh: InstancedMesh; local: Matrix4[] };
+
+/* Puts a copy of every piece at each place. */
+function spread(rows: Row[], places: Matrix4[], stretch?: Matrix4) {
+  const whole = new Matrix4();
+  for (const { mesh, local } of rows) {
+    let n = 0;
+    for (const base of places) {
+      for (const offset of local) {
+        whole.multiplyMatrices(base, offset);
+        if (stretch) whole.multiply(stretch);
+        mesh.setMatrixAt(n++, whole);
+      }
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  }
 }
 
 export class Ring {
   readonly group = new Group();
-  /* Closer to the camera than this, the structure dissolves instead of clipping through the view. */
-  readonly near = { value: 1.4 };
-  /* Strength of the structure, which fades towards the ground while an object is on show. */
+  /* Strength of the machine, which fades towards the ground once the entries are on show. */
   readonly level = { value: 1 };
+  private readonly cells: Row[] = [];
+  private readonly pipes: Row[] = [];
+  private readonly stations: Row[] = [];
   private readonly owned: (BufferGeometry | Material)[] = [];
+  private readonly tone: Tone;
+  private readonly count: number;
 
-  constructor(private readonly tone: Tone) {
-    const cells: number[] = [];
-    const total = (STATIONS + 1) * CELLS_PER_STEP;
-    for (let i = 0; i < total; i++) {
-      const fromStation = i % CELLS_PER_STEP;
-      const station = Math.floor(i / CELLS_PER_STEP);
-      const open = station < STATIONS && fromStation === 0;
-      if (!open) cells.push(START + (i / total) * Math.PI * 2);
-    }
-    const stations = Array.from({ length: STATIONS }, (_, i) => angleAt(i));
+  /* `count` pairs of magnets, which also sets how thick the machine is for its length. */
+  constructor(tone: Tone, count: number, stations: number) {
+    this.tone = tone;
+    this.count = count;
+    const { ring } = tone;
+    const bending = this.metal(ring.bending, 0.42, 0.25);
+    const focusing = this.metal(ring.focusing, 0.42, 0.25);
+    const coil = this.metal(ring.coil, 0.36, 0.7);
+    const steel = this.metal(ring.steel, 0.3, 0.85);
+    const girder = this.metal(ring.girder, 0.55, 0.4);
+    const barrel = this.metal(ring.barrel, 0.45, 0.45);
+    const lamp = this.light(BEAM, 1.6);
+    const shift = (x: number, y: number, z = 0) => new Matrix4().makeTranslation(x, y, z);
 
-    const iron = this.metal(tone.ring.yoke, 0.44, 0.95, "laminated");
-    const winding = this.metal(tone.ring.coil, 0.3, 1, "wound");
-    const copper = this.metal(tone.ring.copper, 0.26, 1);
-    const steel = this.metal(tone.ring.steel, 0.3, 1);
-    const paint = this.metal(tone.ring.cover, 0.42, 0.55, "panel");
-    const cold = this.light(BEAM, 1.7);
-    const warm = this.light(AMBER, 1.1);
-    const hot = this.light(VIOLET, 1);
+    const cell = (geometry: BufferGeometry, material: Material, local: Matrix4[]) => this.row(this.cells, count, geometry, material, local);
+    const pipe = (geometry: BufferGeometry, material: Material, local: Matrix4[]) => this.row(this.pipes, count * FINE, geometry, material, local);
+    /* The support, the bending magnet with its coil showing at both ends, and the focusing magnet. */
+    cell(block(3.5, 0.5, 5.5, 0.3, 0.1), girder, [shift(0, -1.6)]);
+    cell(block(1.9, 1.1, 4.25, 0.7, 0.25), coil, [shift(0, 0, -0.75)]);
+    cell(block(2.7, 2.1, 3.2, 0.24, 0.16), bending, [shift(0, 0.2, -0.75)]);
+    cell(block(1.1, 0.12, 2.3, 0.2, 0.05), girder, [shift(0, 1.27, -0.75)]);
+    cell(block(0.5, 0.1, 0.16, 0.05, 0.02), lamp, [shift(0, 1.36, 0.1), shift(0, 1.36, -1.6)]);
+    cell(block(2.1, 1.3, 1.45, 0.5, 0.25), coil, [shift(0, 0, 2.15)]);
+    cell(block(3.2, 2.3, 0.85, 0.2, 0.14), focusing, [shift(0, 0.2, 2.15)]);
+    /* The beam pipe, a cable tray outside and cooling pipes inside. Each piece reaches the next. */
+    const tube = (width: number) => new CylinderGeometry(width / 2, width / 2, 1, 10).rotateX(Math.PI / 2);
+    pipe(tube(0.62), steel, [shift(0, 0.3)]);
+    pipe(block(0.62, 0.2, 1, 0.02, 0.01), girder, [shift(-2.75, -0.6)]);
+    pipe(tube(0.16), steel, [shift(-2.45, -0.4), shift(-3.05, -0.4)]);
+    pipe(tube(0.2), bending, [shift(2.35, -0.6)]);
+    pipe(tube(0.2), coil, [shift(2.75, -0.6)]);
 
-    /* Magnets: an iron yoke, four copper coils on its inside, and a status light on each corner. */
-    this.repeat(frame(8, 3.15, 3.95, 0.95, 0.1), iron, cells);
-    const coil = new BoxGeometry(1.5, 0.26, 1.28);
-    const quarter = (radius: number, lean = 0) =>
-      [0, 1, 2, 3].map((k) => new Matrix4().makeRotationZ((k * Math.PI) / 2 + lean).multiply(new Matrix4().makeTranslation(0, radius, 0)));
-    this.repeat(coil, winding, cells, quarter(3.06, Math.PI / 4));
-    this.repeat(new BoxGeometry(0.05, 0.05, 1.3), cold, cells, quarter(3.12));
+    /* Detectors: a barrel with eight long magnet loops round it and a wheel at each end. */
+    const around = (n: number, radius: number, lean = 0) => Array.from({ length: n }, (_, k) => new Matrix4().makeRotationZ((k / n) * Math.PI * 2 + lean).multiply(shift(0, radius)));
+    const drum = (radius: number, long: number, sides = 24) => new CylinderGeometry(radius, radius, long, sides).rotateX(Math.PI / 2);
+    const station = (geometry: BufferGeometry, material: Material, local: Matrix4[] = [new Matrix4()]) => this.row(this.stations, stations, geometry, material, local);
+    station(drum(2.35, 5.2), barrel);
+    station(drum(2.5, 0.34), steel, [-1.7, -0.6, 0.6, 1.7].map((z) => shift(0, 0, z)));
+    station(loop(6.6, 1.9, 0.42, 0.46), coil, around(8, 3.25, Math.PI / 8));
+    station(drum(3.5, 0.5), focusing, [shift(0, 0, -3.95), shift(0, 0, 3.95)]);
+    station(drum(2.6, 0.7), steel, [shift(0, 0, -4.1), shift(0, 0, 4.1)]);
+    station(drum(1.2, 1.2), barrel, [shift(0, 0, -4.4), shift(0, 0, 4.4)]);
+  }
 
-    /* Service pipes that follow the whole ring outside the magnets. */
-    for (const [x, y, size, material] of [
-      [4.35, 1.1, 0.16, steel],
-      [4.35, 0.6, 0.1, copper],
-      [4.3, -1.2, 0.22, paint],
-      [-4.35, 0.9, 0.16, steel],
-      [-4.3, -1, 0.12, copper],
-      [0, 4.25, 0.14, paint],
-    ] as const) {
-      const pipe = new Mesh(this.keep(new TorusGeometry(RING + x, size, 7, 360)), material);
-      pipe.rotation.x = Math.PI / 2;
-      pipe.position.y = y;
-      this.group.add(pipe);
-    }
+  private row(into: Row[], count: number, geometry: BufferGeometry, material: Material, local: Matrix4[]) {
+    const mesh = new InstancedMesh(this.keep(geometry), material, count * local.length);
+    mesh.frustumCulled = false;
+    this.group.add(mesh);
+    into.push({ mesh, local });
+  }
 
-    /* Detectors: twelve chambers in a wheel, a gold tracker inside, and lit end rings. */
-    const spokes = (count: number, radius: number, z: number) =>
-      Array.from({ length: count }, (_, k) => new Matrix4().makeRotationZ((k / count) * Math.PI * 2).multiply(new Matrix4().makeTranslation(0, radius, z)));
-    this.repeat(new BoxGeometry(2.5, 0.85, 3.5), paint, stations, spokes(12, 5.75, 0));
-    this.repeat(new BoxGeometry(2.15, 0.12, 3.7), iron, stations, spokes(12, 5.24, 0));
-    this.repeat(new BoxGeometry(0.16, 0.4, 3.4), copper, stations, spokes(24, 4.75, 0));
-    this.repeat(frame(12, 4.35, 6.4, 0.24, 0.05), iron, stations, [-1, 1].map((side) => new Matrix4().makeTranslation(0, 0, side * 2.05)));
-    this.repeat(frame(12, 4.28, 4.36, 0.1, 0.01), hot, stations, [-1, 1].map((side) => new Matrix4().makeTranslation(0, 0, side * 2.22)));
-    this.repeat(new CylinderGeometry(0.05, 0.05, 0.6, 6), warm, stations, spokes(12, 6.25, 0));
+  /* Pixels to one unit of the machine on a track of this length. */
+  scaleOn(track: Track) {
+    return track.length / (this.count * PITCH);
+  }
+
+  /* Lays the machine along a track, with its detectors at these shares of the track's length. */
+  lay(track: Track, stations: number[]) {
+    const { count } = this;
+    const scale = this.scaleOn(track);
+    const none = new Matrix4().makeScale(0, 0, 0);
+    const spot: Spot = { x: 0, y: 0, hx: 0, hy: 0 };
+    const at = (share: number) => place(track.at(share, spot), scale, new Matrix4());
+    /* The magnets make room for the detectors. The pipes go on through them. */
+    const taken = (share: number) => stations.some((station) => Math.abs(((share - station + 1.5) % 1) - 0.5) * track.length < (CLEAR + PITCH / 2) * scale);
+    const shares = (many: number) => Array.from({ length: many }, (_, i) => (i + 0.5) / many);
+
+    spread(this.cells, shares(count).map((share) => (taken(share) ? none : at(share))));
+    const reach = new Matrix4().makeScale(1, 1, (PITCH / FINE) * 1.08);
+    spread(this.pipes, shares(count * FINE).map(at), reach);
+    spread(this.stations, stations.map(at));
   }
 
   private keep<T extends BufferGeometry | Material>(item: T) {
@@ -155,64 +171,28 @@ export class Ring {
     return item;
   }
 
-  private metal(color: string, roughness: number, metalness: number, finish: Finish = "plain") {
-    return this.dissolving(new MeshStandardMaterial({ color, roughness, metalness: metalness * this.tone.ring.metalness, envMapIntensity: this.tone.reflection.ring }), finish);
+  private metal(color: string, roughness: number, metalness: number) {
+    return this.finished(new MeshStandardMaterial({ color, roughness, metalness: metalness * this.tone.ring.metalness, envMapIntensity: this.tone.reflection.ring }));
   }
 
   private light(color: string, strength: number) {
-    return this.dissolving(new MeshStandardMaterial({ color: this.tone.ink(color), emissive: this.tone.ink(color), emissiveIntensity: strength * this.tone.ring.glow }), "plain");
+    return this.finished(new MeshStandardMaterial({ color: this.tone.ink(color), emissive: this.tone.ink(color), emissiveIntensity: strength * this.tone.ring.glow }));
   }
 
-  private dissolving(material: MeshStandardMaterial, finish: Finish) {
+  private finished(material: MeshStandardMaterial) {
     material.onBeforeCompile = (shader) => {
-      shader.uniforms.uNear = this.near;
       shader.uniforms.uLevel = this.level;
       shader.uniforms.uGround = { value: new Color(this.tone.ground) };
-      shader.uniforms.uTint = { value: new Vector3(...this.tone.ring.tint) };
-      shader.vertexShader = shader.vertexShader
-        .replace("#include <common>", "#include <common>\nvarying vec3 vSpot; varying vec3 vFace; varying vec3 vAcross; varying vec3 vUpward;")
-        .replace(
-          "#include <begin_vertex>",
-          `#include <begin_vertex>
-          vSpot = position; vFace = abs(normal);
-          #ifdef USE_INSTANCING
-            vAcross = (modelViewMatrix * instanceMatrix * vec4(1.0, 0.0, 0.0, 0.0)).xyz;
-            vUpward = (modelViewMatrix * instanceMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
-          #endif`
-        );
       shader.fragmentShader = shader.fragmentShader
-        .replace("#include <common>", "#include <common>\nuniform float uNear; uniform float uLevel; uniform vec3 uGround; uniform vec3 uTint; varying vec3 vSpot; varying vec3 vFace; varying vec3 vAcross; varying vec3 vUpward;")
-        .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>\n${FINISHES[finish]}`)
-        .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>\n${finish === "wound" ? ROUND : ""}`)
-        .replace("#include <opaque_fragment>", `${finish === "laminated" ? COOL : ""} outgoingLight = mix(uGround, outgoingLight, uLevel);\n#include <opaque_fragment>`)
-        .replace(
-          "#include <clipping_planes_fragment>",
-          `#include <clipping_planes_fragment>
-          float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-          if (length(vViewPosition) < uNear * (1.0 + grain)) discard;`
-        );
+        .replace("#include <common>", "#include <common>\nuniform float uLevel; uniform vec3 uGround;")
+        .replace("#include <opaque_fragment>", "outgoingLight = mix(uGround, outgoingLight, uLevel);\n#include <opaque_fragment>");
     };
-    material.customProgramCacheKey = () => `accelerator-ring-${finish}`;
+    material.customProgramCacheKey = () => "accelerator-ring";
     return this.keep(material);
-  }
-
-  private repeat(geometry: BufferGeometry, material: Material, angles: number[], local = [new Matrix4()]) {
-    const mesh = new InstancedMesh(this.keep(geometry), material, angles.length * local.length);
-    const at = new Matrix4();
-    const whole = new Matrix4();
-    let i = 0;
-    for (const angle of angles) {
-      place(angle, at);
-      for (const offset of local) mesh.setMatrixAt(i++, whole.multiplyMatrices(at, offset));
-    }
-    mesh.computeBoundingSphere();
-    this.group.add(mesh);
   }
 
   dispose() {
     for (const item of this.owned) item.dispose();
-    this.group.traverse((node) => {
-      if (node instanceof InstancedMesh) node.dispose();
-    });
+    for (const { mesh } of [...this.cells, ...this.pipes, ...this.stations]) mesh.dispose();
   }
 }

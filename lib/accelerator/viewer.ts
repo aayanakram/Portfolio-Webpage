@@ -1,20 +1,21 @@
-import { PerspectiveCamera, Raycaster, Scene, Vector2, Vector3, type Group, type WebGLRenderer } from "three";
+import { PerspectiveCamera, Raycaster, Scene, Vector2, Vector3, type Group, type Mesh, type WebGLRenderer } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import type { Dress } from "./dress/index.ts";
-import { clearance, ease, farthest, fitDistance, NEAREST } from "./explode.ts";
+import { clearance, comesApart, ease, farthest, fitDistance, NEAREST } from "./explode.ts";
 import type { ObjectModel, Part } from "./model.ts";
+import { viewOf, type View } from "./views.ts";
 
 const FOV = 26;
-const START = { turn: 0.62, tilt: 1.16 };
 const EXPLODE_SECONDS = 1.15;
 /* Movement in pixels up to which a press still counts as a tap. */
 const TAP = 6;
 
-export type Insets = { top: number; right: number; bottom: number };
+/* Room kept free for the buttons, in pixels, so that the object is centred in what is left. */
+const ROOM = { top: 8, bottom: 68 };
 
 /*
- * The full-screen view of one object: turn, move and zoom within limits, pull
- * apart, and name the part under the pointer.
+ * The view of one object: turn, move and zoom within limits, and name the part
+ * under the pointer. Some objects come apart and back together by themselves.
  */
 export class Viewer {
   readonly scene = new Scene();
@@ -22,13 +23,17 @@ export class Viewer {
   private readonly controls: OrbitControls;
   private model: ObjectModel | null = null;
   private dress: Dress | null = null;
-  private wantApart = 0;
+  private start: View = viewOf("");
+  /* Whether anything moves by itself, and for how long it has. */
+  private playing: boolean;
+  private asked = false;
+  private moved = 0;
+  /* Seconds for which the object may still move, although paused, because the visitor has just worked one of its parts. */
+  private awake = 0;
   private reveal = 1;
   private touched = false;
   private width = 1;
   private height = 1;
-  private readonly inset: Insets = { top: 0, right: 0, bottom: 0 };
-  private wantInset: Insets = { top: 0, right: 0, bottom: 0 };
   private homing = false;
   private readonly push = { turn: 0, tilt: 0, zoom: 0 };
   private readonly pointer = { at: new Vector2(), over: false, down: null as Vector2 | null };
@@ -44,6 +49,7 @@ export class Viewer {
     private readonly tag: HTMLElement,
     private readonly calm: boolean
   ) {
+    this.playing = !calm;
     this.controls = new OrbitControls(this.camera, canvas);
     this.controls.enabled = false;
     Object.assign(this.controls, {
@@ -78,7 +84,7 @@ export class Viewer {
       if (mouse) this.pointer.over = true;
       if (!down || event.button !== 0 || down.distanceTo(new Vector2(event.clientX, event.clientY)) >= TAP) return;
       const hit = this.atPointer();
-      const worked = hit !== null && this.dress?.press?.(hit.part, hit.mesh);
+      const worked = hit !== null && this.work(hit.part, hit.mesh);
       if (mouse) return;
       this.chosen = hit === null || (hit.part === this.chosen && !worked) ? null : hit.part;
     });
@@ -95,6 +101,12 @@ export class Viewer {
     );
   }
 
+  private work(part: Part, mesh: Mesh | null) {
+    const worked = this.dress?.press?.(part, mesh) ?? false;
+    if (worked) this.awake = 1.5;
+    return worked;
+  }
+
   private place(event: PointerEvent) {
     const box = this.canvas.getBoundingClientRect();
     this.pointer.at.set(event.clientX - box.left, event.clientY - box.top);
@@ -106,12 +118,13 @@ export class Viewer {
     if (this.homing) this.stopPush();
   }
 
-  open(model: ObjectModel, dress: Dress, lights: Group, appear: boolean) {
+  open(model: ObjectModel, dress: Dress, lights: Group) {
     this.close();
     this.model = model;
     this.dress = dress;
-    this.wantApart = 0;
-    this.reveal = appear && !this.calm ? 0 : 1;
+    this.start = viewOf(model.id);
+    this.moved = this.awake = 0;
+    this.reveal = this.calm ? 1 : 0;
     model.setExplode(0);
     model.setReveal(this.reveal || 0.002);
     model.root.position.set(0, 0, 0);
@@ -136,9 +149,9 @@ export class Viewer {
     model.root.removeFromParent();
   }
 
-  explode(apart: boolean) {
-    this.wantApart = apart ? 1 : 0;
-    this.chosen = null;
+  play(on: boolean) {
+    this.playing = on;
+    this.asked = true;
   }
 
   /* Glides back to the starting view. */
@@ -147,9 +160,9 @@ export class Viewer {
     if (this.calm) return this.home();
     this.stopGlide();
     const offset = this.camera.position.clone().sub(this.controls.target);
-    const turn = START.turn - Math.atan2(offset.x, offset.z);
+    const turn = this.start.turn - Math.atan2(offset.x, offset.z);
     this.push.turn = Math.atan2(Math.sin(turn), Math.cos(turn));
-    this.push.tilt = START.tilt - Math.acos(offset.y / offset.length());
+    this.push.tilt = this.start.tilt - Math.acos(offset.y / offset.length());
     this.push.zoom = Math.log(this.fit() / offset.length());
     this.homing = true;
   }
@@ -165,11 +178,6 @@ export class Viewer {
     this.push.turn += step.turn ?? 0;
     this.push.tilt += step.tilt ?? 0;
     this.push.zoom += step.zoom ?? 0;
-  }
-
-  /* Room taken by panels, so that the object is centred in what is left. */
-  leaveRoom(inset: Insets) {
-    this.wantInset = inset;
   }
 
   resize(width: number, height: number) {
@@ -194,19 +202,17 @@ export class Viewer {
 
   /* Distance that frames the object in the part of the canvas that no panel covers. */
   private fit() {
-    const width = Math.max(120, this.width - this.inset.right);
-    const height = Math.max(120, this.height - this.inset.bottom - this.inset.top);
+    const height = Math.max(120, this.height - ROOM.bottom - ROOM.top);
     const fov = (Math.atan(Math.tan((FOV * Math.PI) / 360) * (height / this.height)) * 360) / Math.PI;
-    return fitDistance(this.size().toArray(), START.tilt, fov, width / height);
+    return fitDistance(this.size().toArray(), this.start.tilt, fov, this.width / height);
   }
 
   /* Jumps to the starting view. */
   private home() {
     this.stopPush();
     this.stopGlide();
-    Object.assign(this.inset, this.wantInset);
     this.controls.target.set(0, 0, 0);
-    this.camera.position.setFromSphericalCoords(this.fit(), START.tilt, START.turn);
+    this.camera.position.setFromSphericalCoords(this.fit(), this.start.tilt, this.start.turn);
     this.controls.minDistance = 0;
     this.controls.maxDistance = Infinity;
     this.controls.update();
@@ -224,30 +230,36 @@ export class Viewer {
     this.homing = false;
   }
 
-  tick(time: number, dt: number, lights: Group) {
+  /* `time` stands still in the object, as everything else does, while the movement is paused. */
+  private clock = 0;
+
+  tick(dt: number, lights: Group) {
     const { model, camera, controls } = this;
-    for (const side of ["top", "right", "bottom"] as const) {
-      const gap = this.wantInset[side] - this.inset[side];
-      this.inset[side] = this.calm || Math.abs(gap) < 0.5 ? this.wantInset[side] : this.inset[side] + gap * Math.min(1, dt * 9);
-    }
     if (model) {
-      const before = this.fit();
-      const step = this.calm ? 1 : dt / EXPLODE_SECONDS;
-      const amount = model.amount + Math.max(-step, Math.min(step, this.wantApart - model.amount));
+      const step = this.playing ? dt : 0;
+      this.moved += step;
+      this.clock += step;
+      const apart = this.start.apart && comesApart(this.moved) ? 1 : 0;
+      const change = step / EXPLODE_SECONDS;
+      const amount = model.amount + Math.max(-change, Math.min(change, apart - model.amount));
       if (amount !== model.amount) {
+        const before = this.fit();
         model.setExplode(amount);
         this.reframe(before);
       }
       if (this.reveal < 1) {
         this.reveal = Math.min(1, this.reveal + dt / 0.8);
         model.setReveal(this.reveal);
+        if (this.reveal === 1) this.dress?.greet?.();
       }
-      this.dress?.tick(time, dt, { explode: ease(model.amount), reveal: this.reveal, calm: this.calm });
+      const live = this.playing || this.awake > 0 ? dt : 0;
+      this.awake = Math.max(0, this.awake - dt);
+      this.dress?.tick(this.clock, live, { explode: ease(model.amount), reveal: this.reveal, calm: this.calm && !this.asked });
     }
     this.steer(dt);
 
     camera.aspect = this.width / this.height;
-    camera.setViewOffset(this.width, this.height, this.inset.right / 2, (this.inset.bottom - this.inset.top) / 2, this.width, this.height);
+    camera.setViewOffset(this.width, this.height, 0, (ROOM.bottom - ROOM.top) / 2, this.width, this.height);
     const distance = camera.position.distanceTo(controls.target);
     camera.near = Math.max(0.004, Math.min(0.1, distance * 0.05));
     camera.updateProjectionMatrix();
@@ -285,7 +297,7 @@ export class Viewer {
     const inside = clearance(controls.target.toArray(), offset.clone().normalize().toArray(), half);
     controls.minDistance = Math.min(max * 0.5, inside + NEAREST);
     controls.maxDistance = max;
-    controls.autoRotate = !this.touched && !this.calm;
+    controls.autoRotate = !this.touched && this.playing;
     controls.update(dt);
 
     /* The view can be moved off the object, but never lose it; zoomed right out, it returns to the middle. */
@@ -302,7 +314,7 @@ export class Viewer {
   /* Works a part that does something, such as a switch, from the keyboard. */
   press(index: number) {
     const part = this.model?.parts[index];
-    if (part) this.dress?.press?.(part, null);
+    if (part) this.work(part, null);
   }
 
   private atPointer() {

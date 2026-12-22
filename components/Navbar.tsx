@@ -11,12 +11,10 @@ export function Navbar() {
 
   /* Underline the link for whichever section is in the middle of the screen. */
   useEffect(() => {
-    const sections = Array.from(document.querySelectorAll<HTMLElement>("main section[id]"));
+    const sections = document.querySelectorAll<HTMLElement>("main > section[id]");
     const observer = new IntersectionObserver(
       (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) setActive(entry.target.id);
-        }
+        for (const entry of entries) if (entry.isIntersecting) setActive(entry.target.id);
       },
       { rootMargin: "-45% 0px -50% 0px" }
     );
@@ -36,29 +34,49 @@ export function Navbar() {
   return (
     <header className="nav-shell">
       <nav className="nav" aria-label="Main navigation">
-        <Link href="/" className="brand" aria-label="Aayan Akram home">
-          <span>{site.name}</span>
-        </Link>
+        <a href="#main" className="brand">
+          {site.name}
+        </a>
 
         <div className={`nav-links${open ? " is-open" : ""}`} id="nav-links">
-          {navLinks.map((link) =>
-            link.href.endsWith(".pdf") ? (
-              <a key={link.href} href={link.href} target="_blank" rel="noreferrer" onClick={() => setOpen(false)}>
-                {link.label}
-              </a>
-            ) : (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={active === link.href.split("#")[1] ? "is-active" : undefined}
+          {navLinks.map(({ href, label }) => {
+            const file = href.endsWith(".pdf");
+            return (
+              <a
+                key={href}
+                href={href}
+                target={file ? "_blank" : undefined}
+                rel={file ? "noreferrer" : undefined}
+                className={active === href.slice(1) ? "is-active" : undefined}
+                aria-current={active === href.slice(1) ? "location" : undefined}
                 onClick={() => setOpen(false)}
               >
-                {link.label}
-              </Link>
-            )
-          )}
+                {label}
+              </a>
+            );
+          })}
+          {/* Takes the place of the button in the corner where the screen has no room for that. */}
+          <button
+            type="button"
+            className="nav-all"
+            aria-haspopup="dialog"
+            onClick={() => {
+              setOpen(false);
+              document.querySelector<HTMLDialogElement>("#all-entries")?.showModal();
+            }}
+          >
+            All entries
+          </button>
         </div>
 
+        <Link href="/simple" className="pill nav-simple">
+          <svg viewBox="-24 -24 48 48" aria-hidden="true">
+            {[-13, -4.5, 4.5, 13].map((y, i) => (
+              <line key={y} x1="-15" x2={i % 2 ? 6 : 15} y1={y} y2={y} />
+            ))}
+          </svg>
+          Simple view
+        </Link>
         <ThemeToggle />
         <button
           className={`nav-menu-button${open ? " is-open" : ""}`}
@@ -67,7 +85,7 @@ export function Navbar() {
           aria-expanded={open}
           aria-controls="nav-links"
           onClick={() => setOpen((value) => !value)}
-          >
+        >
           <span />
           <span />
         </button>

@@ -8,6 +8,8 @@ import {
   FrontSide,
   Group,
   IcosahedronGeometry,
+  InstancedBufferAttribute,
+  InstancedBufferGeometry,
   InstancedMesh,
   LineSegments,
   type Material,
@@ -19,6 +21,9 @@ import {
   PlaneGeometry,
   Quaternion,
   RingGeometry,
+  ShaderMaterial,
+  Sprite,
+  SpriteMaterial,
   SRGBColorSpace,
   TubeGeometry,
   Vector3,
@@ -42,6 +47,8 @@ export class Extras {
   private readonly paints = new Map<string, MeshPhysicalMaterial>();
   private readonly lights: Material[] = [];
   private readonly solids: Material[] = [];
+  private readonly shaders: ShaderMaterial[] = [];
+  private readonly textures: CanvasTexture[] = [];
 
   private readonly tone: Tone;
 
@@ -65,6 +72,13 @@ export class Extras {
     const curve = this.curve(points);
     this.group.add(new Mesh(new TubeGeometry(curve, points.length * 8, width / 2, 7), this.paint(color)));
     return curve;
+  }
+
+  /* Many round wires of one colour, drawn together. `steps` and `sides` say how finely. */
+  bundle(wires: Point[][], width: number, color: ColorRepresentation, steps: number, sides: number) {
+    const tubes = wires.map((points) => new TubeGeometry(this.curve(points), steps, width / 2, sides));
+    this.group.add(new Mesh(mergeGeometries(tubes), this.paint(color)));
+    for (const tube of tubes) tube.dispose();
   }
 
   paint(color: ColorRepresentation, roughness = 0.5) {
@@ -105,6 +119,14 @@ export class Extras {
     return { mesh, material };
   }
 
+  /* A piece of a flat ring, `half` radians to each side of -y. */
+  fan(inner: number, outer: number, half: number, color: ColorRepresentation) {
+    const material = this.glow(color, { flat: true });
+    const mesh = new Mesh(new RingGeometry(inner, outer, 40, 1, -Math.PI / 2 - half, half * 2), material);
+    this.group.add(mesh);
+    return { mesh, material };
+  }
+
   /* Bright beads that can each be moved and resized. `through` shows them through solid parts. */
   beads(count: number, color: ColorRepresentation, through = false) {
     const material = new MeshBasicMaterial({ color: this.ink(color, through), transparent: true, depthTest: !through, toneMapped: false, fog: false });
@@ -124,6 +146,20 @@ export class Extras {
     return set;
   }
 
+  /* Flat marks on the ground that can each be moved and stretched, such as lane lines. */
+  marks(count: number, width: number, length: number, color: ColorRepresentation) {
+    const material = new MeshBasicMaterial({ color: this.tone.ink(color), transparent: true, toneMapped: false, fog: false });
+    this.solids.push(material);
+    const mesh = new InstancedMesh(new PlaneGeometry(width, length), material, count);
+    mesh.frustumCulled = false;
+    const matrix = new Matrix4();
+    this.group.add(mesh);
+    return (i: number, x: number, y: number, z: number, size: number) => {
+      mesh.setMatrixAt(i, matrix.makeScale(size, size, 1).setPosition(x, y, z));
+      mesh.instanceMatrix.needsUpdate = true;
+    };
+  }
+
   /* The corners of an upright square, as detection displays draw a box. It faces along y. */
   corners(half: number, width: number, color: ColorRepresentation) {
     const material = new MeshBasicMaterial({ color: this.tone.ink(color), transparent: true, toneMapped: false, fog: false });
@@ -141,11 +177,82 @@ export class Extras {
     return mesh;
   }
 
+  /* A word on a filled plate that always faces the camera, `height` millimetres tall. */
+  label(text: string, height: number) {
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d")!;
+    const font = "600 44px Inter, system-ui, sans-serif";
+    context.font = font;
+    canvas.width = Math.ceil(context.measureText(text).width) + 44;
+    canvas.height = 72;
+    context.fillStyle = "#4f3f78";
+    context.beginPath();
+    context.roundRect(0, 0, canvas.width, canvas.height, 16);
+    context.fill();
+    context.font = font;
+    context.fillStyle = "#ffffff";
+    context.textBaseline = "middle";
+    context.fillText(text, 22, canvas.height / 2 + 2);
+    const map = new CanvasTexture(canvas);
+    map.colorSpace = SRGBColorSpace;
+    const material = new SpriteMaterial({ map, transparent: true, toneMapped: false, fog: false });
+    this.solids.push(material);
+    this.textures.push(map);
+    const sprite = new Sprite(material);
+    sprite.scale.set((height * canvas.width) / canvas.height, height, 1);
+    this.group.add(sprite);
+    return sprite;
+  }
+
+  /* Soft puffs that always face the camera. Each can be moved, resized and faded on its own. */
+  puffs(count: number, color: ColorRepresentation) {
+    const geometry = new InstancedBufferGeometry();
+    const quad = new PlaneGeometry(2, 2);
+    geometry.setAttribute("position", quad.attributes.position);
+    geometry.setIndex(quad.index);
+    const places = new InstancedBufferAttribute(new Float32Array(count * 4), 4);
+    const looks = new InstancedBufferAttribute(new Float32Array(count * 2), 2);
+    geometry.setAttribute("aPlace", places);
+    geometry.setAttribute("aLook", looks);
+    const material = new ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: { uColor: { value: new Color(color) }, uShown: { value: 0 } },
+      vertexShader: `attribute vec4 aPlace; attribute vec2 aLook; varying vec2 vAt; varying vec2 vLook;
+        void main() { vAt = position.xy; vLook = aLook;
+          vec4 middle = modelViewMatrix * vec4(aPlace.xyz, 1.0);
+          middle.xy += position.xy * aPlace.w * length(modelViewMatrix[0].xyz);
+          gl_Position = projectionMatrix * middle; }`,
+      fragmentShader: `uniform vec3 uColor; uniform float uShown; varying vec2 vAt; varying vec2 vLook;
+        float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+        void main() { vec2 p = vAt * 1.6 + vLook.y * 19.0;
+          float cloud = noise(p) * 0.7 + noise(p * 2.3) * 0.3;
+          float a = smoothstep(1.0, 0.0, length(vAt) + (cloud - 0.5) * 0.45);
+          gl_FragColor = vec4(uColor, a * vLook.x * uShown);
+          #include <colorspace_fragment>
+        }`,
+    });
+    this.shaders.push(material);
+    quad.dispose();
+    const mesh = new Mesh(geometry, material);
+    mesh.frustumCulled = false;
+    mesh.renderOrder = 3;
+    this.group.add(mesh);
+    return (i: number, at: Vector3, radius: number, strength: number, seed: number) => {
+      places.setXYZW(i, at.x, at.y, at.z, radius);
+      looks.setXY(i, strength, seed);
+      places.needsUpdate = looks.needsUpdate = true;
+    };
+  }
+
   /* Call first on every frame. */
   fade(reveal: number, explode: number) {
     this.shown = Math.max(0, reveal * 5 - 4) * Math.max(0, 1 - explode * 6);
     this.group.visible = this.shown > 0.01;
     for (const material of [...this.paints.values(), ...this.solids]) material.opacity = this.shown;
+    for (const material of this.shaders) material.uniforms.uShown.value = this.shown;
     return this.shown;
   }
 
@@ -154,7 +261,7 @@ export class Extras {
       if (node instanceof Mesh || node instanceof LineSegments) node.geometry.dispose();
       if (node instanceof InstancedMesh) node.dispose();
     });
-    for (const material of [...this.paints.values(), ...this.lights, ...this.solids]) material.dispose();
+    for (const item of [...this.paints.values(), ...this.lights, ...this.solids, ...this.shaders, ...this.textures]) item.dispose();
   }
 }
 

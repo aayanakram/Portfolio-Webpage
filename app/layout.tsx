@@ -30,8 +30,12 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#000000", colorScheme: "dark light" };
 
-/* Runs before the first paint, so that the page never shows the wrong mode. Dark is the default; light is used once the visitor has picked it. */
-const themeScript = `try{if(localStorage.getItem("theme")==="light"){document.documentElement.dataset.theme="light";document.querySelector('meta[name="theme-color"]').content="#e9ecf1"}}catch(e){}`;
+/*
+ * Runs before the first paint, so that the page never shows the wrong mode or
+ * the words that wait for the opening. Dark is the default; light is used once
+ * the visitor has picked it.
+ */
+const themeScript = `if(location.pathname==="/"&&!location.hash)document.documentElement.dataset.view="ring";document.documentElement.dataset.stage="wait";try{if(localStorage.getItem("theme")==="light"){document.documentElement.dataset.theme="light";document.querySelector('meta[name="theme-color"]').content="#e9ecf1"}}catch(e){}`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

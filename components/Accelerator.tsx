@@ -1,32 +1,65 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { entries, opening } from "@/data/entries";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { entries } from "@/data/entries";
+import { OPEN, OPENING_STEPS } from "@/lib/accelerator/opening";
 import type { Stage } from "@/lib/accelerator/stage";
-import { Viewer } from "./Viewer";
+import { Deck } from "@/lib/slides/deck";
+import { layoutStops } from "@/lib/slides/stops";
+import { EntryWindow } from "./EntryWindow";
 
-const OpenEntry = createContext<(id: string) => void>(() => {});
+const Actions = createContext<{ open(id: string): void; enter(): void }>({ open() {}, enter() {} });
 
-/* Opens an entry's 3D object in the full-screen viewer. */
-export const useOpenEntry = () => useContext(OpenEntry);
+/* Opens the window with an entry's 3D object and details. */
+export const useOpenEntry = () => useContext(Actions).open;
+/* Runs the whole opening, from the bare ring to the five main entries. */
+export const useEnter = () => useContext(Actions).enter;
 
-const places = (model: string) => document.querySelectorAll<HTMLElement>(`[data-model="${model}"]`);
+const isEntry = (id: string) => entries.some((entry) => entry.id === id);
+const opening = () => document.querySelector<HTMLElement>("[data-opening]")!;
+const isCalm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const topOf = (element: Element) => element.getBoundingClientRect().top + window.scrollY;
 
-const SIZES = { large: 1.18, small: 0.98 };
+/* What should stay in one piece when a section takes more than one screen. A heading goes with what follows it. */
+function partsOf(section: HTMLElement) {
+  const under = document.querySelector<HTMLElement>(".nav")!.offsetHeight + 8;
+  return [...section.querySelectorAll<HTMLElement>("[data-part], .port")].map((part) => {
+    const first = part.closest(".band")?.querySelector("[data-part]") === part;
+    const { height } = part.getBoundingClientRect();
+    return { at: topOf(first ? part.closest(".band")! : part) - under, end: topOf(part) + height };
+  });
+}
+
+/* The opening has as many extra screens as its animation has steps, or one where it is not animated. */
+function openingSteps() {
+  const section = opening();
+  const screen = section.firstElementChild!.clientHeight || window.innerHeight;
+  return { top: topOf(section), screen, steps: Math.max(1, Math.round((section.offsetHeight - screen) / screen)) };
+}
+
+/* The place on the page that shows a section or an entry. */
+function placeOf(id: string) {
+  if (id === "top") return 0;
+  const target = document.getElementById(id);
+  if (!target) return null;
+  if (opening().contains(target)) {
+    const { top, screen, steps } = openingSteps();
+    return top + screen * steps;
+  }
+  return Math.max(topOf(target.closest("section") ?? target), topOf(target) - 120);
+}
 
 /*
- * Owns the 3D canvas behind the page and the full-screen viewer. The page works
- * without it: until the canvas has drawn, and wherever 3D is not available, each
+ * Owns the 3D picture behind the page, the way the page moves, and the window
+ * with one entry. The page works without 3D: wherever it is not available, each
  * entry shows a still picture of its object instead.
  */
 export function Accelerator({ children }: { children: ReactNode }) {
   const host = useRef<HTMLDivElement>(null);
-  const tag = useRef<HTMLDivElement>(null);
-  const [stage, setStage] = useState<Stage | null>(null);
+  const deck = useRef<Deck | null>(null);
+  const stage = useRef<Stage | null>(null);
   const [viewing, setViewing] = useState<string | null>(null);
-  const [parts, setParts] = useState<{ id: string; labels: string[] } | null>(null);
-  const [failed, setFailed] = useState<string[]>([]);
-  const [lost, setLost] = useState(false);
+  const [plain, setPlain] = useState(false);
   const closing = useRef(false);
   /* Counts changes between dark and light mode. Each one needs a new scene. */
   const [scene, setScene] = useState(0);
@@ -37,91 +70,152 @@ export function Accelerator({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("themechange", change);
   }, []);
 
+  /* ---- Slides ---- */
+
+  /* As a layout effect it stops before the page is taken away, and not a moment after. */
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    window.history.scrollRestoration = "manual";
+    const made = new Deck({
+      calm: isCalm(),
+      stops: () => {
+        const { top, screen, steps } = openingSteps();
+        const slides = [...document.querySelectorAll<HTMLElement>("main > section:not([data-opening])")].map((section) => ({ top: topOf(section), height: section.offsetHeight, parts: partsOf(section) }));
+        /* The footer belongs to the last slide. */
+        const end = root.scrollHeight - window.innerHeight;
+        return layoutStops([{ top, height: screen * (steps + 1), steps }, ...slides], window.innerHeight, 96, end);
+      },
+      seconds: (from, to) => {
+        const { top, screen, steps } = openingSteps();
+        const [a, b] = [from, to].map((y) => (y - top) / screen);
+        if (steps === 1 || Math.max(a, b) > steps + 0.01) return 0.9;
+        if (b < a) return 1.3;
+        /* The last step holds the collision, so it takes its time. */
+        return 1.05 * Math.max(0, Math.min(b, steps - 1) - a) + 2.9 * Math.max(0, b - Math.max(a, steps - 1));
+      },
+    });
+    deck.current = made;
+
+    /* The words and the header come in once the collision has happened. */
+    const look = () => {
+      const { top, screen, steps } = openingSteps();
+      const place = ((window.scrollY - top) / screen) * (OPENING_STEPS / steps);
+      root.dataset.view = place >= (steps === 1 ? OPENING_STEPS / 2 : OPEN) ? "in" : "ring";
+      /* The button in the corner moves up when the footer comes in. */
+      root.toggleAttribute("data-end", root.scrollHeight - window.innerHeight - window.scrollY < 24);
+    };
+    const stop = new AbortController();
+    window.addEventListener("scroll", look, { signal: stop.signal, passive: true });
+    const sizes = new ResizeObserver(() => {
+      made.measure();
+      look();
+    });
+    sizes.observe(document.body);
+
+    /* An address such as /#skills starts there, and one that names an entry opens it. */
+    const id = window.location.hash.slice(1);
+    const place = id ? placeOf(id) : null;
+    if (place !== null) made.to(place, true);
+    look();
+    if (isEntry(id)) {
+      window.history.replaceState(null, "", window.location.pathname);
+      window.history.pushState(null, "", `#${id}`);
+      queueMicrotask(() => setViewing(id));
+    }
+
+    /* Links to places on the page move like the slides do. */
+    const follow = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      const link = (event.target as Element).closest?.<HTMLAnchorElement>('a[href^="#"]');
+      const target = link && placeOf(link.hash.slice(1));
+      if (target === null || target === undefined) return;
+      event.preventDefault();
+      window.history.pushState(null, "", link!.hash === "#top" ? window.location.pathname : link!.hash);
+      made.to(target);
+    };
+    document.addEventListener("click", follow, { signal: stop.signal });
+    window.addEventListener(
+      "popstate",
+      () => {
+        const to = window.location.hash.slice(1);
+        closing.current = false;
+        setViewing((now) => {
+          if (isEntry(to)) return to;
+          if (now === null) made.to(placeOf(to || "top") ?? 0);
+          return null;
+        });
+      },
+      { signal: stop.signal }
+    );
+
+    return () => {
+      stop.abort();
+      sizes.disconnect();
+      made.dispose();
+      deck.current = null;
+      root.dataset.view = "ring";
+    };
+  }, []);
+
+  /* ---- The 3D picture ---- */
+
   useEffect(() => {
     let made: Stage | null = null;
     let gone = false;
     const root = document.documentElement;
-    const stop = new AbortController();
-    const sizes = new ResizeObserver(() => measure());
-
-    const measure = () => {
-      if (!made) return;
-      const stations = [...document.querySelectorAll<HTMLElement>("[data-station]")];
-      const spans = stations.map((station) => {
-        const { top, height } = station.getBoundingClientRect();
-        return { top: top + window.scrollY, height };
-      });
-      const pinned = stations[0]?.firstElementChild as HTMLElement | null;
-      made.setStations(spans, pinned?.offsetHeight || window.innerHeight);
-    };
-
     void import("@/lib/accelerator/stage")
       .then(({ Stage }) => {
-        if (gone || !host.current || !tag.current) return;
-        const small = Math.min(window.screen.width, window.screen.height) < 600;
+        if (gone || !host.current) return;
+        const one = (name: string) => document.querySelector<HTMLElement>(`[data-${name}]`)!;
+        const circles = [...document.querySelectorAll<HTMLElement>("[data-port]")];
         made = new Stage(host.current, {
-          stations: entries.map((entry) => ({ model: entry.model, size: SIZES[entry.size] })),
-          opening,
-          calm: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-          light: small || window.matchMedia("(pointer: coarse)").matches,
+          opening: opening(),
+          bare: one("bare"),
+          orbit: one("orbit"),
+          line: one("line"),
+          ports: circles.map((element) => ({ model: element.dataset.port!, main: "main" in element.dataset, element })),
+          calm: isCalm(),
+          light: window.matchMedia("(pointer: coarse)").matches || Math.min(window.screen.width, window.screen.height) < 600,
           mode: root.dataset.theme === "light" ? "light" : "dark",
-          tag: tag.current,
           onReady: () => (root.dataset.stage = "on"),
-          onLost: (gone) => {
-            root.dataset.stage = gone ? "off" : "on";
-            setLost(gone);
-          },
-          onParts: (id, labels) => {
-            setParts({ id, labels });
-            setFailed((list) => list.filter((other) => other !== id));
-            for (const place of places(id)) delete place.dataset.still;
-          },
-          onFail: (id) => {
-            setFailed((list) => [...new Set([...list, id])]);
-            /* The entry keeps its still picture. */
-            for (const place of places(id)) place.dataset.still = "";
-          },
+          onLost: (lost) => (root.dataset.stage = lost ? "off" : "on"),
+          /* The circle shows its still picture. */
+          onFail: (model) => circles.filter((circle) => circle.dataset.port === model).forEach((circle) => (circle.dataset.still = "")),
         });
-        made.setOpenings([...document.querySelectorAll<HTMLElement>("[data-opening]")]);
-        measure();
-        sizes.observe(document.body);
-        window.addEventListener("resize", measure, { signal: stop.signal });
-        setStage(made);
+        stage.current = made;
+        made.pause(document.querySelector("dialog.window[open]") !== null);
       })
       .catch(() => {
         /* No WebGL: the still pictures stay. */
         root.dataset.stage = "off";
+        setPlain(true);
       });
-
     return () => {
       gone = true;
-      stop.abort();
-      sizes.disconnect();
       made?.dispose();
+      stage.current = null;
       /* Shows neither the scene nor the still pictures until the next scene is ready. */
       root.dataset.stage = "wait";
-      setStage(null);
-      setLost(false);
-      setFailed([]);
     };
   }, [scene]);
 
-  /* The viewer is a step in the browser's history, so that Back on a phone closes it. */
-  const open = useCallback((id: string) => {
-    /* The browser would otherwise put the page back after the viewer has moved it to another entry. */
-    window.history.scrollRestoration = "manual";
-    window.history.pushState(null, "", `#${id}`);
-    setViewing(id);
-  }, []);
-  useEffect(() => {
-    const back = () => {
-      closing.current = false;
-      setViewing(null);
-      window.setTimeout(() => (window.history.scrollRestoration = "auto"), 200);
-    };
-    window.addEventListener("popstate", back);
-    return () => window.removeEventListener("popstate", back);
-  }, []);
+  useEffect(() => stage.current?.pause(viewing !== null), [viewing]);
+
+  /* ---- The window, which is a step in the browser's history, so that Back on a phone closes it ---- */
+
+  const actions = useMemo(
+    () => ({
+      open(id: string) {
+        window.history.pushState(null, "", `#${id}`);
+        setViewing(id);
+      },
+      enter() {
+        const place = placeOf("main");
+        if (place !== null) deck.current?.to(place);
+      },
+    }),
+    []
+  );
 
   /* A second press before the first has taken effect must not leave the site. */
   const close = useCallback(() => {
@@ -135,21 +229,18 @@ export function Accelerator({ children }: { children: ReactNode }) {
     setViewing(id);
   }, []);
 
-  const model = entries.find((entry) => entry.id === viewing)?.model ?? null;
+  /* The page goes to the last entry that was looked at. */
+  const closed = useCallback((id: string) => {
+    const place = placeOf(id);
+    if (place !== null) deck.current?.to(place, true);
+    document.getElementById(id)?.querySelector("button")?.focus({ preventScroll: true });
+  }, []);
 
   return (
-    <OpenEntry.Provider value={open}>
+    <Actions.Provider value={actions}>
       <div ref={host} className="backdrop" aria-hidden="true" />
       {children}
-      <Viewer
-        stage={lost ? null : stage}
-        tag={tag}
-        id={viewing}
-        parts={parts && parts.id === model ? parts.labels : null}
-        failed={model !== null && failed.includes(model)}
-        onClose={close}
-        onMove={move}
-      />
-    </OpenEntry.Provider>
+      <EntryWindow id={viewing} scene={scene} plain={plain} onClose={close} onClosed={closed} onMove={move} />
+    </Actions.Provider>
   );
 }

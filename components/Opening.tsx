@@ -1,38 +1,32 @@
-import { entries, opening } from "@/data/entries";
+import { mainEntries } from "@/data/entries";
 import { site } from "@/data/site";
-import { SocialLinks } from "./SocialLinks";
+import { OPENING_STEPS } from "@/lib/accelerator/opening";
+import { EnterButton } from "./EnterButton";
+import { Port } from "./Port";
 import { Still } from "./Still";
 
-/* The first screen: who this is, and five of the objects floating inside the ring. */
+/*
+ * The ring from above and nothing else. Scrolling speeds up the particles in it
+ * until they collide, and leaves the five main entries joined by the ring, with
+ * the name in the middle. The picture is drawn by lib/accelerator/stage.ts.
+ */
 export function Opening() {
   return (
-    <section className="opening" id="home">
-      <div className="opening-text">
-        <h1>
-          Hi, I&apos;m <span>{site.name}</span>
-        </h1>
-        <p>{site.summary}</p>
-        <div className="actions">
-          <a href="#projects" className="button button-main">
-            Explore my projects
-          </a>
-          <SocialLinks />
+    <section className="opening" id="main" data-opening style={{ "--steps": OPENING_STEPS } as React.CSSProperties}>
+      <div className="opening-view">
+        <div className="bare-ring" data-bare>
+          <Still model="ring" alt="" />
         </div>
-      </div>
-      <div className="opening-stills">
-        {opening.map((index) => (
-          <a key={index} href={`#${entries[index].id}`}>
-            <Still model={entries[index].model} alt={entries[index].title} />
-          </a>
+        <EnterButton />
+        <div className="orbit" data-orbit />
+        <div className="opening-words">
+          <h1>{site.name}</h1>
+          <p>{site.summary}</p>
+        </div>
+        {mainEntries.map((entry, i) => (
+          <Port key={entry.id} entry={entry} place={i} />
         ))}
       </div>
-      <nav className="opening-objects" aria-label="Floating objects">
-        {opening.map((index) => (
-          <a key={index} href={`#${entries[index].id}`} data-opening>
-            <span>{entries[index].title}</span>
-          </a>
-        ))}
-      </nav>
     </section>
   );
 }
