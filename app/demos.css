@@ -2,7 +2,7 @@
  * The interactive demos: the breadboard adder (lib/adderBoard.js), the radar tracker
  * (lib/droneRadar.js) and the telemetry logger (lib/telemetry/logger.ts). Parts keep the hues of the real ones, made quieter; the mat under them is navy, or pale grey in light mode.
  */
-.adder-demo { container-type: inline-size; margin: 1.2rem 0 1.6rem; }
+.adder-demo { container-type: inline-size; }
 
 .adder-hint {
   display: flex;
@@ -56,9 +56,12 @@
 .adder-result-sum { color: var(--text); font-size: 1.75rem; font-weight: 500; line-height: 1.2; }
 .adder-result-bits { font-size: 0.95rem; }
 @container (min-width: 60rem) {
-  .adder-lever { min-width: 3.75rem; }
-  .adder-slot { height: 5.5rem; }
-  .adder-result-sum { font-size: 2.25rem; }
+  /* Wider and taller where the window has the room. */
+  .adder-lever { min-width: clamp(3.75rem, 6cqi, 6rem); }
+  .adder-slot { height: clamp(4.5rem, 17svh - 1rem, 11rem); }
+  .adder-result { margin-left: 1rem; }
+  .adder-result-sum { font-size: 2.75rem; }
+  .adder-result-bits { font-size: 1.125rem; }
 }
 @container (max-width: 44rem) {
   .adder-inputs { flex-wrap: wrap; }
@@ -196,7 +199,7 @@
 }
 
 /* Fills the window: the view takes every line that the rows around it leave. */
-.window-demo:has(> :is(.drone-demo, .log-demo)) { align-content: stretch; padding: 0.25rem 1.5rem 1.25rem; }
+.window-demo:has(> :is(.drone-demo, .log-demo)) { align-content: stretch; }
 .drone-demo { display: grid; grid-template-rows: repeat(2, max-content) minmax(min-content, 1fr) max-content; grid-template-columns: minmax(0, 1fr); min-height: 100%; }
 .drone-hint-icon { flex: none; width: 1.4rem; height: 1.4rem; color: var(--accent); }
 
@@ -341,7 +344,7 @@
 .drone-caption b { margin-right: 0.5rem; color: var(--label); font: 600 0.8rem var(--mono); }
 
 @media (max-width: 860px) {
-  .window-demo:has(> :is(.drone-demo, .log-demo)) { padding-inline: 1.2rem; }
+  .window-demo { padding-inline: 1.2rem; }
   .drone-frame { grid-template-rows: minmax(19rem, 1fr) auto; grid-template-columns: minmax(0, 1fr); }
   .drone-panel { border-top: 1px solid var(--rule); border-left: 0; }
   .drone-readouts { grid-template-columns: repeat(4, 1fr); }
