@@ -52,17 +52,19 @@ const RISE = 0.42;
 const WIDE: Float[] = [
   { x: 0.24, y: 0.2, depth: 92, size: 0.5 },
   { x: -0.1, y: 0.64, depth: 122, size: 0.22 },
-  { x: 0.6, y: -0.4, depth: 84, size: 0.34 },
-  { x: 0.64, y: 0.62, depth: 128, size: 0.24 },
-  { x: 0.02, y: -0.46, depth: 100, size: 0.24 },
+  { x: 0.5, y: -0.36, depth: 56, size: 0.36 },
+  { x: 0.6, y: 0.62, depth: 128, size: 0.24 },
+  { x: 0.02, y: -0.42, depth: 60, size: 0.25 },
 ];
 const TALL: Float[] = [
   { x: 0.02, y: 0.42, depth: 92, size: 0.3 },
   { x: -0.58, y: 0.74, depth: 122, size: 0.14 },
-  { x: 0.5, y: 0.02, depth: 84, size: 0.19 },
+  { x: 0.5, y: 0.02, depth: 56, size: 0.19 },
   { x: 0.6, y: 0.76, depth: 128, size: 0.14 },
-  { x: -0.5, y: 0.06, depth: 100, size: 0.15 },
+  { x: -0.5, y: 0.06, depth: 60, size: 0.15 },
 ];
+/* Which way each opening object faces to begin with. */
+const FACING = [0.55, 0.9, 1.25, 0.5, -1.1];
 
 export class Stage {
   readonly canvas: HTMLCanvasElement;
@@ -478,10 +480,12 @@ export class Stage {
         root.position.copy(this.spot);
         root.position.y += calm ? 0 : Math.sin(this.time * 0.55 + slot * 1.7) * half * 0.022;
         root.scale.setScalar(half * size);
-        root.rotation.set(0.42, 0.55 + slot * 0.35 + held.turn, 0);
+        root.rotation.set(0.42, FACING[slot] + held.turn, 0);
       } else {
         const form = this.forms[station];
         reveal = MathUtils.smoothstep(form, 0.5, 0.94);
+        /* Every object arrives showing its best side. */
+        if (reveal === 0) held.turn = calm ? 0 : -0.35;
         const angle = angleAt(station);
         pointAt(angle, root.position);
         root.scale.setScalar(stations[station].size);

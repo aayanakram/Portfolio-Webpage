@@ -211,6 +211,7 @@ html:not([data-stage="on"]) .opening-objects { position: static; clip-path: inse
 /* ---- About ---- */
 
 .about {
+  position: relative;
   display: grid;
   align-content: center;
   gap: 1.8rem 4rem;
@@ -218,7 +219,14 @@ html:not([data-stage="on"]) .opening-objects { position: static; clip-path: inse
   min-height: 100vh;
   min-height: 100svh;
   padding: 7rem var(--edge) 5rem;
-  background: linear-gradient(90deg, rgb(0 0 0 / 0.8), rgb(0 0 0 / 0.55) 60%, transparent);
+}
+.about::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.82), rgb(0 0 0 / 0.66) 60%, transparent);
+  mask: linear-gradient(transparent, #000000 24%, #000000 80%, transparent);
 }
 .about h2, .band h2 { font-size: clamp(2.2rem, 1.4rem + 2.6vw, 3.6rem); }
 .about h2 { grid-column: 1 / -1; }
@@ -250,9 +258,10 @@ html:not([data-stage="on"]) .opening-objects { position: static; clip-path: inse
 .station-text::before {
   content: "";
   position: absolute;
-  inset: -11rem -13rem -11rem -17rem;
+  inset: -10rem -9rem -10rem calc(-1 * var(--edge));
   z-index: -1;
-  background: radial-gradient(closest-side, rgb(0 0 0 / 0.9), rgb(0 0 0 / 0.72) 52%, transparent);
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.9), rgb(0 0 0 / 0.8) 52%, transparent);
+  mask: linear-gradient(transparent, #000000 34%, #000000 66%, transparent);
 }
 .station h3 { font-size: clamp(2rem, 1.2rem + 2.2vw, 3.3rem); }
 .station-small h3 { font-size: clamp(1.8rem, 1.2rem + 1.5vw, 2.6rem); }
@@ -437,12 +446,13 @@ html:not([data-stage="on"]) .opening-objects { position: static; clip-path: inse
 @media (max-width: 700px), (max-aspect-ratio: 1 / 1) {
   .opening-text { bottom: 5.6rem; }
   .opening-stills { inset: 9% 4% 46%; }
-  .about { grid-template-columns: minmax(0, 1fr); background: rgb(0 0 0 / 0.62); }
+  .about { grid-template-columns: minmax(0, 1fr); }
+  .about::before { background: rgb(0 0 0 / 0.68); }
   .station-view { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 0; padding-bottom: 5.4rem; }
   .station-object { grid-row: 1; min-height: 0; }
   .station-object img { width: auto; max-width: 100%; height: 100%; object-fit: contain; }
   .station-text { grid-row: 2; }
-  .station-text::before { inset: -5rem calc(-1 * var(--edge)) -7rem; background: linear-gradient(transparent, rgb(0 0 0 / 0.84) 30%); }
+  .station-text::before { inset: -5rem calc(-1 * var(--edge)) -7rem; background: linear-gradient(transparent, rgb(0 0 0 / 0.84) 30%); mask: none; }
   .station h3, .station-small h3 { font-size: clamp(1.65rem, 1.1rem + 2.6vw, 2.6rem); }
   .station-line { margin: 0.6rem 0 1.1rem; font-size: 1.04rem; line-height: 1.5; }
   .band { grid-template-columns: minmax(0, 1fr); }
@@ -453,6 +463,15 @@ html:not([data-stage="on"]) .opening-objects { position: static; clip-path: inse
   .viewer-bar { flex-wrap: wrap; gap: 0.35rem; width: calc(100% - 1rem); justify-content: center; }
   .viewer-bar .button { padding-inline: 0.68rem; font-size: 0.9rem; }
   .viewer-steps { margin-left: 0; gap: 0.3rem; }
+}
+@media (max-width: 400px) {
+  .viewer-bar { gap: 0.25rem; width: calc(100% - 0.7rem); }
+  .viewer-bar .button { padding-inline: 0.48rem; }
+  .viewer-bar .round-button { width: 2.5rem; height: 2.5rem; }
+}
+/* The narrowest phones need two rows of buttons. */
+@media (max-width: 359px) {
+  .viewer-details { bottom: calc(max(1.2rem, env(safe-area-inset-bottom)) + 6.4rem); }
 }
 @media (max-height: 620px) {
   .opening h1 { font-size: clamp(2.3rem, 1.2rem + 3.6vw, 4rem); }
