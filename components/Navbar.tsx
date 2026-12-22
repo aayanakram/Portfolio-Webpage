@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { site } from "@/data/site";
+import { ThemeToggle } from "./ThemeToggle";
 
 export function Navbar() {
   return (
@@ -9,6 +10,7 @@ export function Navbar() {
           {site.name}
         </a>
         <Link href="/simple">Simple view</Link>
+        <ThemeToggle />
       </nav>
     </header>
   );

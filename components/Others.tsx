@@ -1,14 +1,12 @@
 "use client";
 
 import { Fragment, useState } from "react";
-import { otherEntries, type Entry } from "@/data/entries";
+import { otherEntries, year, type Entry } from "@/data/entries";
 import { unbroken } from "@/lib/text";
 import { useActions } from "./Accelerator";
+import { NextButton } from "./NextButton";
 import { RepoLink } from "./RepoLink";
 import { Still } from "./Still";
-
-/* The window has the whole date. */
-const year = (entry: Entry) => entry.date.match(/\d{4}/g)?.at(-1);
 
 const groups: { title: string; kind: Entry["kind"] }[] = [
   { title: "More experience", kind: "experience" },
@@ -53,6 +51,7 @@ export function Others() {
           </Fragment>
         ))}
       </div>
+      <NextButton />
     </section>
   );
 }

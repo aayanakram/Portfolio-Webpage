@@ -54,10 +54,10 @@ html {
   color-scheme: dark;
 }
 html[data-theme="light"] { color-scheme: light; }
-/* The page behind an open dialog stays where it is. */
-html:has(dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
-/* The room that is kept for the scroll bar, as dark as the page behind a window. */
-html[data-theme="light"]:has(dialog[open]) { background: #9ca2b1; }
+/* The page turns like slides (lib/slides/deck.ts). Until that is running it scrolls as usual, without a bar that would then go away. */
+html:has(.work) { scrollbar-width: none; }
+html:has(.work)::-webkit-scrollbar { display: none; }
+html[data-deck] { overflow: hidden; }
 
 body {
   min-height: 100svh;
@@ -152,6 +152,8 @@ p, li, dd { text-wrap: pretty; }
 .backdrop canvas, .window-view canvas { display: block; width: 100%; height: 100%; }
 .backdrop canvas { opacity: 0; }
 [data-stage="on"] .backdrop canvas { opacity: 1; transition: opacity 600ms ease; }
+/* It begins with the same bare ring that the page shows until then. */
+[data-stage="on"][data-view="ring"] .backdrop canvas { transition: none; }
 main, .footer { position: relative; z-index: 1; }
 /* Phones widen the page to fit anything that sticks out, even when the body hides it. */
 main { overflow-x: clip; }
@@ -169,10 +171,14 @@ main { overflow-x: clip; }
 }
 /* It waits until the collision has happened. */
 [data-view="ring"] .nav-shell { opacity: 0; visibility: hidden; transition: opacity 250ms ease, visibility 0s 250ms; }
-.nav { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; height: var(--nav); padding-inline: var(--edge); }
+.nav { display: flex; align-items: center; gap: 0.75rem; height: var(--nav); padding-inline: var(--edge); }
 .nav a { display: grid; align-items: center; min-height: 2.75rem; color: var(--muted); text-decoration: none; white-space: nowrap; }
 .nav a:hover { color: var(--strong); }
-.nav .brand { color: var(--strong); font-weight: 600; }
+.nav .brand { margin-right: auto; color: var(--strong); font-weight: 600; }
+/* The icon itself, not the room around it, ends where the page does. */
+.nav .theme-toggle { margin-right: -0.75rem; }
+/* It shows the mode that a press leads to. */
+:root[data-theme="light"] .theme-light, :root:not([data-theme="light"]) .theme-dark { display: none; }
 
 .repo-link { display: grid; flex: none; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; color: var(--strong); }
 .repo-link:focus-visible { border-radius: 50%; }
@@ -182,14 +188,15 @@ main { overflow-x: clip; }
 
 /* ---- Opening ---- */
 
-.opening { height: calc(var(--steps) * 100svh); }
-[data-stage="off"] .opening { height: 100svh; }
-.opening-view { position: sticky; top: 0; height: 100svh; overflow: hidden; }
+/* Over everything until the words come in, which wait out of sight. */
+.opening { display: none; position: fixed; inset: 0; z-index: 10; }
+[data-view="ring"] .opening { display: block; }
+.work, .closing, .footer { transition: opacity 700ms ease; }
+[data-view="ring"] :is(.work, .closing, .footer) { opacity: 0; visibility: hidden; transition: none; }
 /* The ring, until the stage draws it. */
-.bare-ring { position: absolute; top: 50%; left: 50%; width: calc(80 * min(1svh, 1vw)); aspect-ratio: 1; border: 1px solid var(--line-strong); border-radius: 50%; transform: translate(-50%, -50%); }
+.bare-ring { position: absolute; top: 50svh; left: 50%; width: calc(80 * min(1svh, 1vw)); aspect-ratio: 1; border: 1px solid var(--line-strong); border-radius: 50%; transform: translate(-50%, -50%); }
 [data-stage="on"] .bare-ring { display: none; }
-.enter { position: absolute; inset: 0; display: none; width: 100%; border: 0; background: none; }
-[data-view="ring"] .enter { display: block; }
+.enter { position: absolute; inset: 0; width: 100%; border: 0; background: none; }
 .enter:focus-visible { outline-offset: -6px; }
 
 /* ---- One slide for each main entry, and the ring that stays beside them ---- */
@@ -217,6 +224,8 @@ h2 { font-size: clamp(1.75rem, 3.8vw - 0.3rem, 4rem); }
 .feature-text .facts { margin-top: 0.75rem; }
 .feature-text .date { margin-top: 0.25rem; }
 .feature-text .button { margin-top: 1.75rem; font-size: 1rem; }
+.next { position: absolute; bottom: clamp(0.25rem, 2svh, 1.5rem); left: calc(50% - 1.375rem); color: var(--dim); pointer-events: auto; }
+.next:hover { color: var(--strong); }
 .date { color: var(--dim); font-variant-numeric: tabular-nums; }
 /* Where and when, with the GitHub mark to the right. */
 .facts { display: flex; align-items: center; gap: 1rem; }
@@ -267,10 +276,7 @@ h2 { font-size: clamp(1.75rem, 3.8vw - 0.3rem, 4rem); }
 .footer { display: flex; align-items: center; gap: 0 1.5rem; min-height: var(--footer); padding: 0 var(--edge); color: var(--muted); font-size: 0.95rem; }
 .footer p { margin-right: auto; white-space: nowrap; }
 .footer a { display: grid; align-items: center; min-height: var(--footer); white-space: nowrap; }
-.theme-toggle { min-height: 2.75rem; border: 0; background: none; text-decoration: underline; white-space: nowrap; }
-:is(.email, .closing-links a, .closing-brief button, .footer a, .theme-toggle):hover { color: var(--accent); }
-/* It names the mode that a press leads to. */
-:root[data-theme="light"] .theme-light, :root:not([data-theme="light"]) .theme-dark { display: none; }
+:is(.email, .closing-links a, .closing-brief button, .footer a):hover { color: var(--accent); }
 
 /* ---- The window with one entry ---- */
 
@@ -341,24 +347,28 @@ ul.window-text { display: grid; gap: 0.75rem; padding-left: 1.125rem; list-style
 
 /* ---- Simple view ---- */
 
-.simple { max-width: 46rem; margin: 0 auto; padding: 1.5rem 1.25rem 5rem; }
+/* One screen, whatever its height: the space between the parts takes up what is left, and rows and text shrink a little on a short one. */
+.simple { display: grid; grid-template-rows: auto auto 1fr auto; min-height: 100svh; padding-bottom: clamp(0.25rem, 100svh - 36rem, 2rem); }
 .simple *, .simple *::after { transition: none; }
-.simple-tools { display: flex; align-items: center; justify-content: space-between; margin-bottom: 3rem; }
-.simple-tools a { display: grid; align-items: center; min-height: 2.75rem; }
-.simple h1 { margin-bottom: 1rem; font-size: 2.25rem; }
-.simple h2 { margin: 2.5rem 0 0.5rem; font-size: 1.375rem; }
-.simple h3 { font-size: 1rem; }
-.simple li { padding: 0.75rem 0; }
-.simple li > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 1rem; }
-.simple .facts { gap: 0.25rem; }
-/* No taller than the line it is on, and the mark itself ends where the line does. */
-.simple .repo-link { margin: -0.5rem -0.5rem -0.5rem 0; }
-.simple-sub { color: var(--muted); }
-.simple a:not(.repo-link) { text-underline-offset: 0.2em; }
-.simple dl > div { padding: 0.5rem 0; }
-.simple dt { font-weight: 600; }
-.simple-links { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin-top: 2.5rem; }
-.simple-links a { display: grid; align-items: center; min-height: 2.75rem; }
+.simple > :not(.nav) { margin-inline: var(--edge); }
+.simple .brand { font-size: 1rem; line-height: 1.6; }
+.simple-lead { max-width: 24em; padding-top: clamp(0rem, 9svh - 2.75rem, 4rem); font-size: clamp(1.125rem, min(4.4svh, 0.75rem + 1.6vw), 2.25rem); line-height: 1.25; text-wrap: balance; }
+.simple-lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: center; gap: 0 clamp(2rem, 6vw, 7rem); padding-block: clamp(0.5rem, 3svh, 3rem); }
+.simple h2 { margin-bottom: 0.25rem; color: var(--dim); font-size: 1rem; line-height: 1.5; }
+.simple li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-content: center; align-items: center; min-height: clamp(2.375rem, 8svh, 4.75rem); border-top: 1px solid var(--line); line-height: 1.3; }
+.simple h3 { font-size: clamp(0.9375rem, 2.4svh, 1.125rem); line-height: 1.3; }
+.simple h3 a { text-decoration: none; }
+.simple li:hover h3 a { text-decoration: underline; text-underline-offset: 0.2em; }
+/* The whole row opens the entry. */
+.simple h3 a::after { content: ""; position: absolute; inset: 0; }
+.simple li p { color: var(--muted); font-size: clamp(0.8125rem, 2svh, 1rem); }
+.simple li > :is(h3, p:not(.date)) { grid-column: 1; }
+.simple li .date { grid-area: 1 / 2 / 3; margin-left: 1rem; color: var(--dim); }
+.simple .repo-link { z-index: 1; grid-area: 1 / 3 / 3; height: 2.25rem; margin-right: -0.5rem; }
+.simple footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 3rem; color: var(--muted); font-size: 0.9375rem; }
+.simple-links { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
+.simple-links a { display: grid; align-items: center; min-height: 2.5rem; text-underline-offset: 0.25em; }
+.simple-links a:hover { color: var(--strong); }
 
 /* ---- Smaller screens ---- */
 
@@ -371,7 +381,7 @@ ul.window-text { display: grid; gap: 0.75rem; padding-left: 1.125rem; list-style
   :root { --lens: min(100vw - 2 * var(--edge), 56svh, 100svh - 20.5rem); --top: calc(var(--nav) + max(0.25rem, (100svh - var(--nav) - var(--lens) - 15rem) / 2.5)); }
   .beside { grid-area: 1 / 1; }
   .lens, .feature img { top: var(--top); right: calc(50% - var(--lens) / 2); }
-  .others > img { display: none; }
+  .others > img, .next { display: none; }
   h2 { font-size: clamp(1.625rem, 1rem + 3vw, 2.75rem); }
   .feature { align-content: start; padding: calc(var(--top) + var(--lens) + 1.5rem) var(--edge) 1rem; }
   .feature-text { max-width: 36rem; font-size: 1rem; }
@@ -392,10 +402,15 @@ ul.window-text { display: grid; gap: 0.75rem; padding-left: 1.125rem; list-style
   .closing dd { margin-top: 0; line-height: 1.45; }
   .footer { gap: 0 1rem; font-size: 0.875rem; }
   .others li button { font-size: 1.125rem; }
-  .simple li > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
-  .simple .facts { display: contents; }
-  .simple .date { grid-column: 1; }
-  .simple .repo-link { grid-area: 1 / 2 / 3 / 3; align-self: center; }
+  .simple { --nav: clamp(3rem, 8svh, 4.25rem); }
+  .simple-lead { font-size: clamp(0.9375rem, 2.7svh, 1.5rem); }
+  .simple-lists { grid-template-columns: minmax(0, 1fr); gap: clamp(0.25rem, 1.5svh, 1.5rem); padding-block: clamp(0.25rem, 1.5svh, 2rem); }
+  .simple h2 { margin: 0; font-size: 0.9375rem; }
+  .simple h3 { font-size: clamp(0.875rem, min(2.2svh, 3.9vw), 1.125rem); }
+  .simple li { min-height: clamp(2.25rem, 6svh, 4rem); }
+  .simple li p { font-size: clamp(0.8125rem, 1.8svh, 1rem); line-height: 1.25; }
+  .simple footer { font-size: clamp(0.8125rem, 3.6vw, 0.875rem); line-height: 1.4; }
+  .simple-links { justify-content: space-between; gap: 0 0.75rem; width: 100%; }
 }
 @media (max-width: 350px) {
   .footer { gap: 0 0.625rem; font-size: 0.8125rem; }
@@ -407,10 +422,19 @@ ul.window-text { display: grid; gap: 0.75rem; padding-left: 1.125rem; list-style
   .feature { padding-bottom: 1.25rem; }
   .feature-text { font-size: 1rem; }
   .feature-text .button { margin-top: 0.75rem; }
+  .next { display: none; }
+  .simple { padding-bottom: 0; }
+  .simple-lead { max-width: none; padding: 0; font-size: 1rem; }
+  .simple-lists { padding-block: 0; }
+  .simple h2 { margin: 0; font-size: 0.875rem; }
+  .simple h3 { font-size: clamp(0.8125rem, 1.8vw, 0.9375rem); }
+  .simple li { min-height: 2.25rem; }
+  .simple li p { font-size: 0.8125rem; line-height: 1.2; }
+  .simple footer { font-size: clamp(0.75rem, 1.7vw, 0.875rem); }
+  .simple-links { gap: 0 1rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .opening { height: 100svh; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
 @media (prefers-reduced-transparency: reduce) {

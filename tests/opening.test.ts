@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { crowd, IMPACT, lapSpeed, OPENING_STEPS, openingAt } from "../lib/accelerator/opening.ts";
+import { crowd, IMPACT, lapSpeed, OPENING_END, openingAt, placeAt, tick, type Clock } from "../lib/accelerator/opening.ts";
 
-const places = Array.from({ length: 61 }, (_, i) => (i / 60) * OPENING_STEPS);
+const places = Array.from({ length: 61 }, (_, i) => (i / 60) * OPENING_END);
 
 test("the first view is the ring alone", () => {
   const { energy, form, spread } = openingAt(0);
@@ -20,7 +20,37 @@ test("particles only ever multiply and speed up on the way to the collision", ()
 });
 
 test("the last step ends with every object formed and the ring in place", () => {
-  assert.equal(openingAt(OPENING_STEPS).form, 1);
-  assert.equal(openingAt(OPENING_STEPS).spread, 1);
+  assert.equal(openingAt(OPENING_END).form, 1);
+  assert.equal(openingAt(OPENING_END).spread, 1);
   assert.equal(crowd(1), 1);
+});
+
+/* Plays the opening at 60 frames a second and returns the seconds it takes. `loaded` is when the first object arrives. */
+function play(loaded: number, hurried = Infinity) {
+  let clock: Clock = { at: 0, waited: 0 };
+  let place = 0;
+  for (let i = 1; i < 6000; i++) {
+    const time = i / 60;
+    clock = tick(clock, 1 / 60, time >= loaded, time >= hurried);
+    const next = placeAt(clock.at);
+    assert.ok(next >= place);
+    if (time < loaded && loaded < 8) assert.ok(next <= IMPACT + 1e-6);
+    place = next;
+    if (place === OPENING_END) return time;
+  }
+  return Infinity;
+}
+
+test("the opening plays by itself to its end", () => {
+  const seconds = play(0);
+  assert.ok(seconds > 4 && seconds < 6, `${seconds}`);
+});
+
+test("the collision waits for the first object, but not for ever", () => {
+  assert.ok(play(7) > 8.5);
+  assert.ok(play(Infinity) < 15);
+});
+
+test("a scroll, a key or a tap makes the opening shorter", () => {
+  assert.ok(play(0, 0.5) < play(0) / 2);
 });

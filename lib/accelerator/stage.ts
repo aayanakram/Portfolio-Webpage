@@ -1,9 +1,9 @@
-import { type Group, MathUtils, Matrix4, NeutralToneMapping, OrthographicCamera, PerspectiveCamera, Scene, Vector4, WebGLRenderer, type Texture } from "three";
+import { type Group, MathUtils, Matrix4, NeutralToneMapping, OrthographicCamera, PerspectiveCamera, Scene, Vector3, Vector4, WebGLRenderer, type Texture } from "three";
 import { Burst, BurstKit } from "./burst.ts";
 import { dressFor, type Dress } from "./dress/index.ts";
 import { fitDistance } from "./explode.ts";
 import { loadModel, type ObjectModel } from "./model.ts";
-import { IMPACT, OPENING_STEPS, openingAt } from "./opening.ts";
+import { IMPACT, OPEN, OPENING_END, openingAt, placeAt, tick } from "./opening.ts";
 import { Pace } from "./pace.ts";
 import { Ring } from "./ring.ts";
 import { studioLights, studioReflections } from "./studio.ts";
@@ -12,9 +12,9 @@ import { TONES, type Tone } from "./tone.ts";
 import { viewOf } from "./views.ts";
 
 export type StageOptions = {
-  /* The opening's section. Its first child is as tall as the screen. */
-  opening: HTMLElement;
-  /* The part of the page beside which the ring stays, and the box in it that gives the ring its place and size. */
+  /* Whether the opening plays. Otherwise the ring is in its place from the start. */
+  intro: boolean;
+  /* The part of the page beside which the ring stays, and the box in it that gives the ring its place and size. Its first child is as tall as the screen. */
   beside: HTMLElement;
   lens: HTMLElement;
   /* The slides that show an object inside the ring: one each for the main entries, in order, then one for all the others. */
@@ -27,6 +27,9 @@ export type StageOptions = {
   light: boolean;
   mode: "dark" | "light";
   onReady(): void;
+  /* The opening has got far enough for the words to come in, and then to its end. */
+  onOpen(): void;
+  onOpened(): void;
   /* The graphics context was lost, or came back. */
   onLost(lost: boolean): void;
   /* A model could not be loaded. */
@@ -43,6 +46,8 @@ type Show = {
   held: { model: ObjectModel; dress: Dress } | null;
   failed: boolean;
   asked: boolean;
+  /* It has been drawn since it last came into view. */
+  seen: boolean;
 };
 
 /* The bare ring's radius against the shorter side of the screen. globals.css draws it the same size where there is no 3D. */
@@ -86,6 +91,10 @@ export class Stage {
   private request = 0;
   private last = 0;
   private time = 0;
+  /* How far the opening is, and whether the visitor would like it over sooner. */
+  private clock = { at: 0, waited: 0 };
+  private place: number;
+  private hurried = false;
   private ready = false;
   private lost = false;
   private paused = false;
@@ -99,6 +108,7 @@ export class Stage {
     private readonly options: StageOptions
   ) {
     const tone = (this.tone = TONES[options.mode]);
+    this.place = options.intro ? 0 : OPENING_END;
     this.canvas = document.createElement("canvas");
     this.renderer = new WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: "high-performance" });
     this.renderer.toneMapping = NeutralToneMapping;
@@ -118,7 +128,7 @@ export class Stage {
     this.lights = studioLights(tone);
     this.scene.add(this.lights);
     this.shows = options.slides.flatMap(({ element, models }) =>
-      models.map((model) => ({ model, slide: element, choice: models.length > 1, form: 0, held: null, failed: false, asked: false }))
+      models.map((model) => ({ model, slide: element, choice: models.length > 1, form: 0, held: null, failed: false, asked: false, seen: false }))
     );
 
     this.reflections = studioReflections(this.renderer, tone);
@@ -130,6 +140,7 @@ export class Stage {
       (event) => {
         event.preventDefault();
         this.lost = true;
+        this.arrive(OPENING_END);
         options.onLost(true);
       },
       { signal }
@@ -163,6 +174,18 @@ export class Stage {
     this.seen = "";
   }
 
+  /* Plays the rest of the opening faster. */
+  hurry() {
+    this.hurried = true;
+  }
+
+  private arrive(place: number) {
+    const before = this.place;
+    this.place = place;
+    if (before < OPEN && place >= OPEN) this.options.onOpen();
+    if (before < OPENING_END && place >= OPENING_END) this.options.onOpened();
+  }
+
   private resize() {
     this.width = this.host.clientWidth;
     this.height = this.host.clientHeight;
@@ -178,15 +201,17 @@ export class Stage {
   /* ---- Objects ---- */
 
   /*
-   * Loads two at a time: the main entries in order, then the others, beginning
-   * with the chosen one. Those wait until the visitor has come in, and are left
-   * out where their slide has no ring beside it.
+   * Loads the main entries in order, then the others, beginning with the chosen
+   * one. Those wait until the opening is over, and are left out where their
+   * slide has no ring beside it. Two at a time, but one while the opening plays,
+   * so that it runs smoothly.
    */
   private stock() {
-    if (this.loading >= 2 || !this.ready) return;
+    const open = this.place >= OPENING_END;
+    if (this.loading >= (open ? 2 : 1) || !this.ready) return;
     const { picked } = this.options;
     const wants = (show: Show) => !show.held && !show.failed && !show.asked;
-    const inside = this.place() >= OPENING_STEPS && this.besideLast();
+    const inside = open && this.besideLast();
     const next = this.shows.find((show) => wants(show) && !show.choice) ?? (inside ? (this.shows.find((show) => wants(show) && show.model === picked()) ?? this.shows.find(wants)) : undefined);
     if (!next) return;
     this.loading++;
@@ -227,28 +252,31 @@ export class Stage {
     const dt = Math.min(0.1, passed);
     this.time += dt;
     this.stock();
+    if (this.ready && this.place < OPENING_END) {
+      const [first] = this.shows;
+      this.clock = tick(this.clock, dt, first.held !== null || first.failed, this.hurried);
+      this.arrive(placeAt(this.clock.at));
+    }
     if (!this.draw(dt)) return;
     if (this.pace.frame(passed)) this.resize();
   };
 
-  /* How far the opening has got, from the page's scroll position. */
-  private place() {
-    const box = this.options.opening.getBoundingClientRect();
-    const place = MathUtils.clamp(-box.top / box.height, 0, 1) * OPENING_STEPS;
-    return this.options.calm ? (place > OPENING_STEPS / 2 ? OPENING_STEPS : 0) : place;
+  /* The height of the screen, which on a phone is not that of the picture. */
+  private screen() {
+    return this.options.beside.firstElementChild!.clientHeight || 1;
   }
 
   /* The share of the screen that a slide fills. */
   private near(slide: HTMLElement) {
     const { top, bottom } = slide.getBoundingClientRect();
-    const screen = this.options.opening.firstElementChild!.clientHeight || 1;
+    const screen = this.screen();
     return MathUtils.clamp(Math.min(bottom, screen) / screen - Math.max(0, top) / screen, 0, 1);
   }
 
   /* Draws one frame. Returns false if nothing has changed since the last one. */
   private draw(dt: number) {
     const { calm, picked } = this.options;
-    const place = this.place();
+    const { place } = this;
     const state = openingAt(place);
     /* The bare ring, and everything when there is to be no motion, is drawn again only after a change. */
     const seen = `${place} ${this.shows.filter((show) => show.held).length} ${this.width} ${this.height} ${this.pace.ratio} ${Math.round(window.scrollY)} ${picked()}`;
@@ -263,7 +291,7 @@ export class Stage {
     this.placeRing(place, state, dt);
     renderer.render(this.plan, this.above);
     this.burst.group.visible = false;
-    for (const show of this.shows) this.drawObject(show, state.spread, place < OPENING_STEPS, dt);
+    for (const show of this.shows) this.drawObject(show, state.spread, place < OPENING_END, dt);
     if (this.burst.group.visible) {
       renderer.setScissorTest(false);
       renderer.setViewport(0, 0, this.width, this.height);
@@ -280,7 +308,7 @@ export class Stage {
   private shape(place: number, form: number, dt: number) {
     const { calm, picked } = this.options;
     const [first] = this.shows;
-    const colliding = place < OPENING_STEPS;
+    const colliding = place < OPENING_END;
     for (const show of this.shows) {
       const wanted = colliding && show === first ? form : colliding ? 0 : show.choice && show.model !== picked() ? 0 : MathUtils.smoothstep(this.near(show.slide), 0.52, 0.97);
       const free = this.shows.every((other) => other === show || other.form < 0.02);
@@ -292,13 +320,11 @@ export class Stage {
 
   private placeRing(place: number, { energy, spread }: ReturnType<typeof openingAt>, dt: number) {
     const { ring, swarm, at, options } = this;
-    const screen = options.opening.firstElementChild!.clientHeight;
+    const screen = this.screen();
     const lens = options.lens.getBoundingClientRect();
-    /* Its part of the page comes up from below during the collision, but the ring goes straight to its place. */
-    const early = Math.max(0, options.beside.getBoundingClientRect().top);
     at.radius = MathUtils.lerp(Math.min(this.width, screen) * BARE, lens.width / 2, spread);
     at.x = MathUtils.lerp(this.width / 2, lens.left + lens.width / 2, spread);
-    at.y = MathUtils.lerp(screen / 2, lens.top + lens.height / 2 - early, spread);
+    at.y = MathUtils.lerp(screen / 2, lens.top + lens.height / 2, spread);
     ring.group.visible = at.y + at.radius + 40 > 0;
     if (!ring.group.visible) return;
     ring.group.position.set(at.x, -at.y, 0);
@@ -307,34 +333,48 @@ export class Stage {
     const gone = Math.max(0, -slide.getBoundingClientRect().top / screen);
     ring.update(at.radius, gone, (place - IMPACT) * 6);
     if (options.calm) swarm.mesh.visible = false;
-    else swarm.update(at.radius, dt, energy, place < OPENING_STEPS ? this.shows[0].form : 1, 6 + 7 * energy ** 3 * (1 - spread));
+    else swarm.update(at.radius, dt, energy, place < OPENING_END ? this.shows[0].form : 1, 6 + 7 * energy ** 3 * (1 - spread));
   }
 
+  private readonly target = new Vector3();
   private readonly home = new Matrix4();
   private readonly port = new Vector4();
 
-  private drawObject({ model, held, form }: Show, spread: number, colliding: boolean, dt: number) {
+  private drawObject(show: Show, spread: number, colliding: boolean, dt: number) {
+    const { model, held, form } = show;
     const { renderer, camera, options, at } = this;
     if (held) held.model.root.visible = false;
-    if (form <= 0 || !this.ring.group.visible) return;
+    if (form <= 0 || !this.ring.group.visible) {
+      show.seen = false;
+      return;
+    }
+    if (held && !show.seen) {
+      show.seen = true;
+      held.dress.enter?.();
+    }
 
     const side = at.radius * 2 * ROOM;
     const { turn, tilt } = viewOf(model);
+    const shot = held?.dress.shot?.(options.calm);
     /* Sways instead of turning round, so that the best side always shows, and turns a little into place. */
-    const facing = turn + (options.calm ? 0 : Math.sin(this.time * 0.4) * 0.22) + (colliding ? 0 : (1 - form) * 0.5);
+    const facing = shot ? shot.turn : turn + (options.calm ? 0 : Math.sin(this.time * 0.4) * 0.22) + (colliding ? 0 : (1 - form) * 0.5);
     const half = held?.model.half.toArray() ?? [0.6, 0.6, 0.6];
-    const distance = fitDistance(half, tilt, FOV, 1);
-    camera.position.setFromSphericalCoords(distance, tilt, facing);
-    camera.lookAt(0, 0, 0);
+    const fit = fitDistance(half, tilt, FOV, 1);
+    const distance = shot ? MathUtils.lerp(fit, shot.distance, shot.wide) : fit;
+    this.target.set(...(shot?.target ?? [0, 0, 0]));
+    camera.position.setFromSphericalCoords(distance, shot?.tilt ?? tilt, facing).add(this.target);
+    camera.lookAt(this.target);
     /* As far out as the object allows, or print that lies on a surface flickers. */
-    camera.near = Math.max(0.05, distance - Math.hypot(...half) * 1.6);
+    camera.near = shot ? 0.3 : Math.max(0.05, distance - Math.hypot(...half) * 1.6);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
 
     const reveal = colliding ? MathUtils.smoothstep(form, 0.5, 0.94) : form;
     if (held && reveal > 0) {
       held.model.setReveal(reveal);
-      held.dress.tick(this.time, dt, { explode: 0, reveal, calm: options.calm });
+      const { ratio } = this.pace;
+      const port = { x: at.x * ratio, y: (this.height - at.y) * ratio, radius: at.radius * ratio };
+      held.dress.tick(this.time, dt, { explode: 0, reveal, calm: options.calm, port });
       this.lights.rotation.y = this.scene.environmentRotation.y = facing;
       const [left, bottom] = [at.x - side / 2, this.height - at.y - side / 2];
       renderer.setViewport(left, bottom, side, side);

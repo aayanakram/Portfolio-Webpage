@@ -3,6 +3,7 @@
 import type { Entry } from "@/data/entries";
 import { unbroken } from "@/lib/text";
 import { useActions } from "./Accelerator";
+import { NextButton } from "./NextButton";
 import { RepoLink } from "./RepoLink";
 import { Still } from "./Still";
 
@@ -25,6 +26,7 @@ export function Feature({ entry }: { entry: Entry }) {
           View details
         </button>
       </div>
+      <NextButton />
     </section>
   );
 }

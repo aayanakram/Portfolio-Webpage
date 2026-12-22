@@ -1,5 +1,4 @@
 import {
-  BoxGeometry,
   CanvasTexture,
   CatmullRomCurve3,
   Color,
@@ -22,8 +21,6 @@ import {
   Quaternion,
   RingGeometry,
   ShaderMaterial,
-  Sprite,
-  SpriteMaterial,
   SRGBColorSpace,
   TubeGeometry,
   Vector3,
@@ -48,7 +45,6 @@ export class Extras {
   private readonly lights: Material[] = [];
   private readonly solids: Material[] = [];
   private readonly shaders: ShaderMaterial[] = [];
-  private readonly textures: CanvasTexture[] = [];
 
   private readonly tone: Tone;
 
@@ -65,13 +61,6 @@ export class Extras {
 
   curve(points: Point[]) {
     return new CatmullRomCurve3(points.map((p) => new Vector3(...p)), false, "centripetal");
-  }
-
-  /* A round wire through the given points. */
-  wire(points: Point[], width: number, color: ColorRepresentation) {
-    const curve = this.curve(points);
-    this.group.add(new Mesh(new TubeGeometry(curve, points.length * 8, width / 2, 7), this.paint(color)));
-    return curve;
   }
 
   /* Many round wires of one colour, drawn together. `steps` and `sides` say how finely. */
@@ -119,14 +108,6 @@ export class Extras {
     return { mesh, material };
   }
 
-  /* A piece of a flat ring, `half` radians to each side of -y. */
-  fan(inner: number, outer: number, half: number, color: ColorRepresentation) {
-    const material = this.glow(color, { flat: true });
-    const mesh = new Mesh(new RingGeometry(inner, outer, 40, 1, -Math.PI / 2 - half, half * 2), material);
-    this.group.add(mesh);
-    return { mesh, material };
-  }
-
   /* Bright beads that can each be moved and resized. `through` shows them through solid parts. */
   beads(count: number, color: ColorRepresentation, through = false) {
     const material = new MeshBasicMaterial({ color: this.ink(color, through), transparent: true, depthTest: !through, toneMapped: false, fog: false });
@@ -144,64 +125,6 @@ export class Extras {
     for (let i = 0; i < count; i++) set(i, hidden, 0);
     this.group.add(mesh);
     return set;
-  }
-
-  /* Flat marks on the ground that can each be moved and stretched, such as lane lines. */
-  marks(count: number, width: number, length: number, color: ColorRepresentation) {
-    const material = new MeshBasicMaterial({ color: this.tone.ink(color), transparent: true, toneMapped: false, fog: false });
-    this.solids.push(material);
-    const mesh = new InstancedMesh(new PlaneGeometry(width, length), material, count);
-    mesh.frustumCulled = false;
-    const matrix = new Matrix4();
-    this.group.add(mesh);
-    return (i: number, x: number, y: number, z: number, size: number) => {
-      mesh.setMatrixAt(i, matrix.makeScale(size, size, 1).setPosition(x, y, z));
-      mesh.instanceMatrix.needsUpdate = true;
-    };
-  }
-
-  /* The corners of an upright square, as detection displays draw a box. It faces along y. */
-  corners(half: number, width: number, color: ColorRepresentation) {
-    const material = new MeshBasicMaterial({ color: this.tone.ink(color), transparent: true, toneMapped: false, fog: false });
-    this.solids.push(material);
-    const long = half * 0.42;
-    const bars = [-1, 1].flatMap((x) =>
-      [-1, 1].flatMap((z) => [
-        new BoxGeometry(long, width, width).translate(x * (half - long / 2), 0, z * half),
-        new BoxGeometry(width, width, long).translate(x * half, 0, z * (half - long / 2)),
-      ])
-    );
-    const mesh = new Mesh(mergeGeometries(bars), material);
-    for (const bar of bars) bar.dispose();
-    this.group.add(mesh);
-    return mesh;
-  }
-
-  /* A word on a filled plate that always faces the camera, `height` millimetres tall. */
-  label(text: string, height: number) {
-    const canvas = document.createElement("canvas");
-    const context = canvas.getContext("2d")!;
-    const font = "600 44px Inter, system-ui, sans-serif";
-    context.font = font;
-    canvas.width = Math.ceil(context.measureText(text).width) + 44;
-    canvas.height = 72;
-    context.fillStyle = "#4f3f78";
-    context.beginPath();
-    context.roundRect(0, 0, canvas.width, canvas.height, 16);
-    context.fill();
-    context.font = font;
-    context.fillStyle = "#ffffff";
-    context.textBaseline = "middle";
-    context.fillText(text, 22, canvas.height / 2 + 2);
-    const map = new CanvasTexture(canvas);
-    map.colorSpace = SRGBColorSpace;
-    const material = new SpriteMaterial({ map, transparent: true, toneMapped: false, fog: false });
-    this.solids.push(material);
-    this.textures.push(map);
-    const sprite = new Sprite(material);
-    sprite.scale.set((height * canvas.width) / canvas.height, height, 1);
-    this.group.add(sprite);
-    return sprite;
   }
 
   /* Soft puffs that always face the camera. Each can be moved, resized and faded on its own. */
@@ -261,7 +184,7 @@ export class Extras {
       if (node instanceof Mesh || node instanceof LineSegments) node.geometry.dispose();
       if (node instanceof InstancedMesh) node.dispose();
     });
-    for (const item of [...this.paints.values(), ...this.lights, ...this.solids, ...this.shaders, ...this.textures]) item.dispose();
+    for (const item of [...this.paints.values(), ...this.lights, ...this.solids, ...this.shaders]) item.dispose();
   }
 }
 
@@ -292,8 +215,13 @@ export class Screen {
     this.context = canvas.getContext("2d")!;
     this.texture = new CanvasTexture(canvas);
     this.texture.colorSpace = SRGBColorSpace;
-    this.texture.anisotropy = 8;
+    this.texture.anisotropy = 16;
     this.material = new MeshBasicMaterial({ map: this.texture, transparent: true, toneMapped: false, fog: false });
+    /* Seen from afar a picture is taken from smaller copies of itself. This picks a finer one than usual, so that lines stay sharp. */
+    this.material.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>", "diffuseColor *= texture2D(map, vMapUv, -0.8);");
+    };
+    this.material.customProgramCacheKey = () => "screen";
     const mesh = new Mesh(new PlaneGeometry(...size), this.material);
     place(mesh);
     part.node.add(mesh);
