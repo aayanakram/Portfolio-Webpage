@@ -35,7 +35,7 @@ export function rack(model: ObjectModel): Dress {
     c.fillStyle = "#060b22";
     c.fillRect(0, 0, w, h);
     c.fillStyle = "#e8ecf8";
-    c.font = "600 4px Geist, system-ui, sans-serif";
+    c.font = "600 4px Inter, system-ui, sans-serif";
     c.fillText("100%", 2.2, 8);
     for (let i = 0; i < 6; i++) {
       c.fillStyle = i < 5 ? AMBER : BEAM;

@@ -34,7 +34,7 @@ export function adder(model: ObjectModel): Dress {
       c.fillStyle = "#070a1c";
       c.fillRect(0, 0, w, h);
       c.fillStyle = "#d7def5";
-      c.font = "600 2.7px Geist, system-ui, sans-serif";
+      c.font = "600 2.7px Inter, system-ui, sans-serif";
       c.fillText(text, 1.1, 4.6);
       c.fillText("=", 1.1, 8.4);
       digit(c, 9.6, 2, sum > 9 ? Math.floor(sum / 10) : null);

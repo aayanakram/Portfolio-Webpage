@@ -209,6 +209,7 @@ export class Stage {
     if (!this.viewing) return;
     this.viewer.close();
     this.viewing = null;
+    this.seen = "";
     this.scene.add(this.lights);
     this.settle(this.host);
   }
@@ -283,6 +284,8 @@ export class Stage {
   /* Loads what is about to be seen, nearest first and two at a time, and frees what is far behind. */
   private stock(moment: Moment) {
     const { stations, opening } = this.options;
+    /* On the way to somewhere else, nothing on the way is worth loading. */
+    if (Math.abs(moment.position - this.position) > 1) return;
     const wanted: number[] = [];
     const here = Math.max(0, moment.active);
     if (moment.flight < 0.95) wanted.push(...opening);
@@ -346,6 +349,12 @@ export class Stage {
     this.stock(moment);
     this.host.style.opacity = String(1 - moment.dim);
     if (moment.dim >= 1) return false;
+    /* Without motion there is nothing to redraw until the page moves, changes size, or an object arrives. */
+    if (calm) {
+      const seen = `${window.scrollY} ${this.width} ${this.height} ${this.ratio} ${[...this.held.keys()]}`;
+      if (seen === this.seen) return false;
+      this.seen = seen;
+    }
 
     this.follow(moment, dt, calm);
     this.placeCamera();
@@ -386,6 +395,7 @@ export class Stage {
     this.speed = speed;
   }
   private speed = 0;
+  private seen = "";
 
   private readonly eye = new Vector3();
   private readonly aim = new Vector3();

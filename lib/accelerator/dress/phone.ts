@@ -28,7 +28,7 @@ export function phone(model: ObjectModel): Dress {
       c.fillStyle = "#050816";
       c.fillRect(0, 0, w, h);
       c.fillStyle = "#ffffff";
-      c.font = "700 6px Geist, system-ui, sans-serif";
+      c.font = "700 6px Inter, system-ui, sans-serif";
       c.fillText("Newsroom", 5, 15);
       STEPS.forEach((name, i) => {
         const top = HEAD + i * LANE;
@@ -41,7 +41,7 @@ export function phone(model: ObjectModel): Dress {
         c.arc(8, top + 5.6, 1.3, 0, 7);
         c.fill();
         c.fillStyle = "#e8ecf8";
-        c.font = "600 4px Geist, system-ui, sans-serif";
+        c.font = "600 4px Inter, system-ui, sans-serif";
         c.fillText(name, 11.4, top + 7);
       });
       /* Four cards, one step of the cycle apart: three at rest or moving on, one fading in as a new draft. */

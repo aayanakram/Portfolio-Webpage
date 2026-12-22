@@ -172,9 +172,9 @@ main, .footer { position: relative; z-index: 1; }
 .opening-text::before {
   content: "";
   position: absolute;
-  inset: -8rem -12rem -9rem calc(-1 * var(--edge));
+  inset: -10rem -13rem -10rem -17rem;
   z-index: -1;
-  background: radial-gradient(72% 62% at 32% 56%, rgb(0 0 0 / 0.86), rgb(0 0 0 / 0.55) 55%, transparent);
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.9), rgb(0 0 0 / 0.72) 52%, transparent);
 }
 .opening h1 { font-size: clamp(2.9rem, 1.4rem + 5vw, 6rem); }
 .opening h1 span { display: block; color: var(--amber); white-space: nowrap; }
@@ -248,9 +248,9 @@ html:not([data-stage="on"]) .opening-objects { position: static; clip-path: inse
 .station-text::before {
   content: "";
   position: absolute;
-  inset: -9rem -11rem -9rem calc(-1 * var(--edge));
+  inset: -11rem -13rem -11rem -17rem;
   z-index: -1;
-  background: radial-gradient(75% 60% at 30% 50%, rgb(0 0 0 / 0.86), rgb(0 0 0 / 0.6) 50%, transparent);
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.9), rgb(0 0 0 / 0.72) 52%, transparent);
 }
 .station h3 { font-size: clamp(2rem, 1.2rem + 2.2vw, 3.3rem); }
 .station-small h3 { font-size: clamp(1.8rem, 1.2rem + 1.5vw, 2.6rem); }
