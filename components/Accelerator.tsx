@@ -1,8 +1,10 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import dynamic from "next/dynamic";
+import { createContext, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { entries, mainEntries, otherEntries } from "@/data/entries";
 import type { Stage } from "@/lib/accelerator/stage";
+import { LIGHT } from "@/lib/models";
 import { Deck } from "@/lib/slides/deck";
 import { layoutStops } from "@/lib/slides/stops";
 import { EntryWindow } from "./EntryWindow";
@@ -21,6 +23,16 @@ type Actions = {
 };
 const Actions = createContext<Actions>({ open() {}, openShown() {}, pick() {}, hurry() {}, next() {} });
 export const useActions = () => useContext(Actions);
+
+/* The code for 3D. It comes with the component that names its files in the page, see Engine.tsx. */
+type Code = typeof import("./Engine");
+let found: (code: Promise<Code>) => void;
+const engine = new Promise<Code>((resolve) => (found = resolve));
+const Engine = dynamic(() => {
+  const code = import("./Engine");
+  found(code);
+  return code.catch(() => ({ default: () => null }));
+});
 
 const isEntry = (id: string) => entries.some((entry) => entry.id === id);
 const slides = () => [...document.querySelectorAll<HTMLElement>("[data-slide]")];
@@ -185,7 +197,7 @@ export function Accelerator({ children }: { children: ReactNode }) {
     let made: Stage | null = null;
     let gone = false;
     const root = document.documentElement;
-    void import("@/lib/accelerator/stage")
+    void engine
       .then(({ Stage }) => {
         if (gone || !host.current) return;
         const one = (name: string) => document.querySelector<HTMLElement>(`[data-${name}]`)!;
@@ -200,9 +212,13 @@ export function Accelerator({ children }: { children: ReactNode }) {
           ],
           picked: () => modelOf(picked.current),
           calm: isCalm(),
-          light: window.matchMedia("(pointer: coarse)").matches || Math.min(window.screen.width, window.screen.height) < 600,
+          light: window.matchMedia(LIGHT).matches,
           mode: root.dataset.theme === "light" ? "light" : "dark",
-          onReady: () => (root.dataset.stage = "on"),
+          onReady() {
+            root.dataset.stage = "on";
+            /* So that the first window opens at once. */
+            void import("@/lib/accelerator/showcase").catch(() => {});
+          },
           onOpen: show,
           onOpened: finish,
           onLost: (lost) => (root.dataset.stage = lost ? "off" : "on"),
@@ -272,6 +288,10 @@ export function Accelerator({ children }: { children: ReactNode }) {
   return (
     <Actions.Provider value={actions}>
       <div ref={host} className="backdrop" aria-hidden="true" />
+      {/* Without a boundary of its own, the whole page would wait for this code before it reacts to anything. */}
+      <Suspense>
+        <Engine />
+      </Suspense>
       {children}
       <EntryWindow id={viewing} scene={scene} plain={plain} onClose={close} onClosed={closed} onMove={move} />
     </Actions.Provider>

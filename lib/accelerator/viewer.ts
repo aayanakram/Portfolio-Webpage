@@ -32,11 +32,15 @@ export class Viewer {
   private awake = 0;
   private reveal = 1;
   private touched = false;
+  /* When the visitor last did something here. */
+  private used = -Infinity;
   private width = 1;
   private height = 1;
   private homing = false;
   private readonly push = { turn: 0, tilt: 0, zoom: 0 };
-  private readonly pointer = { at: new Vector2(), over: false, down: null as Vector2 | null };
+  private readonly pointer = { at: new Vector2(), over: false, moved: false, down: null as Vector2 | null };
+  /* Seconds since the part under the pointer was last looked up. */
+  private looked = 0;
   private readonly ray = new Raycaster();
   /* A part chosen by tapping it or by moving to it with the keyboard. */
   private chosen: Part | null = null;
@@ -71,6 +75,8 @@ export class Viewer {
       if (event.pointerType === "mouse") this.pointer.over = false;
     });
     on("pointermove", (event) => {
+      this.used = performance.now();
+      this.pointer.moved = true;
       if (event.pointerType !== "mouse" || event.buttons) return;
       this.place(event);
       this.pointer.over = true;
@@ -114,6 +120,7 @@ export class Viewer {
 
   /* The visitor has taken over, so stop turning by itself and drop any glide. */
   private touch() {
+    this.used = performance.now();
     this.touched = true;
     if (this.homing) this.stopPush();
   }
@@ -153,6 +160,20 @@ export class Viewer {
   play(on: boolean) {
     this.playing = on;
     this.asked = true;
+  }
+
+  /* Back to how it was at first, for the next time that the window opens. */
+  rest() {
+    this.close();
+    this.playing = !this.calm;
+    this.asked = this.pointer.over = false;
+    this.pointer.down = null;
+    this.clock = 0;
+  }
+
+  /* The visitor is moving something, or has just done so. */
+  get busy() {
+    return performance.now() - this.used < 800;
   }
 
   /* Glides back to the starting view. */
@@ -275,7 +296,7 @@ export class Viewer {
     const facing = controls.getAzimuthalAngle();
     lights.rotation.y = facing;
     this.scene.environmentRotation.y = facing;
-    this.point();
+    this.point(dt);
   }
 
   private shot(): Shot | undefined {
@@ -365,10 +386,16 @@ export class Viewer {
     return this.model.pick(this.ray);
   }
 
-  private point() {
+  /* Under a pointer that rests, only what moves by itself can change. So that is looked up less often. */
+  private point(dt: number) {
     const { pointer } = this;
+    this.looked += dt;
     if (!pointer.over || pointer.down) this.hovered = null;
-    else this.hovered = this.atPointer()?.part ?? null;
+    else if (pointer.moved || this.looked > 0.1) {
+      this.hovered = this.atPointer()?.part ?? null;
+      pointer.moved = false;
+      this.looked = 0;
+    }
     this.name(this.chosen ?? this.hovered);
   }
 

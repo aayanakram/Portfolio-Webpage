@@ -23,7 +23,6 @@ export function tracking(model: ObjectModel): Dress {
     return { mesh, material };
   });
   const power = lamp(model, "lamp");
-  let drawn = -1;
 
   return {
     tick(time, _dt, { explode, reveal, calm }) {
@@ -37,10 +36,7 @@ export function tracking(model: ObjectModel): Dress {
         material.opacity = shown * 0.8 * Math.min(1, along * 6) * (1 - along) ** 1.4;
       });
       power.forEach((light) => light(calm || time % 2 < 1 ? 1.5 : 0.4));
-      const frame = calm ? 0 : Math.floor(time * 30);
-      if (frame === drawn) return;
-      drawn = frame;
-      screen.draw((c, w, h) => view.paint(c, w, h, calm ? 0 : time));
+      screen.play(calm ? 0 : time, view.paint);
     },
   };
 }

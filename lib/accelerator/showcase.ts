@@ -19,7 +19,7 @@ export type ShowcaseOptions = {
   onLost(lost: boolean): void;
 };
 
-/* The window's own picture of one object at a time, separate from the page behind it. */
+/* The window's own picture of one object at a time, separate from the page behind it. It is kept while the window is closed, so that the next one opens at once, but then it does nothing and holds no picture. */
 export class Showcase {
   readonly canvas: HTMLCanvasElement;
   private readonly renderer: WebGLRenderer;
@@ -53,6 +53,7 @@ export class Showcase {
     this.viewer = new Viewer(this.canvas, options.tag, options.calm);
     this.reflections = studioReflections(this.renderer, tone);
     this.reflect();
+    this.viewer.scene.add(this.lights);
     const { signal } = this.stop;
     this.canvas.addEventListener(
       "webglcontextlost",
@@ -77,7 +78,6 @@ export class Showcase {
     this.watch = new ResizeObserver(() => this.resize());
     this.watch.observe(host);
     this.resize();
-    this.request = requestAnimationFrame(this.frame);
   }
 
   private reflect() {
@@ -86,31 +86,44 @@ export class Showcase {
   }
 
   async view(id: string) {
-    if (this.wanted === id && this.held?.id === id) return;
+    if (this.stop.signal.aborted || (this.wanted === id && this.held?.id === id)) return;
     this.wanted = id;
     this.drop();
+    /* The visitor may have closed the window or moved on while this loads. */
+    const past = () => this.wanted !== id || this.stop.signal.aborted;
     try {
       const model = await loadModel(id, this.options.light, this.tone);
-      /* The visitor may have closed the window or moved on while this loaded. */
-      if (this.wanted !== id || this.stop.signal.aborted) return model.dispose();
-      this.held = { id, model, dress: dressFor(model) };
-      this.viewer.open(model, this.held.dress, this.lights);
+      if (past()) return model.dispose();
+      const dress = dressFor(model);
+      const compile = async () => past() || (await this.renderer.compileAsync(model.root, this.viewer.camera, this.viewer.scene));
+      await compile();
+      if (past()) return model.dispose();
+      void dress.ready?.then(compile);
+      this.held = { id, model, dress };
+      /* It may have been closed and opened again before anyone could tell that its size had changed. */
+      this.resize();
+      this.viewer.open(model, dress, this.lights);
+      this.last = 0;
+      this.request = requestAnimationFrame(this.frame);
       this.options.onParts(
         id,
         model.parts.map((part) => part.label)
       );
     } catch {
-      if (this.wanted === id && !this.stop.signal.aborted) this.options.onFail(id);
+      if (!past()) this.options.onFail(id);
     }
   }
 
-  /* Empties the window. */
+  /* Empties the window, which has been closed. */
   leave() {
     this.wanted = null;
     this.drop();
+    this.viewer.rest();
+    this.renderer.setSize(1, 1, false);
   }
 
   private drop() {
+    cancelAnimationFrame(this.request);
     this.viewer.close();
     this.held?.model.dispose();
     this.held = null;
@@ -145,14 +158,18 @@ export class Showcase {
     this.renderer.setPixelRatio(this.pace.ratio);
     this.renderer.setSize(this.width, this.height, false);
     this.viewer.resize(this.width, this.height);
-    if (!this.lost && this.held) this.viewer.render(this.renderer);
+    if (this.lost) return;
+    if (this.held) this.viewer.render(this.renderer);
+    else this.renderer.clear();
   }
 
   private readonly frame = (now: number) => {
     this.request = requestAnimationFrame(this.frame);
-    const passed = (now - this.last) / 1000;
+    /* As on the page: what the visitor moves is drawn as often as the screen can show it, the rest less often on a fast one. */
+    if (!this.viewer.busy && now - this.last < 9.5) return;
+    const passed = this.last && (now - this.last) / 1000;
     this.last = now;
-    /* Closed, or a live demo has taken its place. */
+    /* A live demo may have taken its place. */
     if (this.lost || !this.held || !this.width || !this.height || document.hidden || passed <= 0) return;
     const dt = Math.min(0.1, passed);
     this.viewer.tick(dt, this.lights);

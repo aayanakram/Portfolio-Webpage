@@ -21,7 +21,7 @@ test("the Kaizen Radical job and its IoT system are one entry", () => {
 test("every entry has an address of its own, and its object's files", () => {
   assert.equal(new Set(entries.map(({ id }) => id)).size, entries.length);
   for (const { id, model } of entries)
-    for (const file of [`models/${model}.glb`, `models/light/${model}.glb`, `stills/${model}.webp`, `stills/light/${model}.webp`])
+    for (const file of [`models/${model}.glb.gz`, `models/light/${model}.glb.gz`, `stills/${model}.webp`, `stills/light/${model}.webp`])
       assert.ok(existsSync(new URL(`../public/${file}`, import.meta.url)), `${id}: ${file}`);
 });
 

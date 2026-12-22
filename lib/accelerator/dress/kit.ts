@@ -24,6 +24,7 @@ import {
   SRGBColorSpace,
   TubeGeometry,
   Vector3,
+  Vector4,
   type ColorRepresentation,
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -201,21 +202,28 @@ export function lamp(model: ObjectModel, piece: string) {
   });
 }
 
+type Paint = (context: CanvasRenderingContext2D, width: number, height: number, time: number) => void;
+
+/* A moving picture gets this many dots for each pixel that it covers on the screen, and new ones when it has fewer than the first or more than the last. */
+const FINE = { least: 1.25, best: 1.5, most: 2.2 };
+
 /* A picture drawn by code on the face of a part, such as the phone's display. It stays with the part as the object comes apart. */
 export class Screen {
   private readonly context: CanvasRenderingContext2D;
   private readonly texture: CanvasTexture;
   private readonly material: MeshBasicMaterial;
+  /* How large it is now seen, in pixels per millimetre. */
+  private seen = Infinity;
+  private drawn = "";
 
-  /* `size` in millimetres, `dots` per millimetre. `place` puts the plane, drawn facing +z, where it belongs on the part. */
-  constructor(model: ObjectModel, part: Part, private readonly size: [number, number], private readonly dots: number, place: (mesh: Mesh) => void) {
+  /* `size` in millimetres, `most` dots per millimetre. `place` puts the plane, drawn facing +z, where it belongs on the part. */
+  constructor(model: ObjectModel, part: Part, private readonly size: [number, number], private readonly most: number, place: (mesh: Mesh) => void) {
     const canvas = document.createElement("canvas");
-    canvas.width = Math.round(size[0] * dots);
-    canvas.height = Math.round(size[1] * dots);
     this.context = canvas.getContext("2d")!;
     this.texture = new CanvasTexture(canvas);
     this.texture.colorSpace = SRGBColorSpace;
     this.texture.anisotropy = 16;
+    this.resize(most);
     this.material = new MeshBasicMaterial({ map: this.texture, transparent: true, toneMapped: false, fog: false });
     /* Seen from afar a picture is taken from smaller copies of itself. This picks a finer one than usual, so that lines stay sharp. */
     this.material.onBeforeCompile = (shader) => {
@@ -224,6 +232,11 @@ export class Screen {
     this.material.customProgramCacheKey = () => "screen";
     const mesh = new Mesh(new PlaneGeometry(...size), this.material);
     place(mesh);
+    const [middle, view] = [new Vector3(), new Vector4()];
+    mesh.onBeforeRender = (renderer, _scene, camera) => {
+      const away = middle.setFromMatrixPosition(mesh.modelViewMatrix).length();
+      this.seen = (renderer.getCurrentViewport(view).w / 2) * camera.projectionMatrix.elements[5] * (mesh.matrixWorld.getMaxScaleOnAxis() / away);
+    };
     part.node.add(mesh);
     model.owned.push({
       dispose: () => {
@@ -234,13 +247,33 @@ export class Screen {
     });
   }
 
+  private resize(dots: number) {
+    const { canvas } = this.context;
+    [canvas.width, canvas.height] = this.size.map((side) => Math.round(side * dots));
+    /* The graphics card keeps a place of a fixed size for it. */
+    this.texture.dispose();
+  }
+
   /* `paint` works in millimetres from the top left corner. */
-  draw(paint: (context: CanvasRenderingContext2D, width: number, height: number) => void) {
-    const { context, dots } = this;
-    context.setTransform(dots, 0, 0, dots, 0, 0);
-    context.clearRect(0, 0, ...this.size);
-    paint(context, ...this.size);
+  draw(paint: Paint, time = 0) {
+    const { context, size } = this;
+    const { width, height } = context.canvas;
+    context.setTransform(width / size[0], 0, 0, height / size[1], 0, 0);
+    context.clearRect(0, 0, ...size);
+    paint(context, ...size, time);
     this.texture.needsUpdate = true;
+  }
+
+  /* For a picture that moves: draws it 30 times a second, and only as finely as it can be seen. */
+  play(time: number, paint: Paint) {
+    const dots = this.context.canvas.width / this.size[0];
+    const { least, best, most } = FINE;
+    const wanted = Math.min(this.most, this.seen * best);
+    if (dots > this.seen * most || (dots < this.seen * least && dots < wanted * 0.99)) this.resize(wanted);
+    const drawn = `${Math.floor(time * 30)} ${this.context.canvas.width}`;
+    if (drawn === this.drawn) return;
+    this.drawn = drawn;
+    this.draw(paint, time);
   }
 
   fade(reveal: number) {

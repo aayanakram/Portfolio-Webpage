@@ -54,7 +54,7 @@ export class TrackView {
     });
   }
 
-  paint(c: CanvasRenderingContext2D, w: number, h: number, time: number) {
+  readonly paint = (c: CanvasRenderingContext2D, w: number, h: number, time: number) => {
     c.fillStyle = "#060a18";
     c.fillRect(0, 0, w, h);
 
@@ -127,7 +127,7 @@ export class TrackView {
 
     for (const flight of this.flights) this.flight(c, flight, (time * SPEED + flight.lead) % (flight.length + REST), at, line);
     c.globalAlpha = 1;
-  }
+  };
 
   private flight(
     c: CanvasRenderingContext2D,

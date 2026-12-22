@@ -1,19 +1,7 @@
-import {
-  Box3,
-  BufferAttribute,
-  BufferGeometry,
-  Group,
-  Matrix3,
-  Matrix4,
-  Mesh,
-  type Object3D,
-  type Quaternion,
-  Raycaster,
-  Vector3,
-} from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import { Box3, Group, Matrix4, Mesh, type Object3D, type Quaternion, Raycaster, Vector3 } from "three";
+import { modelUrl } from "../models.ts";
 import { ease } from "./explode.ts";
+import { type ModelFile, readModel } from "./glb.ts";
 import { MaterialSet } from "./materials.ts";
 import type { Tone } from "./tone.ts";
 
@@ -57,34 +45,23 @@ export class ObjectModel {
   amount = 0;
   private hot: Part | null = null;
 
-  constructor(readonly id: string, scene: Object3D, readonly tone: Tone) {
-    this.inner = scene.children[0];
-    this.radius = this.inner.userData.radius;
+  constructor(readonly id: string, { frame, parts }: ModelFile, readonly tone: Tone) {
+    this.inner = frame;
+    this.radius = frame.userData.radius;
     this.materials = new MaterialSet(this.radius);
-    this.root.add(this.inner);
+    this.root.add(frame);
 
-    const baked = new Map<string, BufferGeometry>();
-    for (const node of this.inner.children) {
+    for (const { node, bodies } of parts) {
       const { part, explode, centre, tag, n = 0 } = node.userData;
-      const meshes: Mesh[] = [];
-      node.traverse((child) => {
-        if (!(child instanceof Mesh)) return;
-        const name = (Array.isArray(child.material) ? child.material[0] : child.material).name;
-        child.updateMatrix();
-        /* Two parts of the same shape share a geometry but can sit in different places. */
-        const key = `${child.geometry.uuid} ${child.matrix.elements}`;
-        let geometry = baked.get(key);
-        if (!geometry) baked.set(key, (geometry = bake(child.geometry, child.matrix)));
-        child.geometry = geometry;
-        child.position.set(0, 0, 0);
-        child.quaternion.identity();
-        child.scale.set(1, 1, 1);
-        child.material = this.materials.get(name);
-        child.userData.material = name;
-        meshes.push(child);
-        const piece: string | undefined = child.userData.piece;
-        if (piece) this.pieces.set(piece, [...(this.pieces.get(piece) ?? []), child]);
+      const meshes = bodies.map(({ geometry, material, data }) => {
+        const mesh = new Mesh(geometry, this.materials.get(material));
+        mesh.userData = { ...data, material };
+        const piece = data.piece as string | undefined;
+        if (piece) this.pieces.set(piece, [...(this.pieces.get(piece) ?? []), mesh]);
+        return mesh;
       });
+      node.add(...meshes);
+      frame.add(node);
       this.parts.push({
         label: part,
         tag,
@@ -196,31 +173,5 @@ export class ObjectModel {
   }
 }
 
-/* Unpacks compressed vertex data into plain numbers with the node's own transform applied. */
-function bake(source: BufferGeometry, matrix: Matrix4) {
-  const { position, normal } = source.attributes;
-  const points = new Float32Array(position.count * 3);
-  const normals = new Float32Array(position.count * 3);
-  const turn = new Matrix3().getNormalMatrix(matrix);
-  const v = new Vector3();
-  for (let i = 0; i < position.count; i++) {
-    v.fromBufferAttribute(position, i).applyMatrix4(matrix).toArray(points, i * 3);
-    v.fromBufferAttribute(normal, i).applyMatrix3(turn).normalize().toArray(normals, i * 3);
-  }
-  const geometry = new BufferGeometry();
-  geometry.setAttribute("position", new BufferAttribute(points, 3));
-  geometry.setAttribute("normal", new BufferAttribute(normals, 3));
-  geometry.setIndex(source.index);
-  geometry.computeBoundingSphere();
-  geometry.computeBoundingBox();
-  source.dispose();
-  return geometry;
-}
-
-const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-
 /* `light` gives the version for phones, with about a third of the triangles. */
-export async function loadModel(id: string, light: boolean, tone: Tone) {
-  const { scene } = await loader.loadAsync(`/models/${light ? "light/" : ""}${id}.glb`);
-  return new ObjectModel(id, scene, tone);
-}
+export const loadModel = async (id: string, light: boolean, tone: Tone) => new ObjectModel(id, await readModel(modelUrl(id, light)), tone);

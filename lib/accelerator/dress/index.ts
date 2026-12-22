@@ -37,6 +37,8 @@ export type Shot = {
 };
 
 export type Dress = {
+  /* Settles once something that the object fetched by itself is there, with shaders of its own to make ready. */
+  ready?: Promise<unknown>;
   tick(time: number, dt: number, scene: Scene): void;
   /* A part was clicked, tapped, or pressed with the keyboard (then without a mesh). True if that did something. */
   press?(part: Part, mesh: Mesh | null): boolean;

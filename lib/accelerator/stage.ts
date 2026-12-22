@@ -57,6 +57,8 @@ const ROOM = 0.94;
 const FOV = 24;
 /* How far the collision goes while its object is still loading. */
 const HOLD = 0.3;
+/* Room round the ring for the particles, in pixels. */
+const BESIDE = 16;
 
 /*
  * Everything 3D on the page itself: the ring from above, the particles in it,
@@ -67,7 +69,7 @@ export class Stage {
   readonly canvas: HTMLCanvasElement;
   private readonly renderer: WebGLRenderer;
   private readonly tone: Tone;
-  private reflections: Texture;
+  private reflections: Texture | null = null;
 
   /* The view from above, one unit to a pixel, and what is drawn over the object. */
   private readonly plan = new Scene();
@@ -86,6 +88,8 @@ export class Stage {
 
   private width = 1;
   private height = 1;
+  /* What the canvas covers of the screen: all of it while the opening plays, and after that only the ring. That leaves far fewer pixels to draw and to keep. */
+  private readonly view = { x: 0, y: 0, width: 1, height: 1, dots: 0 };
   private loading = 0;
   private readonly pace: Pace;
   private request = 0;
@@ -99,6 +103,10 @@ export class Stage {
   private lost = false;
   private paused = false;
   private seen = "";
+  /* Nothing is on the canvas, and what is there moves only by itself. */
+  private empty = false;
+  private steady = false;
+  private scrolled = 0;
   private readonly watch: ResizeObserver;
   private readonly stop = new AbortController();
 
@@ -131,9 +139,6 @@ export class Stage {
       models.map((model) => ({ model, slide: element, choice: models.length > 1, form: 0, held: null, failed: false, asked: false, seen: false }))
     );
 
-    this.reflections = studioReflections(this.renderer, tone);
-    this.reflect();
-
     const { signal } = this.stop;
     this.canvas.addEventListener(
       "webglcontextlost",
@@ -148,8 +153,7 @@ export class Stage {
     this.canvas.addEventListener(
       "webglcontextrestored",
       () => {
-        this.reflections = studioReflections(this.renderer, tone);
-        this.reflect();
+        this.scene.environment = null;
         this.lost = false;
         this.seen = "";
         options.onLost(false);
@@ -163,13 +167,17 @@ export class Stage {
     this.request = requestAnimationFrame(this.frame);
   }
 
-  private reflect() {
-    this.scene.environment = this.reflections;
+  /* What the objects and the collision need. It takes a moment, so it waits until the bare ring is on the screen. */
+  private prepare() {
+    this.scene.environment = this.reflections = studioReflections(this.renderer, this.tone);
     this.scene.environmentIntensity = this.tone.reflection;
+    if (this.place < OPENING_END) void this.renderer.compileAsync(this.over, this.above);
   }
 
   /* While the window with one entry is open, the page behind it stays as it is. */
   pause(paused: boolean) {
+    cancelAnimationFrame(this.request);
+    if (!paused) this.request = requestAnimationFrame(this.frame);
     this.paused = paused;
     this.seen = "";
   }
@@ -183,19 +191,45 @@ export class Stage {
     const before = this.place;
     this.place = place;
     if (before < OPEN && place >= OPEN) this.options.onOpen();
-    if (before < OPENING_END && place >= OPENING_END) this.options.onOpened();
+    if (before >= OPENING_END || place < OPENING_END) return;
+    this.options.onOpened();
+    this.resize();
   }
 
   private resize() {
     this.width = this.host.clientWidth;
     this.height = this.host.clientHeight;
     if (!this.width || !this.height) return;
-    this.renderer.setPixelRatio(this.pace.ratio);
-    this.renderer.setSize(this.width, this.height, false);
-    Object.assign(this.above, { left: 0, right: this.width, top: 0, bottom: -this.height });
-    this.above.updateProjectionMatrix();
+    const { view, renderer } = this;
+    if (this.place < OPENING_END) this.cover(0, 0, this.width, this.height);
+    else {
+      const size = this.options.lens.offsetWidth + 2 * BESIDE;
+      this.cover(view.x, view.y, size, size);
+    }
+    renderer.setPixelRatio(this.pace.ratio);
+    /* The hair more makes up for rounding, which could cost a whole pixel. */
+    renderer.setSize(view.width + 1e-4, view.height + 1e-4, false);
     this.seen = "";
+    this.empty = false;
     if (this.ready && !this.lost) this.draw(0);
+  }
+
+  /*
+   * Puts the canvas over a part of the screen, in whole pixels of the device.
+   * Its size in the page is that number of pixels, scaled down to fit: a size
+   * that is not whole would blur the picture where a screen is set to 125 %.
+   */
+  private cover(...place: [x: number, y: number, width: number, height: number]) {
+    const { view, above, canvas } = this;
+    const dots = window.devicePixelRatio || 1;
+    const [x, y, width, height] = place.map((value) => Math.round(value * dots) / dots);
+    if (x === view.x && y === view.y && width === view.width && height === view.height && dots === view.dots) return;
+    Object.assign(view, { x, y, width, height, dots });
+    canvas.style.width = `${Math.round(width * dots)}px`;
+    canvas.style.height = `${Math.round(height * dots)}px`;
+    canvas.style.transform = `translate(${x}px, ${y}px) scale(${1 / dots})`;
+    Object.assign(above, { left: x, right: x + width, top: -y, bottom: -y - height });
+    above.updateProjectionMatrix();
   }
 
   /* ---- Objects ---- */
@@ -208,7 +242,7 @@ export class Stage {
    */
   private stock() {
     const open = this.place >= OPENING_END;
-    if (this.loading >= (open ? 2 : 1) || !this.ready) return;
+    if (this.loading >= (open ? 2 : 1) || !this.scene.environment) return;
     const { picked } = this.options;
     const wants = (show: Show) => !show.held && !show.failed && !show.asked;
     const inside = open && this.besideLast();
@@ -219,11 +253,13 @@ export class Stage {
     const ended = this.stop.signal;
     loadModel(next.model, this.options.light, this.tone)
       .then(async (model) => {
-        model.setReveal(1);
-        if (!ended.aborted) await this.renderer.compileAsync(model.root, this.camera, this.scene);
+        const dress = dressFor(model);
+        const compile = async () => ended.aborted || (await this.renderer.compileAsync(model.root, this.camera, this.scene));
+        await compile();
+        void dress.ready?.then(compile);
         model.setReveal(0);
         if (ended.aborted) return model.dispose();
-        next.held = { model, dress: dressFor(model) };
+        next.held = { model, dress };
         if (next === this.shows[0]) this.burst.aim(model);
         this.scene.add(model.root);
         this.seen = "";
@@ -246,9 +282,12 @@ export class Stage {
 
   private readonly frame = (now: number) => {
     this.request = requestAnimationFrame(this.frame);
+    /* What only turns by itself looks no smoother at 144 pictures a second than at 72, and that is half the work. */
+    if (this.steady && now - this.last < 9.5) return;
     const passed = (now - this.last) / 1000;
     this.last = now;
     if (this.lost || this.paused || document.hidden || passed <= 0) return;
+    if (this.ready && !this.scene.environment) return this.prepare();
     const dt = Math.min(0.1, passed);
     this.time += dt;
     this.stock();
@@ -273,7 +312,7 @@ export class Stage {
     return MathUtils.clamp(Math.min(bottom, screen) / screen - Math.max(0, top) / screen, 0, 1);
   }
 
-  /* Draws one frame. Returns false if nothing has changed since the last one. */
+  /* Draws one frame. Returns false if there was nothing to draw. */
   private draw(dt: number) {
     const { calm, picked } = this.options;
     const { place } = this;
@@ -284,17 +323,22 @@ export class Stage {
     this.seen = seen;
 
     this.shape(place, state.form, dt);
-    const { renderer } = this;
-    renderer.setScissorTest(false);
-    renderer.setViewport(0, 0, this.width, this.height);
-    renderer.clear();
     this.placeRing(place, state, dt);
+    this.steady = place >= OPENING_END && window.scrollY === this.scrolled && this.shows.every(({ form }) => form === 0 || form === 1);
+    this.scrolled = window.scrollY;
+    const out = !this.ring.group.visible;
+    if (out && this.empty) return false;
+    this.empty = out;
+    const { renderer, view } = this;
+    renderer.setScissorTest(false);
+    renderer.setViewport(0, 0, view.width, view.height);
+    renderer.clear();
     renderer.render(this.plan, this.above);
     this.burst.group.visible = false;
     for (const show of this.shows) this.drawObject(show, state.spread, place < OPENING_END, dt);
     if (this.burst.group.visible) {
       renderer.setScissorTest(false);
-      renderer.setViewport(0, 0, this.width, this.height);
+      renderer.setViewport(0, 0, view.width, view.height);
       renderer.render(this.over, this.above);
     }
     if (!this.ready) {
@@ -325,8 +369,9 @@ export class Stage {
     at.radius = MathUtils.lerp(Math.min(this.width, screen) * BARE, lens.width / 2, spread);
     at.x = MathUtils.lerp(this.width / 2, lens.left + lens.width / 2, spread);
     at.y = MathUtils.lerp(screen / 2, lens.top + lens.height / 2, spread);
-    ring.group.visible = at.y + at.radius + 40 > 0;
+    ring.group.visible = at.y + at.radius + BESIDE > 0;
     if (!ring.group.visible) return;
+    if (place >= OPENING_END) this.cover(at.x - this.view.width / 2, at.y - this.view.height / 2, this.view.width, this.view.height);
     ring.group.position.set(at.x, -at.y, 0);
     /* The dot goes a fifth of the way round with each main entry. */
     const [{ slide }] = this.shows;
@@ -342,7 +387,7 @@ export class Stage {
 
   private drawObject(show: Show, spread: number, colliding: boolean, dt: number) {
     const { model, held, form } = show;
-    const { renderer, camera, options, at } = this;
+    const { renderer, camera, options, at, view } = this;
     if (held) held.model.root.visible = false;
     if (form <= 0 || !this.ring.group.visible) {
       show.seen = false;
@@ -373,10 +418,12 @@ export class Stage {
     if (held && reveal > 0) {
       held.model.setReveal(reveal);
       const { ratio } = this.pace;
-      const port = { x: at.x * ratio, y: (this.height - at.y) * ratio, radius: at.radius * ratio };
+      /* The ring's middle on the canvas, from its bottom left. */
+      const [x, y] = [at.x - view.x, view.height - at.y + view.y];
+      const port = { x: x * ratio, y: y * ratio, radius: at.radius * ratio };
       held.dress.tick(this.time, dt, { explode: 0, reveal, calm: options.calm, port });
       this.lights.rotation.y = this.scene.environmentRotation.y = facing;
-      const [left, bottom] = [at.x - side / 2, this.height - at.y - side / 2];
+      const [left, bottom] = [x - side / 2, y - side / 2];
       renderer.setViewport(left, bottom, side, side);
       renderer.setScissor(left, bottom, side, side);
       renderer.setScissorTest(true);
@@ -400,7 +447,7 @@ export class Stage {
     this.stop.abort();
     this.watch.disconnect();
     for (const { held } of this.shows) held?.model.dispose();
-    for (const item of [this.ring, this.swarm, this.burst, this.kit, this.reflections]) item.dispose();
+    for (const item of [this.ring, this.swarm, this.burst, this.kit, this.reflections]) item?.dispose();
     this.renderer.dispose();
     /* Browsers keep only a few of these alive at once. */
     this.renderer.forceContextLoss();

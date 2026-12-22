@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { flushSync } from "react-dom";
 import { entries } from "@/data/entries";
 import type { Showcase } from "@/lib/accelerator/showcase";
+import { LIGHT } from "@/lib/models";
 import { unbroken } from "@/lib/text";
 import { RepoLink } from "./RepoLink";
 import { Still } from "./Still";
@@ -49,7 +50,10 @@ export function EntryWindow({ id, scene, plain, onClose, onClosed, onMove }: Pro
   const [parts, setParts] = useState<{ model: string; labels: string[] } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [lost, setLost] = useState(false);
-  const [moving, setMoving] = useState(true);
+  /* Whether things move by themselves: as the visitor's device asks, until they have said so here. */
+  const [calm, setCalm] = useState(false);
+  const [asked, setAsked] = useState<boolean | null>(null);
+  const moving = asked ?? !calm;
   const [live, setLive] = useState(false);
 
   const index = entries.findIndex((entry) => entry.id === id);
@@ -58,11 +62,18 @@ export function EntryWindow({ id, scene, plain, onClose, onClosed, onMove }: Pro
   const isOpen = entry !== null;
   const Demo = live && entry?.demo ? demos[entry.demo] : null;
 
+  /* The picture is made when the window first opens in this mode, and then kept for the next time. One that failed is made anew then. */
+  const [made, setMade] = useState<number | null>(null);
   const [shownId, setShownId] = useState(id);
   if (id !== shownId) {
     setShownId(id);
     setLive(false);
     setFailed(null);
+    setParts(null);
+    if (id === null) {
+      setAsked(null);
+      if (lost) setMade(null);
+    }
   }
 
   useEffect(() => {
@@ -82,39 +93,40 @@ export function EntryWindow({ id, scene, plain, onClose, onClosed, onMove }: Pro
     details.current?.scrollTo({ top: 0, behavior: "instant" });
   }, [id]);
 
-  /* The picture is made when the window opens and freed when it closes, because phones keep only a few alive. */
+  if (isOpen && made !== scene) setMade(scene);
   useEffect(() => {
-    if (!isOpen || plain) return;
-    let made: Showcase | null = null;
+    if (made === null || plain) return;
+    let picture: Showcase | null = null;
     let gone = false;
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     void import("@/lib/accelerator/showcase")
       .then(({ Showcase }) => {
         if (gone || !view.current || !tag.current) return;
-        made = new Showcase(view.current, {
+        picture = new Showcase(view.current, {
           calm,
-          light: window.matchMedia("(pointer: coarse)").matches || Math.min(window.screen.width, window.screen.height) < 600,
+          light: window.matchMedia(LIGHT).matches,
           mode: document.documentElement.dataset.theme === "light" ? "light" : "dark",
           tag: tag.current,
           onParts: (model, labels) => setParts({ model, labels }),
           onFail: setFailed,
           onLost: setLost,
         });
-        setMoving(!calm);
-        setShow(made);
+        setCalm(calm);
+        setShow(picture);
       })
       .catch(() => setLost(true));
     return () => {
       gone = true;
-      made?.dispose();
+      picture?.dispose();
       setShow(null);
       setParts(null);
       setLost(false);
     };
-  }, [isOpen, plain, scene]);
+  }, [made, plain]);
 
   useEffect(() => {
-    if (show && model) void show.view(model);
+    if (model) void show?.view(model);
+    else show?.leave();
   }, [show, model]);
 
   const labels = parts && parts.model === model ? parts.labels : null;
@@ -129,7 +141,7 @@ export function EntryWindow({ id, scene, plain, onClose, onClosed, onMove }: Pro
   const step = (by: number) => onMove(entries[(index + by + entries.length) % entries.length].id);
   const play = () => {
     show?.play(!moving);
-    setMoving(!moving);
+    setAsked(!moving);
   };
 
   const onKey = (event: KeyboardEvent) => {
