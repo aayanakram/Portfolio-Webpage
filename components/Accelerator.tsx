@@ -2,9 +2,10 @@
 
 import dynamic from "next/dynamic";
 import { createContext, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { preload } from "react-dom";
 import { entries, mainEntries, otherEntries } from "@/data/entries";
 import type { Stage } from "@/lib/accelerator/stage";
-import { LIGHT } from "@/lib/models";
+import { LIGHT, modelUrl } from "@/lib/models";
 import { Deck } from "@/lib/slides/deck";
 import { layoutStops } from "@/lib/slides/stops";
 import { EntryWindow } from "./EntryWindow";
@@ -202,6 +203,9 @@ export function Accelerator({ children }: { children: ReactNode }) {
         if (gone || !host.current) return;
         const one = (name: string) => document.querySelector<HTMLElement>(`[data-${name}]`)!;
         const modelOf = (id: string) => entries.find((entry) => entry.id === id)!.model;
+        const light = window.matchMedia(LIGHT).matches;
+        /* The first object is on its way while the stage gets ready, but not before: it would hold up the code. */
+        preload(modelUrl(mainEntries[0].model, light), { as: "fetch", crossOrigin: "anonymous" });
         made = new Stage(host.current, {
           intro: intro.current,
           beside: one("beside"),
@@ -212,7 +216,7 @@ export function Accelerator({ children }: { children: ReactNode }) {
           ],
           picked: () => modelOf(picked.current),
           calm: isCalm(),
-          light: window.matchMedia(LIGHT).matches,
+          light,
           mode: root.dataset.theme === "light" ? "light" : "dark",
           onReady() {
             root.dataset.stage = "on";
