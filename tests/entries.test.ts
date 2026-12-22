@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { test } from "node:test";
-import { briefEntries, entries, mainEntries, otherEntries } from "../data/entries.ts";
+import { briefEntries, entries, mainEntries, otherEntries, simpleEarlier, simpleEntries } from "../data/entries.ts";
 
 test("the Kaizen Radical job and its IoT system are one entry", () => {
   const found = entries.filter(({ title, sub, summary }) => /kaizen|IoT/i.test([title, sub, ...summary].join(" ")));
@@ -31,6 +31,18 @@ test("every entry has one place: a slide, the list or the line of names", () => 
   assert.deepEqual(ids(otherEntries), ["kaizen-radical", "stealth-startup", "discrete-logic-adder"]);
   assert.deepEqual(ids(briefEntries), ["it-rapid-support", "ngf-europe", "stfc-daresbury", "arm", "siemens", "glxy-news"]);
   assert.deepEqual([...mainEntries, ...otherEntries, ...briefEntries], entries);
+});
+
+test("Simple view shows every entry once, with GLXY News as its last project", () => {
+  assert.equal(new Set([...simpleEntries, ...simpleEarlier].map(({ id }) => id)).size, entries.length);
+  assert.equal(simpleEntries.length + simpleEarlier.length, entries.length);
+  assert.equal(simpleEntries.filter(({ kind }) => kind === "project").at(-1)?.id, "glxy-news");
+  assert.ok(simpleEarlier.every(({ kind }) => kind === "experience"));
+});
+
+test("the radar research is called Student Researcher in Simple view only", () => {
+  assert.equal(simpleEntries[0].title, "Student Researcher");
+  assert.equal(entries[0].title, "UAV Radar Tracking & Classification");
 });
 
 test("the telemetry logger is linked from the EcoCAR entry, and only a named demo is", () => {

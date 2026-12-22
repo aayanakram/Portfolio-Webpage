@@ -6,11 +6,11 @@
 type At = [x: number, y: number];
 
 const GROUND = "#020305";
-const GREEN = "#46f03c";
-const AMBER = "#ffc45e";
+const GREEN = "#93b98b";
+const AMBER = "#d9b17c";
 const MAP = "#cfd3d8";
-const RING = "#4a62b8";
-const SMEAR = "#2f7dff";
+const RING = "#46526f";
+const SMEAR = "#6b7d72";
 
 /* The radar, the runways beside it, and the way that the approach to them runs. */
 const RADAR: At = [180, 112];
@@ -58,14 +58,14 @@ export function paintScope(c: CanvasRenderingContext2D, w: number, h: number) {
   const reach = 260;
   const glow = c.createConicGradient(SWEEP - GLOW, ...RADAR);
   const share = GLOW / (2 * Math.PI);
-  glow.addColorStop(0, "rgb(70 240 60 / 0)");
-  glow.addColorStop(share * 0.6, "rgb(70 240 60 / 0.07)");
-  glow.addColorStop(share, "rgb(70 240 60 / 0.3)");
-  glow.addColorStop(Math.min(1, share + 0.0001), "rgb(70 240 60 / 0)");
+  glow.addColorStop(0, "rgb(147 185 139 / 0)");
+  glow.addColorStop(share * 0.6, "rgb(147 185 139 / 0.07)");
+  glow.addColorStop(share, "rgb(147 185 139 / 0.24)");
+  glow.addColorStop(Math.min(1, share + 0.0001), "rgb(147 185 139 / 0)");
   c.fillStyle = glow;
   c.fillRect(0, 0, w, h);
   line(RADAR, from(RADAR, SWEEP, reach));
-  stroke("rgb(150 255 140 / 0.85)", 0.9);
+  stroke("rgb(178 206 170 / 0.75)", 0.9);
 
   /* Range rings, with a mark at every ten degrees on the middle one. */
   for (const radius of RINGS) {

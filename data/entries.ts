@@ -11,6 +11,8 @@ export type Entry = {
   kind: "project" | "experience";
   /* The role for a job, the name for a project. */
   title: string;
+  /* Another headline in Simple view, for the job whose slide has the name of its project. */
+  simpleTitle?: string;
   /* Where the job was, or what the project is. */
   sub: string;
   date: string;
@@ -62,6 +64,7 @@ export const entries: Entry[] = [
     kind: "experience",
     main: true,
     title: radar.title,
+    simpleTitle: "Student Researcher",
     sub: "ETF Lab, McMaster University",
     date: lab.date,
     place: lab.location,
@@ -179,6 +182,12 @@ export const entries: Entry[] = [
 export const mainEntries = entries.filter((entry) => entry.main);
 export const otherEntries = entries.filter((entry) => !entry.main && !entry.brief);
 export const briefEntries = entries.filter((entry) => entry.brief);
+
+/* Simple view has GLXY News among its projects, and only jobs under "Earlier work". */
+const forSimple = entries.map((entry) => ({ ...entry, title: entry.simpleTitle ?? entry.title }));
+const isEarlier = ({ brief, kind }: Entry) => brief === true && kind === "experience";
+export const simpleEntries = forSimple.filter((entry) => !isEarlier(entry));
+export const simpleEarlier = forSimple.filter(isEarlier);
 
 /* For the lists. The window has the whole date. */
 export const year = (entry: Entry) => entry.date.match(/\d{4}/g)?.at(-1);
