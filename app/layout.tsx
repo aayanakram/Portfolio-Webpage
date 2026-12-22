@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import "./demos.css";
 import { Analytics } from "@vercel/analytics/next";
 
 export const metadata: Metadata = {
@@ -27,15 +28,11 @@ export const metadata: Metadata = {
   ],
 };
 
-/* Runs before the first paint so the page never flashes the wrong theme. Light is the default; dark is used only after the visitor picks it. */
-const themeScript = `try{var t=localStorage.getItem("theme");if(t!=="light"&&t!=="dark")t="light";document.documentElement.dataset.theme=t}catch(e){}`;
+export const viewport: Viewport = { themeColor: "#000000", colorScheme: "dark" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-      </head>
+    <html lang="en">
       <body>
         {children}
         <Analytics />

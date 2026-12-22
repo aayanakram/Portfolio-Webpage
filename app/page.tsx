@@ -1,26 +1,38 @@
 import { About } from "@/components/About";
-import { ExperienceTimeline } from "@/components/ExperienceTimeline";
-import { FeaturedProjects } from "@/components/FeaturedProjects";
+import { Accelerator } from "@/components/Accelerator";
+import { Contact } from "@/components/Contact";
+import { EntryList } from "@/components/EntryList";
 import { Footer } from "@/components/Footer";
-import { Hero } from "@/components/Hero";
 import { Navbar } from "@/components/Navbar";
-import { ScrollProgress } from "@/components/ScrollProgress";
+import { Opening } from "@/components/Opening";
+import { Skills } from "@/components/Skills";
+import { Station } from "@/components/Station";
+import { entries } from "@/data/entries";
 
 export default function Home() {
   return (
-    <>
-      <div className="background-grid" aria-hidden="true" />
-      <div className="orb orb-one" aria-hidden="true" />
-      <div className="orb orb-two" aria-hidden="true" />
-      <ScrollProgress />
+    <Accelerator>
       <Navbar />
       <main>
-        <Hero />
+        <Opening />
         <About />
-        <FeaturedProjects />
-        <ExperienceTimeline />
+        <section id="projects" aria-labelledby="projects-title">
+          <div className="chapter">
+            <h2 id="projects-title">Projects</h2>
+          </div>
+          {entries.map((entry) => entry.kind === "project" && <Station key={entry.id} entry={entry} />)}
+        </section>
+        <section id="experience" aria-labelledby="experience-title">
+          <div className="chapter">
+            <h2 id="experience-title">Experience</h2>
+          </div>
+          {entries.map((entry) => entry.kind === "experience" && <Station key={entry.id} entry={entry} />)}
+        </section>
+        <Skills />
+        <Contact />
       </main>
       <Footer />
-    </>
+      <EntryList />
+    </Accelerator>
   );
 }
