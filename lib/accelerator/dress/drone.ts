@@ -16,7 +16,7 @@ export function drone(model: ObjectModel): Dress {
   const boards = lamp(model, "led");
   let speed = 0;
 
-  return (time, dt, { explode, reveal, calm }) => {
+  const tick: Dress["tick"] = (time, dt, { explode, reveal, calm }) => {
     extras.fade(reveal, explode);
     const wanted = calm ? 0 : 21 * Math.max(0, 1 - explode * 2.5);
     speed += (wanted - speed) * Math.min(1, dt * 2.5);
@@ -29,4 +29,5 @@ export function drone(model: ObjectModel): Dress {
     });
     boards.forEach((light, i) => light(calm || (time * (1.3 + i * 0.6)) % 1 < 0.5 ? 1.4 : 0.2));
   };
+  return { tick };
 }

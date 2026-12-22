@@ -34,6 +34,8 @@ export function studioReflections(renderer: WebGLRenderer): Texture {
   panel("#eaf0ff", 7, [1.1, 8, 0.1], [-9, 2, 4]);
   panel("#ffffff", 5, [0.8, 7, 0.1], [9, 1, 5]);
   panel("#dfe6ff", 1.6, [9, 3, 0.1], [0, 2, 10]);
+  /* Behind and above: what flat, level metal reflects towards the camera. */
+  panel("#c9d3ea", 1.5, [15, 4.5, 0.1], [0, 6, -9]);
   panel(BEAM, 12, [3, 7, 0.1], [-8, 1, -7]);
   panel(AMBER, 6, [2.4, 6, 0.1], [8, 2, -7]);
   panel(VIOLET, 4, [8, 2, 0.1], [0, -8, -3]);

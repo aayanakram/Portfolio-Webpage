@@ -190,6 +190,8 @@ export class Stage {
     const known = this.viewing;
     this.viewer.close();
     this.viewing = { id, host };
+    this.blink = 0;
+    this.canvas.style.opacity = "";
     if (known?.host !== host) this.settle(host);
     const held = await this.fetch(id);
     /* The visitor may have closed the viewer or moved on while this loaded. */
@@ -221,6 +223,10 @@ export class Stage {
 
   choose(index: number | null) {
     this.viewer.choose(index);
+  }
+
+  press(index: number) {
+    this.viewer.press(index);
   }
 
   nudge(step: Partial<{ turn: number; tilt: number; zoom: number }>) {
@@ -471,7 +477,7 @@ export class Stage {
       }
       if (root.parent !== this.scene) this.scene.add(root);
       model.setReveal(reveal);
-      if (reveal > 0) held.dress(this.time, dt, { explode: 0, reveal, calm });
+      if (reveal > 0) held.dress.tick(this.time, dt, { explode: 0, reveal, calm });
     }
 
     if (busy < 0) busy = this.forms.findIndex((form) => form > 0.001 && form < 0.999);

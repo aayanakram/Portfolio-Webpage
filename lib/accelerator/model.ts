@@ -7,6 +7,7 @@ import {
   Matrix4,
   Mesh,
   type Object3D,
+  type Quaternion,
   Raycaster,
   Vector3,
 } from "three";
@@ -23,8 +24,11 @@ export type Part = {
   node: Object3D;
   meshes: Mesh[];
   home: Vector3;
+  rest: Quaternion;
   explode: Vector3;
   centre: Vector3;
+  /* Where the moving machine has carried the part, see `pose`. */
+  move: Matrix4;
 };
 
 /*
@@ -42,11 +46,13 @@ export class ObjectModel {
   /* Extras added by the object's dress, freed along with it. */
   readonly owned: { dispose(): void }[] = [];
   /* Half the object's size along each axis in root units, assembled and pulled apart. */
-  readonly half: Vector3;
-  readonly halfApart: Vector3;
+  readonly half = new Vector3();
+  readonly halfApart = new Vector3();
   /* Keeps the object centred as its parts spread further to one side than the other. */
-  private readonly base: Vector3;
-  private readonly drift: Vector3;
+  private readonly base = new Vector3();
+  private readonly drift = new Vector3();
+  private readonly whole: Box3;
+  private readonly apart: Box3;
   amount = 0;
   private hot: Part | null = null;
 
@@ -84,18 +90,37 @@ export class ObjectModel {
         node,
         meshes,
         home: node.position.clone(),
+        rest: node.quaternion.clone(),
         explode: new Vector3(...(explode as [number, number, number])),
         centre: new Vector3(...(centre as [number, number, number])),
+        move: new Matrix4(),
       });
     }
 
-    const whole = this.reach(0);
-    const apart = this.reach(1);
-    this.half = whole.getSize(new Vector3()).multiplyScalar(0.5);
-    this.halfApart = apart.getSize(new Vector3()).multiplyScalar(0.5);
-    this.setExplode(0);
-    this.base = this.inner.position.clone();
-    this.drift = apart.getCenter(new Vector3()).sub(whole.getCenter(new Vector3()));
+    this.base.copy(this.inner.position);
+    this.whole = this.reach(0);
+    this.apart = this.reach(1);
+    this.measure();
+  }
+
+  private measure() {
+    this.whole.getSize(this.half).multiplyScalar(0.5);
+    this.apart.getSize(this.halfApart).multiplyScalar(0.5);
+    this.apart.getCenter(this.drift).sub(this.whole.getCenter(new Vector3()));
+    this.setExplode(this.amount);
+  }
+
+  /* Makes room in the assembled view for something that is not part of the model, in its millimetres. */
+  include(...points: [number, number, number][]) {
+    this.inner.position.copy(this.base);
+    this.inner.updateMatrix();
+    for (const point of points) this.whole.expandByPoint(new Vector3(...point).applyMatrix4(this.inner.matrix));
+    /* The whole view is centred on the middle of what it holds. */
+    const middle = this.whole.getCenter(new Vector3());
+    this.base.sub(middle);
+    this.whole.translate(middle.negate());
+    this.apart.translate(middle);
+    this.measure();
   }
 
   /* The space the parts take up in root units, for a given amount of separation. */
@@ -118,7 +143,7 @@ export class ObjectModel {
 
   /* Where a part's middle is now, in world space. */
   middleOf(part: Part, out = new Vector3()) {
-    out.copy(part.centre).addScaledVector(part.explode, ease(this.amount));
+    out.copy(part.centre).applyMatrix4(part.move).addScaledVector(part.explode, ease(this.amount));
     return this.inner.localToWorld(out);
   }
 
@@ -128,9 +153,15 @@ export class ObjectModel {
 
   setExplode(amount: number) {
     this.amount = amount;
-    const t = ease(amount);
-    for (const part of this.parts) part.node.position.copy(part.home).addScaledVector(part.explode, t);
-    if (this.base) this.inner.position.copy(this.base).addScaledVector(this.drift, -t);
+    for (const part of this.parts) this.pose(part);
+    this.inner.position.copy(this.base).addScaledVector(this.drift, -ease(amount));
+  }
+
+  /* Carries a part along with the machine it belongs to, such as one link of an arm. `move` is in the model's millimetres. */
+  pose(part: Part, move?: Matrix4) {
+    if (move) part.move.copy(move);
+    part.node.position.copy(part.home).applyMatrix4(part.move).addScaledVector(part.explode, ease(this.amount));
+    part.node.quaternion.setFromRotationMatrix(part.move).multiply(part.rest);
   }
 
   setReveal(value: number) {

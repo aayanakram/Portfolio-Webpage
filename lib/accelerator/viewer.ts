@@ -4,7 +4,7 @@ import type { Dress } from "./dress/index.ts";
 import { clearance, ease, farthest, fitDistance, NEAREST } from "./explode.ts";
 import type { ObjectModel, Part } from "./model.ts";
 
-const FOV = 32;
+const FOV = 26;
 const START = { turn: 0.62, tilt: 1.16 };
 const EXPLODE_SECONDS = 1.15;
 /* Movement in pixels up to which a press still counts as a tap. */
@@ -73,11 +73,13 @@ export class Viewer {
       const { down } = this.pointer;
       this.pointer.down = null;
       this.place(event);
-      if (event.pointerType === "mouse") this.pointer.over = true;
-      else if (down && down.distanceTo(new Vector2(event.clientX, event.clientY)) < TAP) {
-        const part = this.partAtPointer();
-        this.chosen = part === this.chosen ? null : part;
-      }
+      const mouse = event.pointerType === "mouse";
+      if (mouse) this.pointer.over = true;
+      if (!down || event.button !== 0 || down.distanceTo(new Vector2(event.clientX, event.clientY)) >= TAP) return;
+      const hit = this.atPointer();
+      const worked = hit !== null && this.dress?.press?.(hit.part, hit.mesh);
+      if (mouse) return;
+      this.chosen = hit === null || (hit.part === this.chosen && !worked) ? null : hit.part;
     });
     on("pointercancel", () => (this.pointer.down = null));
     on("pointerleave", () => (this.pointer.over = false));
@@ -220,7 +222,7 @@ export class Viewer {
         this.reveal = Math.min(1, this.reveal + dt / 0.8);
         model.setReveal(this.reveal);
       }
-      this.dress?.(time, dt, { explode: ease(model.amount), reveal: this.reveal, calm: this.calm });
+      this.dress?.tick(time, dt, { explode: ease(model.amount), reveal: this.reveal, calm: this.calm });
     }
     this.steer(dt);
 
@@ -277,20 +279,26 @@ export class Viewer {
     }
   }
 
-  private partAtPointer() {
+  /* Works a part that does something, such as a switch, from the keyboard. */
+  press(index: number) {
+    const part = this.model?.parts[index];
+    if (part) this.dress?.press?.(part, null);
+  }
+
+  private atPointer() {
     if (!this.model) return null;
     const { at } = this.pointer;
     this.camera.updateMatrixWorld();
     this.ray.setFromCamera(new Vector2((at.x / this.width) * 2 - 1, 1 - (at.y / this.height) * 2), this.camera);
     this.ray.near = this.camera.near;
     this.model.root.updateMatrixWorld(true);
-    return this.model.pick(this.ray)?.part ?? null;
+    return this.model.pick(this.ray);
   }
 
   private point() {
     const { pointer } = this;
     if (!pointer.over || pointer.down) this.hovered = null;
-    else this.hovered = this.partAtPointer();
+    else this.hovered = this.atPointer()?.part ?? null;
     this.name(this.chosen ?? this.hovered);
   }
 

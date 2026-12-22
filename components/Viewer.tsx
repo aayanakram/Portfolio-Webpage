@@ -236,7 +236,10 @@ export function Viewer({ stage, tag, id, parts, failed, onClose, onMove }: Props
                   type="button"
                   onFocus={() => stage.choose(i)}
                   onBlur={() => stage.choose(null)}
-                  onClick={() => stage.choose(i)}
+                  onClick={() => {
+                    stage.choose(i);
+                    stage.press(i);
+                  }}
                 >
                   {spoken(parts, i)}
                 </button>
