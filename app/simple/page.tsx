@@ -22,12 +22,9 @@ function Lists({ of, earlier = false }: { of: Entry[]; earlier?: boolean }) {
   return (
     <div className="simple-lists">
       {groups.map(({ title, kind }) => {
-        const id = `${earlier ? "earlier" : "simple"}-${kind}`;
         return (
-          <section key={kind} aria-labelledby={id}>
-            <Group id={id} className="simple-group">
-              {title}
-            </Group>
+          <section key={kind} aria-label={earlier ? `Earlier work: ${title}` : title}>
+            <Group className="simple-group">{title}</Group>
             <ul>
               {of
                 .filter((entry) => entry.kind === kind)

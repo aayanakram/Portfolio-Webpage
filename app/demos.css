@@ -288,7 +288,8 @@
 .drone-key[data-layer="truth"] i,
 .drone-key[data-layer="cv"] i,
 .drone-key[data-layer="ca"] i { width: 0.85rem; height: 0.18rem; border-radius: 1px; }
-.drone-key[aria-pressed="false"] { opacity: 0.4; text-decoration: line-through; }
+.drone-key[aria-pressed="false"], .log-key[aria-pressed="false"] { text-decoration: line-through; }
+:is(.drone-key, .log-key)[aria-pressed="false"] i { opacity: 0.35; }
 
 .drone-camera,
 .drone-transport { border: 1px solid var(--rule); background: var(--glass); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
@@ -413,7 +414,6 @@
 .log-key i { width: 0.9rem; height: 0.18rem; border-radius: 1px; }
 .log-key i.is-limit { height: 0; border-top: 0.125rem dashed var(--ink-2); border-radius: 0; }
 .log-key b { min-width: 2.6rem; color: var(--ink); font-weight: 600; text-align: right; }
-.log-key[aria-pressed="false"] { opacity: 0.5; text-decoration: line-through; }
 
 .log-pedals { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; padding: 0.75rem; border-left: 1px solid var(--rule); background: var(--panel); }
 .log-bar { display: grid; grid-template-rows: max-content minmax(6rem, 1fr) max-content; justify-items: center; gap: 0.6rem; position: relative; color: var(--ink-2); font-size: 0.8125rem; line-height: 1.35; text-align: center; }
