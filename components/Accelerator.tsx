@@ -2,7 +2,6 @@
 
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { entries, mainEntries, otherEntries } from "@/data/entries";
-import { OPEN, OPENING_STEPS } from "@/lib/accelerator/opening";
 import type { Stage } from "@/lib/accelerator/stage";
 import { Deck } from "@/lib/slides/deck";
 import { layoutStops } from "@/lib/slides/stops";
@@ -15,14 +14,15 @@ type Actions = {
   openShown(): void;
   /* Puts one of the entries in the list inside the ring. */
   pick(id: string): void;
-  /* Runs the whole opening, from the bare ring to the first entry. */
-  enter(): void;
+  /* Plays the rest of the opening faster. */
+  hurry(): void;
+  /* Goes to the next slide. */
+  next(): void;
 };
-const Actions = createContext<Actions>({ open() {}, openShown() {}, pick() {}, enter() {} });
+const Actions = createContext<Actions>({ open() {}, openShown() {}, pick() {}, hurry() {}, next() {} });
 export const useActions = () => useContext(Actions);
 
 const isEntry = (id: string) => entries.some((entry) => entry.id === id);
-const opening = () => document.querySelector<HTMLElement>("[data-opening]")!;
 const slides = () => [...document.querySelectorAll<HTMLElement>("[data-slide]")];
 const isCalm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const topOf = (element: Element) => element.getBoundingClientRect().top + window.scrollY;
@@ -30,23 +30,19 @@ const topOf = (element: Element) => element.getBoundingClientRect().top + window
 /* The slide on the screen. */
 function slideInView() {
   const off = (slide: HTMLElement) => Math.abs(slide.getBoundingClientRect().top);
-  return slides().reduce((best, slide) => (off(slide) < off(best) ? slide : best)).id;
+  return slides().reduce((best, slide) => (off(slide) < off(best) ? slide : best));
 }
 
-/* The slide that the visitor left for Simple view, for when they come back. */
-let left = "";
+/* The slide that the visitor left for Simple view, and how far down it they were, for when they come back. */
+let left: { id: string; down: number } | null = null;
+
+/* The words come in without the opening after this many milliseconds, if the 3D picture is not there by then. */
+const PATIENCE = 6000;
 
 /* What should stay in one piece when a section takes more than one screen. */
 function partsOf(section: HTMLElement) {
   const under = document.querySelector<HTMLElement>(".nav")!.offsetHeight + 8;
   return [...section.querySelectorAll<HTMLElement>("[data-part]")].map((part) => ({ at: topOf(part) - under, end: topOf(part) + part.offsetHeight }));
-}
-
-/* The opening is as many screens high as its animation has steps, or one where it is not animated. The first entry comes right after. */
-function openingSteps() {
-  const section = opening();
-  const screen = section.firstElementChild!.clientHeight || window.innerHeight;
-  return { screen, steps: Math.max(1, Math.round(section.offsetHeight / screen)) };
 }
 
 /* The place on the page that shows a section or an entry. */
@@ -72,6 +68,8 @@ export function Accelerator({ children }: { children: ReactNode }) {
   const [plain, setPlain] = useState(false);
   const closing = useRef(false);
   const picked = useRef(otherEntries[0].id);
+  /* Whether the opening is still to come or playing. Until it is over, the page stays at its top. */
+  const intro = useRef(false);
   /* Counts changes between dark and light mode. Each one needs a new scene. */
   const [scene, setScene] = useState(0);
 
@@ -80,6 +78,27 @@ export function Accelerator({ children }: { children: ReactNode }) {
     window.addEventListener("themechange", change);
     return () => window.removeEventListener("themechange", change);
   }, []);
+
+  /* ---- Opening ---- */
+
+  /* The words and the header come in. */
+  const show = useCallback(() => {
+    document.documentElement.dataset.view = "in";
+  }, []);
+  /* Whether a gesture has asked for the next slide since then. It gets it as soon as the opening is over. */
+  const asked = useRef(false);
+  const finish = useCallback(() => {
+    intro.current = false;
+    show();
+    if (asked.current) deck.current?.step(1);
+    asked.current = false;
+  }, [show]);
+  /* Before the picture has loaded there is nothing to play. */
+  const hurry = useCallback(() => {
+    if (!intro.current) return;
+    if (stage.current) stage.current.hurry();
+    else finish();
+  }, [finish]);
 
   /* ---- Slides ---- */
 
@@ -90,42 +109,33 @@ export function Accelerator({ children }: { children: ReactNode }) {
     const made = new Deck({
       calm: isCalm(),
       stops: () => {
-        const { screen, steps } = openingSteps();
         const blocks = slides().map((section) => ({ top: topOf(section), height: section.offsetHeight, parts: partsOf(section) }));
         /* The footer belongs to the last slide. */
-        const end = root.scrollHeight - window.innerHeight;
-        return layoutStops([{ top: 0, height: screen * steps, steps: steps - 1 }, ...blocks], window.innerHeight, 96, end);
+        return layoutStops(blocks, window.innerHeight, 96, root.scrollHeight - window.innerHeight);
       },
-      seconds: (from, to) => {
-        const { screen, steps } = openingSteps();
-        const [a, b] = [from / screen, to / screen];
-        if (steps === 1 || Math.max(a, b) > steps + 0.01) return 0.9;
-        if (b < a) return 1.3;
-        /* The last step holds the collision, so it takes its time. */
-        return 1.05 * Math.max(0, Math.min(b, steps - 1) - a) + 2.9 * Math.max(0, b - Math.max(a, steps - 1));
+      taken: (way) => {
+        if (!intro.current) return false;
+        if (root.dataset.view === "in") asked.current = way > 0;
+        hurry();
+        return true;
       },
     });
     deck.current = made;
 
-    /* The header comes in once the collision has happened. */
-    const look = () => {
-      const { screen, steps } = openingSteps();
-      const place = (window.scrollY / screen / steps) * OPENING_STEPS;
-      root.dataset.view = place >= (steps === 1 ? OPENING_STEPS / 2 : OPEN) ? "in" : "ring";
-    };
     const stop = new AbortController();
-    window.addEventListener("scroll", look, { signal: stop.signal, passive: true });
-    const sizes = new ResizeObserver(() => {
-      made.measure();
-      look();
-    });
+    const sizes = new ResizeObserver(() => made.measure());
     sizes.observe(document.body);
 
     /* An address such as /#skills starts there, and one that names an entry opens it. */
     const id = window.location.hash.slice(1);
-    const place = id || left ? placeOf(id || left) : null;
+    const place = id ? placeOf(id) : left && (placeOf(left.id) ?? 0) + left.down;
     if (place !== null) made.to(place, true);
-    look();
+    /* The opening is for those who come to the front of the site. */
+    intro.current = !id && !left && !isCalm();
+    root.dataset.view = intro.current ? "ring" : "in";
+    const late = window.setTimeout(() => {
+      if (intro.current && !stage.current) finish();
+    }, PATIENCE);
     if (isEntry(id)) {
       window.history.replaceState(null, "", window.location.pathname);
       window.history.pushState(null, "", `#${id}`);
@@ -158,14 +168,16 @@ export function Accelerator({ children }: { children: ReactNode }) {
     );
 
     return () => {
-      left = root.dataset.view === "in" ? slideInView() : "";
+      const slide = slideInView();
+      left = intro.current ? null : { id: slide.id, down: window.scrollY - topOf(slide) };
+      window.clearTimeout(late);
       stop.abort();
       sizes.disconnect();
       made.dispose();
       deck.current = null;
       root.dataset.view = "ring";
     };
-  }, []);
+  }, [finish, hurry]);
 
   /* ---- The 3D picture ---- */
 
@@ -179,7 +191,7 @@ export function Accelerator({ children }: { children: ReactNode }) {
         const one = (name: string) => document.querySelector<HTMLElement>(`[data-${name}]`)!;
         const modelOf = (id: string) => entries.find((entry) => entry.id === id)!.model;
         made = new Stage(host.current, {
-          opening: opening(),
+          intro: intro.current,
           beside: one("beside"),
           lens: one("lens"),
           slides: [
@@ -191,6 +203,8 @@ export function Accelerator({ children }: { children: ReactNode }) {
           light: window.matchMedia("(pointer: coarse)").matches || Math.min(window.screen.width, window.screen.height) < 600,
           mode: root.dataset.theme === "light" ? "light" : "dark",
           onReady: () => (root.dataset.stage = "on"),
+          onOpen: show,
+          onOpened: finish,
           onLost: (lost) => (root.dataset.stage = lost ? "off" : "on"),
           /* Its slide shows the still picture. */
           onFail: (model) => mainEntries.filter((entry) => entry.model === model).forEach(({ id }) => (document.getElementById(id)!.dataset.still = "")),
@@ -202,6 +216,7 @@ export function Accelerator({ children }: { children: ReactNode }) {
         /* No WebGL: the still pictures stay. */
         root.dataset.stage = "off";
         setPlain(true);
+        finish();
       });
     return () => {
       gone = true;
@@ -210,7 +225,7 @@ export function Accelerator({ children }: { children: ReactNode }) {
       /* Shows neither the scene nor the still pictures until the next scene is ready. */
       root.dataset.stage = "wait";
     };
-  }, [scene]);
+  }, [scene, show, finish]);
 
   useEffect(() => stage.current?.pause(viewing !== null), [viewing]);
 
@@ -224,18 +239,16 @@ export function Accelerator({ children }: { children: ReactNode }) {
     return {
       open,
       openShown() {
-        const slide = slideInView();
+        const slide = slideInView().id;
         open(isEntry(slide) ? slide : picked.current);
       },
       pick(id) {
         picked.current = id;
       },
-      enter() {
-        const place = placeOf(mainEntries[0].id);
-        if (place !== null) deck.current?.to(place);
-      },
+      hurry,
+      next: () => deck.current?.step(1),
     };
-  }, []);
+  }, [hurry]);
 
   /* A second press before the first has taken effect must not leave the site. */
   const close = useCallback(() => {

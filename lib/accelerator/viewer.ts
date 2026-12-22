@@ -1,6 +1,6 @@
-import { PerspectiveCamera, Raycaster, Scene, Vector2, Vector3, type Group, type Mesh, type WebGLRenderer } from "three";
+import { MathUtils, PerspectiveCamera, Raycaster, Scene, Vector2, Vector3, type Group, type Mesh, type WebGLRenderer } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import type { Dress } from "./dress/index.ts";
+import type { Dress, Shot } from "./dress/index.ts";
 import { clearance, comesApart, ease, farthest, fitDistance, NEAREST } from "./explode.ts";
 import type { ObjectModel, Part } from "./model.ts";
 import { viewOf, type View } from "./views.ts";
@@ -132,6 +132,7 @@ export class Viewer {
     model.root.scale.setScalar(1);
     this.scene.add(model.root, lights);
     lights.position.set(0, 0, 0);
+    dress.enter?.();
     this.home();
     this.touched = false;
     this.controls.enabled = true;
@@ -157,6 +158,12 @@ export class Viewer {
   /* Glides back to the starting view. */
   reset() {
     this.touch();
+    /* An object that chooses its own view goes on doing so. */
+    if (this.dress?.shot) {
+      this.stopGlide();
+      this.touched = false;
+      return;
+    }
     if (this.calm) return this.home();
     this.stopGlide();
     const offset = this.camera.position.clone().sub(this.controls.target);
@@ -262,7 +269,7 @@ export class Viewer {
     camera.setViewOffset(this.width, this.height, 0, (ROOM.bottom - ROOM.top) / 2, this.width, this.height);
     const distance = camera.position.distanceTo(controls.target);
     /* As far out as the object allows, or print that lies on a surface flickers. */
-    camera.near = Math.max(0.004, Math.min(0.1, distance * 0.05), camera.position.length() - this.size().length() * 1.6);
+    camera.near = this.shot() ? distance * 0.04 : Math.max(0.004, Math.min(0.1, distance * 0.05), camera.position.length() - this.size().length() * 1.6);
     camera.updateProjectionMatrix();
 
     const facing = controls.getAzimuthalAngle();
@@ -271,8 +278,34 @@ export class Viewer {
     this.point();
   }
 
+  private shot(): Shot | undefined {
+    return this.dress?.shot?.(this.calm && !this.asked);
+  }
+
+  /* Goes where the object wants to be seen from, until the visitor takes over. */
+  private follow(shot: Shot, dt: number) {
+    const { camera, controls } = this;
+    const share = this.calm ? 1 : 1 - Math.exp(-dt * 6);
+    const offset = camera.position.clone().sub(controls.target);
+    const [distance, tilt, turn] = [offset.length(), Math.acos(offset.y / offset.length()), Math.atan2(offset.x, offset.z)];
+    const away = shot.turn - turn;
+    controls.target.lerp(new Vector3(...shot.target), share);
+    offset.setFromSphericalCoords(
+      MathUtils.lerp(distance, MathUtils.lerp(this.fit(), shot.distance, shot.wide), share),
+      MathUtils.lerp(tilt, shot.tilt, share),
+      turn + Math.atan2(Math.sin(away), Math.cos(away)) * share
+    );
+    camera.position.copy(controls.target).add(offset);
+    controls.minDistance = 0;
+    controls.maxDistance = Infinity;
+    controls.autoRotate = false;
+    controls.update(dt);
+  }
+
   private steer(dt: number) {
     const { camera, controls, push } = this;
+    const shot = this.shot();
+    if (shot && !this.touched) return this.follow(shot, dt);
     const ease_ = this.calm ? 1 : Math.min(1, dt * 9);
     const offset = camera.position.clone().sub(controls.target);
     if (push.turn || push.tilt || push.zoom) {
@@ -291,7 +324,7 @@ export class Viewer {
     }
 
     const fit = this.fit();
-    const max = farthest(fit);
+    const max = Math.max(farthest(fit), shot ? shot.distance * 1.4 : 0);
     /* Apart, there is room between the parts, so the camera may come further in. */
     const solid = 1 - 0.7 * ease(this.model?.amount ?? 0);
     const half = (this.model?.half ?? offset).toArray().map((h) => h * solid);
@@ -303,13 +336,17 @@ export class Viewer {
 
     /* The view can be moved off the object, but never lose it; zoomed right out, it returns to the middle. */
     const out = Math.min(1, Math.max(0, (camera.position.distanceTo(controls.target) - fit) / (max - fit)));
-    const reach = this.size().length() * (1.1 - 0.95 * out);
-    const strayed = controls.target.length();
-    if (strayed > reach) {
-      const back = controls.target.clone().multiplyScalar(reach / strayed - 1);
-      controls.target.add(back);
-      camera.position.add(back);
-    }
+    const size = this.size();
+    const distance = camera.position.distanceTo(controls.target);
+    let reach = size.length() * (1.1 - 0.95 * out);
+    /* A scene round the object may be looked at beside it, but not from close by. */
+    if (shot) reach += Math.hypot(...shot.target) * MathUtils.smoothstep(distance, fit * 0.7, Math.max(fit, shot.distance));
+    const target = controls.target.clone().clampLength(0, reach);
+    /* From close by, only what is on the object, or a zoom towards the empty space beside it would end there. */
+    const room = size.multiplyScalar(1 + 3 * MathUtils.smoothstep(distance, fit * 0.3, fit * 0.9));
+    target.clamp(room.clone().negate(), room);
+    camera.position.add(target).sub(controls.target);
+    controls.target.copy(target);
   }
 
   /* Works a part that does something, such as a switch, from the keyboard. */

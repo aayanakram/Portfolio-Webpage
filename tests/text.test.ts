@@ -7,5 +7,10 @@ test("a word with one hyphen stays on one line", () => {
 });
 
 test("a word with several hyphens can break only at the last one", () => {
-  assert.equal(unbroken("Autonomous Search-and-Rescue UAV"), "Autonomous Search-\u2060and-Rescue UAV");
+  assert.equal(unbroken("Autonomous Search-and-Rescue UAV"), "Autonomous Search-\u2060and-Rescue\u00a0UAV");
+});
+
+test("a short last word is not left alone on a line", () => {
+  assert.equal(unbroken("Rescue UAV"), "Rescue\u00a0UAV");
+  assert.equal(unbroken("Flight Controller"), "Flight Controller");
 });

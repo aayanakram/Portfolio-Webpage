@@ -1,5 +1,6 @@
 import { site } from "@/data/site";
 import { skillGroups } from "@/data/skills";
+import { Brief } from "./Brief";
 import { CopyEmail } from "./CopyEmail";
 
 /* About, skills and contact on the last slide. */
@@ -12,6 +13,7 @@ export function Closing() {
           I’m a second year Computer Engineering student at McMaster University focused on projects that connect code and electronics, within
           real-world constraints.
         </p>
+        <Brief />
       </div>
       <div className="closing-contact" id="contact" data-part>
         <p>Open to coop/internship, research, and other engineering opportunities.</p>

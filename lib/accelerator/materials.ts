@@ -69,7 +69,7 @@ const PRESETS: Record<string, Preset> = {
   gunmetal: { color: "#3f4248", metalness: 0.9, roughness: 0.3, clearcoat: 0.4, clearcoatRoughness: 0.2 },
   spaceblack: { color: "#3a3c43", metalness: 0.9, roughness: 0.42 },
   keycap: { color: "#17181c", metalness: 0, roughness: 0.6 },
-  obsidian: { color: "#07080b", metalness: 0, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.02, ior: 1.6 },
+  obsidian: { color: "#0d0813", metalness: 0, roughness: 0.27, envMapIntensity: 0.8, specularColor: "#b9a0d8", clearcoat: 1, clearcoatRoughness: 0.1, sheen: 0.4, sheenColor: "#35234c", sheenRoughness: 0.5, ior: 1.6 },
   blackcarbon: { color: "#15161b", metalness: 0.3, roughness: 0.36, clearcoat: 1, clearcoatRoughness: 0.08, pattern: "weave", size: 3.4 },
   silicon: { color: "#3d4460", metalness: 0.7, roughness: 0.22, clearcoat: 0.6, clearcoatRoughness: 0.1 },
   oxide: { color: "#5a668f", metalness: 0.15, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.05, iridescence: 0.7, iridescenceIOR: 1.6 },

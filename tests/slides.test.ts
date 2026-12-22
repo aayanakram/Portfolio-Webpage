@@ -6,9 +6,9 @@ import { WheelGesture } from "../lib/slides/wheel.ts";
 
 const SCREEN = 800;
 
-test("the opening rests once for each of its steps, and each section once at its top", () => {
-  const blocks = [{ top: 0, height: 3200, steps: 3 }, { top: 3200, height: 800 }, { top: 4000, height: 800 }];
-  assert.deepEqual(layoutStops(blocks, SCREEN, 100, 4000), [0, 800, 1600, 2400, 3200, 4000]);
+test("each section that fits the screen is one stop", () => {
+  const blocks = [0, 800, 1600].map((top) => ({ top, height: 800 }));
+  assert.deepEqual(layoutStops(blocks, SCREEN, 100, 1600), [0, 800, 1600]);
 });
 
 test("a section taller than the screen can be read to its end, with some overlap between stops", () => {
@@ -54,7 +54,7 @@ type Event = { delta: number; time: number };
 const every = (gap: number, deltas: number[]): Event[] => deltas.map((delta, i) => ({ delta, time: 1000 + i * gap }));
 
 /* Feeds events and returns the steps taken. The page is busy for `glide` ms after each step. */
-function playAll(events: Event[], glide = 900) {
+function playAll(events: Event[], glide = 800) {
   const wheel = new WheelGesture();
   let free = -Infinity;
   let steps = 0;
@@ -66,7 +66,7 @@ function playAll(events: Event[], glide = 900) {
   }
   return steps;
 }
-const play = (deltas: number[], gap = 16, glide = 900) => playAll(every(gap, deltas), glide);
+const play = (deltas: number[], gap = 16, glide = 800) => playAll(every(gap, deltas), glide);
 
 test("one turn of the wheel is one slide, whatever the mouse is set to", () => {
   for (const size of [4, 40, 100, 120, 600]) assert.equal(play([size]), 1, `wheel delta ${size}`);
@@ -82,17 +82,32 @@ test("a touchpad flick is one slide, however hard, and its glide afterwards adds
   }
 });
 
-test("a second flick counts even while the first one is still gliding", () => {
-  const flick = [10, 40, 80, ...Array.from({ length: 30 }, (_, i) => 80 * 0.92 ** i)];
+test("a second flick counts once the page has come to rest, also while the first still sends events", () => {
+  const flick = [10, 40, 80, ...Array.from({ length: 60 }, (_, i) => 80 * 0.95 ** i)];
   assert.equal(play([...flick, ...flick]), 2);
+  /* While the page is still turning, it does not. */
+  assert.equal(play([...flick.slice(0, 20), ...flick]), 1);
 });
 
-test("a wheel that keeps turning goes on at a steady pace, one slide after another", () => {
-  assert.equal(play(Array(100).fill(100), 30, 900), 4);
+test("a wheel that keeps turning is one slide, however long, fast or slow", () => {
+  for (const gap of [8, 30, 90, 200]) for (const size of [4, 100, 600]) assert.equal(play(Array(200).fill(size), gap), 1, `every ${gap} ms, wheel delta ${size}`);
+  /* The same by the page, as some mice and settings scroll. */
+  assert.equal(play(Array(12).fill(900), 60), 1);
 });
 
-test("turning back takes effect at once", () => {
-  assert.equal(play([100, 100, -100], 30), 0);
+test("a wheel that is turned again after a pause goes to the next slide", () => {
+  const turns = [0, 1100, 2200].flatMap((from) => every(40, [100, 100, 100]).map(({ delta, time }) => ({ delta, time: time + from })));
+  assert.equal(playAll(turns), 3);
+});
+
+test("a long scroll with two fingers that slows down and speeds up a little is one slide", () => {
+  const wavy = Array.from({ length: 400 }, (_, i) => 40 + 14 * Math.sin(i / 15));
+  assert.equal(play(wavy, 8), 1);
+});
+
+test("turning back goes back, once the page has come to rest", () => {
+  assert.equal(play([100, 100, -100], 30), 1);
+  assert.equal(playAll([...every(30, [100, 100]), { delta: -100, time: 2200 }]), 0);
 });
 
 /* A browser that is busy makes one event of several: their sizes added up, at the time of the last. */
@@ -125,7 +140,7 @@ test("a flick is one slide when its events come at uneven times", () => {
 test("a second flick counts when the browser merges some of its events", () => {
   for (let seed = 1; seed <= 200; seed++) {
     const random = seeded(seed * 7919);
-    const twice = [...glideOff(60).slice(0, 60), ...glideOff(60)];
+    const twice = [...glideOff(60).slice(0, 110), ...glideOff(60)];
     assert.equal(playAll(merged(every(8, twice), 3, random)), 2, `seed ${seed}`);
   }
 });

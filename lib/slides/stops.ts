@@ -2,8 +2,6 @@
 export type Block = {
   top: number;
   height: number;
-  /* The opening stays in view for this many extra screens while its animation moves on. */
-  steps?: number;
   /* Parts that belong together, in order: where the page rests to show one from its start, and where it ends. */
   parts?: { at: number; end: number }[];
 };
@@ -19,11 +17,7 @@ const CLOSE = 0.22;
  */
 export function layoutStops(blocks: Block[], screen: number, overlap: number, end: number) {
   const stops: number[] = [];
-  for (const { top, height, steps, parts = [] } of blocks) {
-    if (steps !== undefined) {
-      for (let i = 0; i <= steps; i++) stops.push(top + i * screen);
-      continue;
-    }
+  for (const { top, height, parts = [] } of blocks) {
     stops.push(top);
     const last = top + height - screen;
     for (let at = top; last - at > 1; ) {

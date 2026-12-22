@@ -6,6 +6,8 @@ export type Entry = {
   id: string;
   /* One of the five on the ring. The rest come after them. */
   main: boolean;
+  /* Only a name on the last slide, instead of a place in the list. */
+  brief?: boolean;
   kind: "project" | "experience";
   /* The role for a job, the name for a project. */
   title: string;
@@ -17,8 +19,6 @@ export type Entry = {
   object: string;
   /* File name of the 3D object in public/models and of its picture in public/stills. */
   model: string;
-  /* In one sentence, for the simple view. */
-  line: string;
   summary: string[];
   specs?: [name: string, value: string][];
   tags: string[];
@@ -31,7 +31,7 @@ export type Entry = {
   try?: string;
 };
 
-type Shown = Pick<Entry, "id" | "sub" | "line" | "object" | "model"> & Partial<Entry>;
+type Shown = Pick<Entry, "id" | "sub" | "object" | "model"> & Partial<Entry>;
 
 const project = (slug: string) => projects.find((one) => one.slug === slug) as Project;
 const job = (organisation: string) => experiences.find((one) => one.organisation === organisation) as Experience;
@@ -48,13 +48,16 @@ function fromJob(organisation: string, shown: Omit<Shown, "sub"> & { sub?: strin
 
 const lab = job("ETF Lab · Faculty of Engineering, McMaster University");
 const radar = project("drone-tracking-research");
+const kaizen = job("Kaizen Radical");
+const iot = project("industrial-iot");
+
+const sentences = (text: string) => text.split(/(?<=\.) /);
 
 /* In the order in which the page shows them. */
 export const entries: Entry[] = [
   {
     id: "drone-tracking-research",
     kind: "experience",
-    line: "A MATLAB pipeline that rebuilds drone flight paths from simulated radar detections and sorts seven manoeuvres with 80.6% accuracy.",
     main: true,
     title: radar.title,
     sub: "ETF Lab, McMaster University",
@@ -70,7 +73,6 @@ export const entries: Entry[] = [
   },
   fromProject({
     id: "stm32-flight-controller",
-    line: "A custom STM32F405 flight controller, designed in Altium, assembled and brought up, with real-time firmware in C and C++.",
     main: true,
     sub: "Custom board and firmware",
     object: "Flight controller circuit board",
@@ -78,7 +80,6 @@ export const entries: Entry[] = [
   }),
   fromProject({
     id: "autonomous-uav",
-    line: "A 10-inch autonomous search-and-rescue drone with GPS navigation and a companion computer for onboard human detection.",
     main: true,
     sub: "10-inch custom drone",
     object: "10-inch search-and-rescue drone",
@@ -99,85 +100,81 @@ export const entries: Entry[] = [
   }),
   fromJob("McMaster EcoCAR", {
     id: "mcmaster-ecocar",
-    line: "A Python telemetry logger and CAN decoder that record the car's data and plot it live during testing.",
     main: true,
     object: "Grey Chevrolet Blazer EV SS",
     model: "car",
   }),
   fromJob("IEEE McMaster", {
     id: "ieee-mcmaster",
-    line: "Object detection, 3D localisation and grasp planning for the McMaster IEEE Bionic Arm.",
     main: true,
-    object: "Humanoid robot that has recognised the mug in its hand",
-    model: "humanoid",
+    object: "Bionic forearm and hand with a camera in its palm",
+    model: "bionic",
   }),
 
-  fromProject({
-    id: "glxy-news",
-    line: "A publishing platform for mobile esports, with newsroom roles and articles that move from Draft to Review to Published.",
-    sub: "Mobile esports publishing platform",
-    object: "MacBook Pro showing the GLXY News website",
-    model: "macbook",
+  fromJob("Kaizen Radical", {
+    id: "kaizen-radical",
+    object: "Desktop station with a knob, buttons and status lights",
+    model: "station",
+    summary: [kaizen.description ?? "", ...sentences(iot.summary)],
+    tags: iot.tags,
+    repo: iot.githubUrl,
+  }),
+  fromJob("Stealth Startup (NDA)", {
+    id: "stealth-startup",
+    object: "Smooth cube of black obsidian",
+    model: "box",
+    try: "Open the cube",
   }),
   fromProject({
     id: "discrete-logic-adder",
-    line: "A 4-bit adder built from discrete 74-series logic chips, with an Arduino checking the results in real time.",
     sub: "Built from 74-series logic chips",
     object: "Breadboard adder wired to an Arduino",
     model: "adder",
     demo: "adder",
   }),
-  fromProject({
-    id: "industrial-iot",
-    line: "ESP32-S3 stations that read buttons, rotary encoders and analog inputs, update status lights, and connect to Odoo over Wi-Fi.",
-    sub: "ESP32-S3 stations connected to Odoo",
-    object: "Desktop station with a knob, buttons and status lights",
-    model: "station",
-  }),
-  fromJob("Kaizen Radical", {
-    id: "kaizen-radical",
-    line: "Firmware and system architecture for modular IoT-connected visual management stations.",
-    object: "ESP32-S3 development board",
-    model: "esp",
-  }),
-  fromJob("Stealth Startup (NDA)", {
-    id: "stealth-startup",
-    line: "Embedded computer vision for mobile object-detection platforms and edge AI deployment.",
-    object: "Sealed box of obsidian and black carbon",
-    model: "box",
-    try: "Open the box",
-  }),
+
   fromJob("IT Rapid Support Inc.", {
     id: "it-rapid-support",
-    line: "Cybersecurity research, AI security testing, and technical analysis of IT systems and services.",
-    object: "Monitor running security checks on a website",
+    brief: true,
+    object: "Monitor showing a shield that stops attacks",
     model: "webtest",
   }),
   fromJob("NGF Europe", {
     id: "ngf-europe",
-    line: "Research into automation and robotics to reduce manufacturing emissions.",
+    brief: true,
     object: "Low-emission factory that gives off only clear steam",
     model: "factory",
   }),
   fromJob("STFC @ Daresbury Labs", {
     id: "stfc-daresbury",
-    line: "Ultra-high-vacuum systems for the LHC, accelerator maintenance, and electromagnetic simulation.",
+    brief: true,
     object: "Vacuum chamber cut open to show the beam screen",
     model: "vacuum",
   }),
   fromJob("Arm", {
     id: "arm",
-    line: "Embedded systems, telemetry, RF communication, and collision-warning concepts for satellite systems.",
+    brief: true,
     object: "Arm processor chip in layers",
     model: "chip",
   }),
   fromJob("Siemens", {
     id: "siemens",
-    line: "Electromechanical simulations and digital-twin concepts using Siemens Simcenter.",
+    brief: true,
     object: "Electric motor beside its wireframe twin",
     model: "motor",
+  }),
+  fromProject({
+    id: "glxy-news",
+    brief: true,
+    sub: "Mobile esports publishing platform",
+    object: "MacBook Pro showing the GLXY News website",
+    model: "macbook",
   }),
 ];
 
 export const mainEntries = entries.filter((entry) => entry.main);
-export const otherEntries = entries.filter((entry) => !entry.main);
+export const otherEntries = entries.filter((entry) => !entry.main && !entry.brief);
+export const briefEntries = entries.filter((entry) => entry.brief);
+
+/* For the lists. The window has the whole date. */
+export const year = (entry: Entry) => entry.date.match(/\d{4}/g)?.at(-1);

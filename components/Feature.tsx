@@ -3,6 +3,7 @@
 import type { Entry } from "@/data/entries";
 import { unbroken } from "@/lib/text";
 import { useActions } from "./Accelerator";
+import { NextButton } from "./NextButton";
 import { RepoLink } from "./RepoLink";
 import { Still } from "./Still";
 
@@ -14,15 +15,18 @@ export function Feature({ entry }: { entry: Entry }) {
       <Still model={entry.model} alt="" />
       <div className="feature-text">
         <h2 id={`${entry.id}-title`}>{unbroken(entry.title)}</h2>
-        <p>{unbroken(entry.sub)}</p>
-        <p className="date">
-          {entry.date}
+        <div className="facts">
+          <div>
+            <p>{unbroken(entry.sub)}</p>
+            <p className="date">{entry.date}</p>
+          </div>
           {entry.repo && <RepoLink href={entry.repo} title={entry.title} />}
-        </p>
+        </div>
         <button type="button" className="button" onClick={() => open(entry.id)} aria-haspopup="dialog" aria-label={`View details of ${entry.title}`}>
           View details
         </button>
       </div>
+      <NextButton />
     </section>
   );
 }

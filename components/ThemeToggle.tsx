@@ -4,7 +4,7 @@
 const GROUND = { dark: "#000000", light: "#e9ecf1" };
 
 /*
- * Switch between dark and light mode. The mode lives on <html data-theme>, set
+ * Switch between dark and light mode, shown as the mode that a press leads to. The mode lives on <html data-theme>, set
  * before the first paint by the small script in app/layout.tsx, so this button
  * only has to change it and remember the choice.
  */
@@ -28,9 +28,14 @@ export function ThemeToggle({ still = false }: { still?: boolean }) {
   };
 
   return (
-    <button type="button" className="theme-toggle" onClick={toggle}>
-      <span className="theme-light">Light mode</span>
-      <span className="theme-dark">Dark mode</span>
+    <button type="button" className="round-button theme-toggle" onClick={toggle}>
+      <svg className="theme-light" viewBox="0 0 24 24" role="img" aria-label="Light mode">
+        <circle cx="12" cy="12" r="4.25" />
+        <path d="M12 2.5v2.25M12 19.25v2.25M2.5 12h2.25M19.25 12h2.25M5.28 5.28l1.6 1.6M17.12 17.12l1.6 1.6M5.28 18.72l1.6-1.6M17.12 6.88l1.6-1.6" />
+      </svg>
+      <svg className="theme-dark" viewBox="0 0 24 24" role="img" aria-label="Dark mode">
+        <path d="M20.25 14.2A8.5 8.5 0 0 1 9.8 3.75a8.5 8.5 0 1 0 10.45 10.45Z" />
+      </svg>
     </button>
   );
 }

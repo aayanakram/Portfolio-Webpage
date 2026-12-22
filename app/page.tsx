@@ -7,12 +7,14 @@ import { Navbar } from "@/components/Navbar";
 import { Opening } from "@/components/Opening";
 import { Others } from "@/components/Others";
 import { mainEntries } from "@/data/entries";
+import { site } from "@/data/site";
 
 export default function Home() {
   return (
     <Accelerator>
       <Navbar />
       <main>
+        <h1 className="unseen">{site.name}</h1>
         <Opening />
         <div className="work" id="main">
           <Lens />
