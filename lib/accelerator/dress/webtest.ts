@@ -1,7 +1,7 @@
 import { Vector3 } from "three";
 import type { ObjectModel } from "../model.ts";
 import { AMBER, BEAM, VIOLET } from "../materials.ts";
-import type { Dress, Size } from "./index.ts";
+import type { Dress } from "./index.ts";
 import { chance, Extras, lamp, Screen, smooth, X } from "./kit.ts";
 
 type Box = [x: number, y: number, width: number, height: number];
@@ -22,9 +22,9 @@ const OUT = new Vector3(-Math.sin((16 * Math.PI) / 180), -Math.cos((16 * Math.PI
 const REQUESTS = 9;
 
 /* A website under test, one check after another, with a shield that lets ordinary requests through and stops the others. */
-export function webtest(model: ObjectModel, size: Size): Dress {
+export function webtest(model: ObjectModel): Dress {
   const [monitor] = model.tagged("monitor");
-  const screen = new Screen(model, monitor, [597, 336], size === "small" ? 1.2 : 2.6, (mesh) => {
+  const screen = new Screen(model, monitor, [597, 336], 2.6, (mesh) => {
     mesh.rotateOnAxis(X, Math.PI / 2);
     mesh.position.set(0, 0.05, 333);
   });
@@ -67,7 +67,7 @@ export function webtest(model: ObjectModel, size: Size): Dress {
       ripple.material.opacity = calm ? 0 : shown * hit;
       keyhole.forEach((light) => light(1 + hit * 1.6));
 
-      const frame = calm ? 0 : Math.floor(time * (size === "small" ? 12 : 24));
+      const frame = calm ? 0 : Math.floor(time * 24);
       if (frame === drawn) return;
       drawn = frame;
       screen.draw((c, w, h) => paint(c, w, h, calm ? EACH * 3.6 : time));

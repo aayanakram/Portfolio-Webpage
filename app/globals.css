@@ -6,7 +6,6 @@
   --buff: #e9c69d;
 
   --panel: 11 15 30;
-  --raised: 22 28 50;
   --strong: #ffffff;
   --text: #ffffff;
   --muted: #c4cbde;
@@ -15,9 +14,12 @@
   --line: rgb(196 203 222 / 0.2);
   --line-strong: rgb(196 203 222 / 0.42);
 
-  --sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --sans: var(--font-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-  --edge: clamp(1.25rem, 5vw, 5.5rem);
+  /* Every line of text on the page begins here. On a very wide screen the content stays together. */
+  --edge: max(clamp(1.25rem, 5vw, 5.5rem), (100vw - 120rem) / 2);
+  /* The ring beside the slides. */
+  --lens: min(82svh, 46vw, 62rem);
   --nav: 4.25rem;
   --ease: cubic-bezier(0.23, 1, 0.32, 1);
 
@@ -30,7 +32,6 @@
 :root[data-theme="light"] {
   --ground: 233 236 241;
   --panel: 246 247 250;
-  --raised: 226 230 238;
   --strong: #10182e;
   --text: #10182e;
   --muted: #414b66;
@@ -76,25 +77,29 @@ img { display: block; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
 ::selection { background: var(--blue); color: #ffffff; }
 
-h1, h2, h3 { font-weight: 600; line-height: 1.15; text-wrap: balance; }
+h1, h2, h3 { font-weight: 500; line-height: 1.1; text-wrap: balance; }
 /* No single word alone on a last line. */
 p, li, dd { text-wrap: pretty; }
 
+/* For screen readers only. */
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
 /* ---- Buttons ---- */
 
-.button, .round-button, .pill {
-  border: 1px solid var(--line-strong);
-  background: rgb(var(--ground) / 0.55);
+.button, .round-button {
+  border: 1px solid transparent;
+  background: none;
   color: var(--strong);
   transition: background-color 150ms var(--ease), border-color 150ms var(--ease), color 150ms var(--ease), transform 150ms var(--ease);
 }
-.button:active, .round-button:active, .pill:active { transform: scale(0.97); }
+.button:active, .round-button:active { transform: scale(0.97); }
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: 2.75rem;
   padding: 0.5rem 1.25rem;
+  border-color: var(--line-strong);
   border-radius: 0.5rem;
   font-weight: 500;
   line-height: 1.2;
@@ -107,32 +112,10 @@ p, li, dd { text-wrap: pretty; }
 .button:focus-visible { border-radius: 0.5rem; }
 
 .round-button { display: inline-grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; border-radius: 50%; }
-.round-button:hover { border-color: var(--accent); color: var(--accent); }
+.round-button:hover, .window-bar .button:not(.button-main):hover { background: var(--line); }
 .round-button:focus-visible { border-radius: 50%; }
 .round-button svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .round-button svg .solid { fill: currentColor; stroke: none; }
-
-/* The two buttons with a small drawing: All entries and Simple view. */
-.pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 2.75rem;
-  padding: 0.25rem 1rem 0.25rem 0.375rem;
-  border-radius: 999px;
-  background: rgb(var(--ground) / 0.82);
-  font-size: 0.95rem;
-  font-weight: 500;
-  line-height: 1.2;
-  text-decoration: none;
-  white-space: nowrap;
-}
-.pill:hover { border-color: var(--accent); }
-.pill:focus-visible { border-radius: 999px; }
-.pill svg { width: 2.125rem; height: 2.125rem; }
-.pill line { stroke: var(--dim); stroke-width: 2.4; stroke-linecap: round; }
-.pill line.is-here { stroke: var(--accent); stroke-width: 3.4; }
-.pill:hover line { stroke: var(--accent); }
 
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
 
@@ -175,54 +158,21 @@ main { overflow-x: clip; }
 
 :root[data-theme="light"] .still-dark, :root:not([data-theme="light"]) .still-light { display: none; }
 
-/* What waits until the collision has happened. */
-.nav-shell, .opening-words, .opening .port, .ring-button { transition: opacity 500ms ease, visibility 0s, transform 300ms var(--ease); }
-[data-view="ring"] :is(.nav-shell, .opening-words, .opening .port, .ring-button) { opacity: 0; visibility: hidden; transition: opacity 250ms ease, visibility 0s 250ms; }
-
 /* ---- Header ---- */
 
 .nav-shell {
   position: fixed;
   inset: 0 0 auto;
   z-index: 20;
-  background: linear-gradient(rgb(var(--ground)) 72%, transparent);
+  background: linear-gradient(rgb(var(--ground)) 75%, transparent);
+  transition: opacity 500ms ease, visibility 0s;
 }
-.nav {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.5rem;
-  height: var(--nav);
-  padding-inline: var(--edge);
-}
-.brand { display: grid; align-items: center; min-height: 2.75rem; color: var(--accent); font-weight: 600; text-decoration: none; white-space: nowrap; }
-.nav-links { display: flex; gap: 1.5rem; margin-left: auto; }
-.nav-links a { display: grid; align-items: center; min-height: 2.75rem; color: var(--muted); font-size: 0.95rem; text-decoration: none; white-space: nowrap; }
-.nav-links a:hover, .nav-links a.is-active { color: var(--strong); }
-.nav-links a.is-active { box-shadow: inset 0 -2px 0 -0.5px var(--accent); }
-.nav-menu-button, .nav-all { display: none; }
-.theme-toggle { display: grid; flex: none; place-items: center; width: 2.75rem; height: 2.75rem; margin: 0 -0.75rem; border: 0; border-radius: 50%; background: none; color: var(--muted); }
-.theme-toggle:hover { color: var(--strong); }
-.theme-toggle svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-/* The picture shows the mode that a press leads to. */
-:root[data-theme="light"] .theme-sun, :root:not([data-theme="light"]) .theme-moon { display: none; }
-
-/* ---- One entry in its circle ---- */
-
-.port-disc { position: relative; width: var(--disc); aspect-ratio: 1; border-radius: 50%; cursor: pointer; }
-/* The stage draws the object and the circle behind it. This is only the edge that lights up. */
-.port-disc::after { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 2px var(--accent); opacity: 0; transition: opacity 150ms var(--ease); }
-.port:hover .port-disc::after, .port:has(.port-title button:focus-visible) .port-disc::after { opacity: 1; }
-.port-disc img { width: 100%; height: 100%; }
-[data-stage="on"] .port-disc:not([data-still]) img, [data-stage="wait"] .port-disc img { display: none; }
-[data-stage="off"] .port-disc, .port-disc[data-still] { background: rgb(var(--panel)); }
-
-.port-text { display: grid; gap: 0.25rem; color: var(--muted); font-size: 0.95rem; line-height: 1.35; }
-.port-text > * { text-wrap: balance; }
-.port .port-title { color: var(--strong); font-size: 1.0625rem; line-height: 1.25; }
-.port .port-title button { border: 0; background: none; font-weight: 600; text-align: inherit; }
-.port .port-title button:hover { color: var(--accent); }
-.port-date { color: var(--dim); font-variant-numeric: tabular-nums; }
+/* It waits until the collision has happened. */
+[data-view="ring"] .nav-shell { opacity: 0; visibility: hidden; transition: opacity 250ms ease, visibility 0s 250ms; }
+.nav { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; height: var(--nav); padding-inline: var(--edge); }
+.nav a { display: grid; align-items: center; min-height: 2.75rem; color: var(--muted); text-decoration: none; white-space: nowrap; }
+.nav a:hover { color: var(--strong); }
+.nav .brand { color: var(--strong); font-weight: 600; }
 
 /* As tall as the text it stands beside, but with room for a finger. */
 .repo-link { position: relative; display: inline-block; margin-left: 0.5em; color: var(--strong); line-height: 1; vertical-align: -0.12em; }
@@ -232,141 +182,84 @@ main { overflow-x: clip; }
 
 /* ---- Opening ---- */
 
-.opening { position: relative; height: calc((var(--steps) + 1) * 100svh); }
-[data-stage="off"] .opening { height: 200svh; }
-.opening-view {
-  /* The circles' size, and half the width and height of the ring that joins them. */
-  --disc: clamp(8rem, min(25svh, 17vw), 19rem);
-  --high: calc((100svh - var(--nav) - 2.25rem - var(--disc)) / 1.809);
-  --wide: max(calc(var(--high) * 1.04), min(17.5rem, 20vw));
-  --middle: calc(var(--nav) + 0.5rem + var(--disc) / 2 + var(--high));
-  position: sticky;
-  top: 0;
-  height: 100svh;
-  overflow: hidden;
-}
-.bare-ring {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: min(92svh, 92vw);
-  aspect-ratio: 1;
-  transform: translate(-50%, -50%);
-}
-.bare-ring img { width: 100%; height: 100%; }
-[data-stage="on"] .bare-ring img, html:not([data-view="ring"]) .bare-ring img { visibility: hidden; opacity: 0; transition: opacity 400ms ease, visibility 0s 400ms; }
-.enter { position: absolute; inset: 0; z-index: 2; display: none; border: 0; background: none; }
+.opening { height: calc(var(--steps) * 100svh); }
+[data-stage="off"] .opening { height: 100svh; }
+.opening-view { position: sticky; top: 0; height: 100svh; overflow: hidden; }
+/* The ring, until the stage draws it. */
+.bare-ring { position: absolute; top: 50%; left: 50%; width: calc(80 * min(1svh, 1vw)); aspect-ratio: 1; border: 1px solid var(--line-strong); border-radius: 50%; transform: translate(-50%, -50%); }
+[data-stage="on"] .bare-ring { display: none; }
+.enter { position: absolute; inset: 0; display: none; width: 100%; border: 0; background: none; }
 [data-view="ring"] .enter { display: block; }
 .enter:focus-visible { outline-offset: -6px; }
 
-.orbit { position: absolute; pointer-events: none; top: var(--middle); left: 50%; width: calc(var(--wide) * 2); height: calc(var(--high) * 2); transform: translate(-50%, -50%); }
-[data-stage="off"]:not([data-view="ring"]) .orbit { border: 3px solid var(--blue); border-radius: 50%; }
+/* ---- One slide for each main entry, and the ring that stays beside them ---- */
 
-.opening-words { position: absolute; top: var(--middle); left: 50%; width: min(calc(var(--wide) * 1.9 - var(--disc) - 2rem), 26rem); text-align: center; transform: translate(-50%, -50%); }
-.opening-words h1 { font-size: clamp(2.25rem, 1rem + 5svh, 3.5rem); }
-.opening-words p { margin-top: 0.75rem; color: var(--muted); font-size: clamp(1rem, 0.85rem + 0.8svh, 1.25rem); line-height: 1.45; text-wrap: balance; }
+.work { display: grid; grid-template-columns: minmax(0, 1fr); }
+.beside { grid-area: 1 / 1 / 3 / 2; }
+.features { grid-area: 1 / 1; }
+.others { grid-area: 2 / 1; }
+/* The ring under these can be pressed. */
+.features, .others { position: relative; pointer-events: none; }
+.feature-text, .others-list { pointer-events: auto; }
+.beside-view { position: sticky; top: 0; height: 100svh; }
+.lens, .feature img, .others > img { position: absolute; top: calc(50svh + var(--nav) / 4 - var(--lens) / 2); right: var(--edge); width: var(--lens); height: var(--lens); }
+.lens { border-radius: 50%; cursor: pointer; }
+[data-stage="off"] .lens { border: 1px solid var(--line-strong); }
+.feature img, .others > img { padding: 8%; }
+/* The stage draws the objects. */
+[data-stage="on"] :is(.feature:not([data-still]), .others) > img, [data-stage="wait"] :is(.feature, .others) > img { display: none; }
 
-/* The first at the top, the others a fifth of a turn further each, clockwise. */
-.opening .port {
-  position: absolute;
-  top: calc(var(--middle) - var(--disc) / 2 + var(--sin) * var(--high));
-  left: calc(50% - var(--disc) / 2 + var(--cos) * var(--wide));
-  width: var(--disc);
-}
-.opening .port[data-place="0"] { --cos: 0; --sin: -1; }
-.opening .port[data-place="1"] { --cos: 0.951; --sin: -0.309; }
-.opening .port[data-place="2"] { --cos: 0.588; --sin: 0.809; }
-.opening .port[data-place="3"] { --cos: -0.588; --sin: 0.809; }
-.opening .port[data-place="4"] { --cos: -0.951; --sin: -0.309; }
-/* The words stand outside the ring, beside their circle. */
-.opening .port-text { position: absolute; top: 50%; left: calc(100% + 1.25rem); width: min(18rem, calc(50vw - var(--edge) - var(--cos) * var(--wide) - var(--disc) / 2 - 1.25rem)); transform: translateY(-50%); }
-/* Beside the top circle the ring slopes down past the middle, so these words sit above it. */
-.opening .port:where([data-place="0"]) .port-text { top: 0; transform: none; }
-.opening .port:is([data-place="3"], [data-place="4"]) .port-text { right: calc(100% + 1.25rem); left: auto; width: min(18rem, calc(50vw - var(--edge) + var(--cos) * var(--wide) - var(--disc) / 2 - 1.25rem)); justify-items: end; text-align: right; }
+/* "Search-and-Rescue UAV" fits on one line beside the ring. */
+h2 { font-size: clamp(1.75rem, 3.8vw - 0.3rem, 4rem); }
+.feature { position: relative; display: grid; align-content: end; min-height: 100svh; padding: calc(var(--nav) + 1rem) var(--edge) clamp(2.5rem, 14svh, 8.5rem); }
+.feature-text { max-width: calc(100% - var(--lens) - 3rem); color: var(--muted); font-size: 1.125rem; line-height: 1.45; }
+.feature-text h2 { color: var(--strong); }
+.feature-text p { margin-top: 0.75rem; }
+.feature-text .date { margin-top: 0.25rem; }
+.feature-text .button { margin-top: 1.75rem; font-size: 1rem; }
+.date { color: var(--dim); font-variant-numeric: tabular-nums; }
 
-/* ---- More projects and experience ---- */
+/* ---- Everything else ---- */
 
-.others {
-  /* Two rows of circles with up to four lines under each fit on one screen. */
-  --disc: clamp(6rem, min((100svh - 33rem) / 2, 14.5vw), 15rem);
-  --gap: 1.5rem;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  gap: clamp(1.25rem, 3.5svh, 2.5rem);
-  min-height: 100svh;
-  /* Clear of the button in the corner. */
-  padding: calc(var(--nav) + 1rem) var(--edge) 5.75rem;
-}
-h2 { font-size: clamp(1.75rem, 1.2rem + 1.8vw, 2.75rem); }
-.others-line { position: relative; display: grid; grid-auto-rows: 1fr; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--gap); }
-.others .port { position: relative; display: grid; align-content: start; justify-items: center; gap: 0.75rem; text-align: center; }
-/* The beam line fades out behind the words. */
-.others .port-text { justify-items: center; padding: 0 0.25rem; background: rgb(var(--ground)); box-shadow: 0 0 1rem 0.75rem rgb(var(--ground)); }
-/* Runs through the middle of both rows of circles. */
-.line {
-  --column: calc((100% - 4 * var(--gap)) / 5);
-  position: absolute;
-  top: calc(var(--disc) / 2);
-  bottom: calc((100% - var(--gap)) / 2 - var(--disc) / 2);
-  left: calc(var(--column) / 2 - 3.5rem);
-  right: calc(var(--column) / 2 - 3.5rem);
-}
-[data-stage="off"] .line { border: 3px solid var(--blue); border-radius: 999px; }
+.others { display: grid; min-height: 100svh; padding: calc(var(--nav) + 0.5rem) var(--edge) 1rem; }
+.others-list { grid-area: 1 / 1; align-self: center; width: calc(100% - var(--lens) - 3rem); }
+/* Stays while a long list goes past it, as the ring does. */
+.others > img { position: sticky; right: auto; grid-area: 1 / 1; justify-self: end; }
+.others h2, .closing h2 { font-size: clamp(1.75rem, 1.2rem + 1.4vw, 2.5rem); }
+.others ul { margin-top: clamp(0.5rem, 2.5svh, 1.5rem); }
+/* All ten fit on one slide from a height of about 650 pixels. */
+.others li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 1.5rem; padding: clamp(0.1875rem, (100svh - 41rem) / 20, 0.75rem) 0; color: var(--dim); font-size: 0.95rem; line-height: 1.3; }
+.others li button { justify-self: start; border: 0; background: none; color: var(--muted); font-size: 1.125rem; text-align: left; }
+/* The title's button covers the whole row. */
+.others li button::after { content: ""; position: absolute; inset: 0; }
+.others li button:focus-visible { outline: none; }
+.others li button:focus-visible::after { border-radius: 4px; outline: 2px solid var(--accent); outline-offset: -2px; }
+.others li:is(:hover, .is-picked) button { color: var(--strong); }
+.others .date { grid-area: 1 / 2; }
+.others .repo-link { z-index: 1; }
 
-/* ---- About, skills and contact ---- */
-
-/* One slide with three rows of the same columns. The footer is on it too. */
-.closing { display: grid; align-content: center; gap: clamp(2rem, 6.5svh, 4.5rem); min-height: calc(100svh - var(--footer)); padding: calc(var(--nav) + 1rem) var(--edge) 2rem; }
-.band { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.8fr); gap: 1rem 3rem; }
-.columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 3rem; }
-.about-copy { display: grid; align-content: start; gap: 0.75rem; }
-.facts:not(.columns) { display: grid; align-content: start; gap: 1.25rem; }
-.facts dt { color: var(--accent); font-weight: 600; }
-.facts ul { display: flex; flex-wrap: wrap; gap: 0 1rem; margin-top: 0.25rem; }
-.contact p { max-width: 34ch; font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.625rem); line-height: 1.35; }
-.contact-email { min-height: 2.75rem; margin: 0.5rem 0 1rem; border: 0; background: none; color: var(--accent); font-size: 1.125rem; text-decoration: underline; text-underline-offset: 0.25em; overflow-wrap: anywhere; }
+/* ---- About, contact and skills ---- */
 
 :root { --footer: 2.75rem; }
-.footer {
-  display: flex;
-  align-items: center;
-  gap: 0 1.5rem;
-  min-height: var(--footer);
-  padding: 0 var(--edge);
-  border-top: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 0.95rem;
-}
-.footer p { text-wrap: balance; }
+/* One slide, with the footer on it. */
+.closing { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-content: space-evenly; gap: 2.5rem 3rem; min-height: calc(100svh - var(--footer)); padding: calc(var(--nav) + 1rem) var(--edge) 2rem; color: var(--muted); }
+.closing-about, .closing-contact { grid-column: span 2; max-width: 36rem; font-size: 1.125rem; }
+.closing h2 { color: var(--strong); }
+.closing-about p { margin-top: 1rem; }
+.email { min-height: 2.75rem; border: 0; background: none; color: var(--strong); text-decoration: underline; text-underline-offset: 0.25em; overflow-wrap: anywhere; }
+.closing-links { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
+.closing-links a { display: grid; align-items: center; min-height: 2.75rem; color: var(--strong); text-underline-offset: 0.25em; }
+.closing-skills { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; gap: 1.5rem 3rem; }
+.closing dt { color: var(--strong); font-weight: 500; }
+.closing dd { margin-top: 0.25rem; }
+
+.footer { display: flex; align-items: center; gap: 0 1.5rem; min-height: var(--footer); padding: 0 var(--edge); color: var(--muted); font-size: 0.95rem; }
+.footer p { margin-right: auto; white-space: nowrap; }
 .footer a { display: grid; align-items: center; min-height: var(--footer); white-space: nowrap; }
-
-/* ---- All entries ---- */
-
-.ring-button { position: fixed; right: clamp(0.75rem, 2.4vw, 2rem); bottom: clamp(0.75rem, 2.4vw, 1.75rem); z-index: 15; }
-[data-end] .ring-button { transform: translateY(calc(-1 * var(--footer))); }
-
-.entry-list {
-  width: min(56rem, calc(100% - 2rem));
-  max-height: min(46rem, calc(100dvh - 2rem));
-  margin: auto;
-  padding: 1.5rem clamp(1rem, 3vw, 2.25rem) 2rem;
-  border: 0;
-  border-radius: 1rem;
-  background: rgb(var(--panel));
-  color: var(--text);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-.entry-list::backdrop, .window::backdrop { background: rgb(0 0 0 / 0.6); }
-:root[data-theme="light"] :is(.entry-list, .window)::backdrop { background: rgb(40 50 80 / 0.4); }
-.entry-list-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
-.entry-list-head h2 { font-size: 1.625rem; }
-.entry-list-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 3rem; }
-.entry-list h3 { margin-bottom: 0.5rem; color: var(--accent); font-size: 1rem; }
-.entry-list li { border-top: 1px solid var(--line); }
-.entry-list a { display: block; padding: 0.625rem 0; line-height: 1.35; text-decoration: none; }
-.entry-list a:hover { color: var(--accent); }
-.entry-list a span { display: block; color: var(--dim); font-size: 0.9rem; }
+.theme-toggle { min-height: 2.75rem; border: 0; background: none; text-decoration: underline; white-space: nowrap; }
+:is(.email, .closing-links a, .footer a, .theme-toggle):hover { color: var(--accent); }
+/* It names the mode that a press leads to. */
+:root[data-theme="light"] .theme-light, :root:not([data-theme="light"]) .theme-dark { display: none; }
 
 /* ---- The window with one entry ---- */
 
@@ -384,6 +277,8 @@ h2 { font-size: clamp(1.75rem, 1.2rem + 1.8vw, 2.75rem); }
 }
 .window[open] { animation: window-in 200ms var(--ease); }
 @keyframes window-in { from { opacity: 0; transform: scale(0.97); } }
+.window::backdrop { background: rgb(0 0 0 / 0.6); }
+:root[data-theme="light"] .window::backdrop { background: rgb(40 50 80 / 0.4); }
 .window-body { display: grid; grid-template-columns: minmax(0, 1fr) clamp(21rem, 33%, 32rem); height: 100%; }
 .window-model { position: relative; min-width: 0; min-height: 0; }
 .window-view { position: absolute; inset: 0; }
@@ -405,21 +300,24 @@ h2 { font-size: clamp(1.75rem, 1.2rem + 1.8vw, 2.75rem); }
   white-space: nowrap;
   pointer-events: none;
 }
-.window-bar { position: absolute; z-index: 2; bottom: 1rem; left: 50%; display: flex; gap: 0.5rem; transform: translateX(-50%); }
-.window-side { display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; min-height: 0; background: rgb(var(--raised)); }
-.window-tools { display: flex; gap: 0.5rem; padding: 1rem 1rem 0.75rem 1.5rem; }
+.window-bar .button:not(.button-main) { border-color: transparent; }
+/* Its ground shows only where a model that is zoomed in comes under it. */
+.window-bar { position: absolute; z-index: 2; bottom: 1rem; left: 50%; display: flex; gap: 0.5rem; border-radius: 0.75rem; background: rgb(var(--panel) / 0.9); transform: translateX(-50%); }
+.window-side { display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; min-height: 0; }
+/* The arrows themselves, not the room around them, begin where the text does. */
+.window-tools { display: flex; padding: 1rem 1rem 0.75rem 0.75rem; }
 .window-close { margin-left: auto; }
 .window-details { padding: 0.25rem 1.5rem 1.75rem; overflow-y: auto; overscroll-behavior: contain; outline-offset: -3px; }
 .window-details h2 { font-size: clamp(1.375rem, 1.1rem + 0.8vw, 1.75rem); }
-.window-sub { margin-top: 0.5rem; color: var(--accent); font-weight: 500; }
-.window-details .port-date, .window-place { color: var(--muted); }
-.window-text { margin-top: 1.25rem; }
+.window-sub { margin-top: 0.5rem; }
+.window-place { color: var(--muted); }
+.window-text { margin-top: 1.25rem; color: var(--muted); }
 ul.window-text { display: grid; gap: 0.75rem; padding-left: 1.125rem; list-style: disc; }
-.window-text li::marker { color: var(--accent); }
+.window-text li::marker { color: var(--dim); }
 .window-specs { margin-top: 1.5rem; }
 .window-specs div { display: grid; grid-template-columns: minmax(0, 9.5rem) minmax(0, 1fr); gap: 0 1rem; padding: 0.375rem 0; border-top: 1px solid var(--line); line-height: 1.45; }
 .window-specs dt { color: var(--muted); }
-.tags { display: flex; flex-wrap: wrap; gap: 0 1rem; margin-top: 1.25rem; color: var(--muted); }
+.tags { margin-top: 1.25rem; color: var(--dim); }
 .window-details .actions { margin-top: 1.25rem; }
 
 /* A live demo takes the whole window, under the row of buttons. */
@@ -435,13 +333,14 @@ ul.window-text { display: grid; gap: 0.75rem; padding-left: 1.125rem; list-style
 .simple { max-width: 46rem; margin: 0 auto; padding: 1.5rem 1.25rem 5rem; }
 .simple *, .simple *::after { transition: none; }
 .simple-tools { display: flex; align-items: center; justify-content: space-between; margin-bottom: 3rem; }
+.simple-tools a { display: grid; align-items: center; min-height: 2.75rem; }
 .simple h1 { margin-bottom: 1rem; font-size: 2.25rem; }
 .simple h2 { margin: 2.5rem 0 0.5rem; font-size: 1.375rem; }
 .simple h3 { font-size: 1rem; }
 .simple li { padding: 0.75rem 0; }
 .simple li > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 1rem; }
-.simple-sub { color: var(--accent); }
-.simple a:not(.pill, .repo-link) { text-underline-offset: 0.2em; }
+.simple-sub { color: var(--muted); }
+.simple a:not(.repo-link) { text-underline-offset: 0.2em; }
 .simple dl > div { padding: 0.5rem 0; }
 .simple dt { font-weight: 600; }
 .simple-links { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin-top: 2.5rem; }
@@ -449,132 +348,53 @@ ul.window-text { display: grid; gap: 0.75rem; padding-left: 1.125rem; list-style
 
 /* ---- Smaller screens ---- */
 
-/* No room beside the circles: the words go under them, each as wide as the space up to its neighbour. */
-@media (max-width: 1179px) and (min-height: 481px), (max-aspect-ratio: 5 / 4) {
-  .opening-view {
-    --words: 6.5rem;
-    --disc: clamp(5rem, min(26vw, 15svh), 13rem);
-    --high: calc((100svh - var(--nav) - 1.25rem - var(--disc) - var(--words)) / 1.809);
-    --wide: min(32vw, calc(var(--high) * 1.35));
-  }
-  .opening .port .port-text, .opening .port:is([data-place="3"], [data-place="4"]) .port-text {
-    top: calc(100% + 0.5rem);
-    right: auto;
-    left: 50%;
-    width: max-content;
-    max-width: min(14rem, calc(1.176 * var(--wide) - 0.75rem));
-    padding: 0 0.25rem;
-    background: rgb(var(--ground));
-    box-shadow: 0 0 0.75rem 0.5rem rgb(var(--ground));
-    text-align: center;
-    justify-items: center;
-    transform: translateX(-50%);
-  }
-  .opening .port[data-place="0"] .port-text { max-width: 15rem; }
-  .opening .port:is([data-place="1"], [data-place="4"]) .port-text { max-width: min(14rem, calc(100vw - 1.902 * var(--wide) - 1rem)); }
-  .opening-words { width: min(26rem, 88vw); }
+@media (max-width: 960px) {
+  .closing { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .closing-about, .closing-contact { grid-column: span 1; }
 }
-@media (max-aspect-ratio: 5 / 4) {
-  /* In the space between the upper circles' words and the lower circles. */
-  .opening-view { --label: 5.5rem; }
-  .opening-words { top: calc(var(--middle) + var(--high) * 0.25 + 0.25rem + var(--label) / 2); }
-  .others { --disc: clamp(7rem, min(30vw, 17svh), 12rem); }
-  .others-line { grid-auto-rows: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 1rem; }
-  .line { --column: calc((100% - 1rem) / 2); top: calc(var(--disc) / 2 - 2.5rem); bottom: 5.5rem; left: calc(var(--column) / 2); right: calc(var(--column) / 2); }
-}
-@media (max-width: 1080px) {
-  .theme-toggle { margin: 0 -0.75rem 0 auto; }
-  .nav { gap: 1rem; }
-  .nav-simple { order: 1; margin-left: auto; }
-  .theme-toggle { order: 2; margin: 0 -0.5rem; }
-  .nav-menu-button { display: grid; order: 3; gap: 6px; width: 2.75rem; height: 2.75rem; margin-right: -0.75rem; padding: 0; border: 0; background: none; place-content: center; }
-  .nav-menu-button span { display: block; width: 1.5rem; height: 2px; background: var(--strong); transition: transform 200ms var(--ease); }
-  .nav-menu-button.is-open span:first-child { transform: translateY(4px) rotate(45deg); }
-  .nav-menu-button.is-open span:last-child { transform: translateY(-4px) rotate(-45deg); }
-  .nav-links { display: none; position: absolute; top: var(--nav); right: var(--edge); left: var(--edge); flex-direction: column; gap: 0; padding: 0.5rem 1.25rem; border-radius: 0.75rem; background: rgb(var(--panel)); }
-  .nav-links.is-open { display: flex; }
-  .nav-links > * + * { border-top: 1px solid var(--line); }
-  .nav-all { display: grid; align-items: center; min-height: 2.75rem; padding: 0; border-width: 1px 0 0; border-style: solid; background: none; color: var(--muted); font-size: 0.95rem; text-align: left; }
-  .ring-button { display: none; }
-  .nav-links a.is-active { box-shadow: none; color: var(--accent); }
-}
-@media (max-width: 820px), (max-aspect-ratio: 1 / 1) {
-  .band { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 820px) and (max-aspect-ratio: 5 / 4), (max-aspect-ratio: 1 / 1) {
+  /* The ring at the top, the words below it, and the list without it. */
+  :root { --lens: min(100vw - 2 * var(--edge), 56svh, 100svh - 20.5rem); --top: calc(var(--nav) + max(0.25rem, (100svh - var(--nav) - var(--lens) - 15rem) / 2.5)); }
+  .beside { grid-area: 1 / 1; }
+  .lens, .feature img { top: var(--top); right: calc(50% - var(--lens) / 2); }
+  .others > img { display: none; }
+  h2 { font-size: clamp(1.625rem, 1rem + 3vw, 2.75rem); }
+  .feature { align-content: start; padding: calc(var(--top) + var(--lens) + 1.5rem) var(--edge) 1rem; }
+  .feature-text { max-width: 36rem; font-size: 1rem; }
+  .feature-text p { margin-top: 0.5rem; }
+  .feature-text .button { margin-top: 1rem; }
+  .others-list { width: 100%; }
   /* The model above, the details below. */
   .window-body { grid-template-rows: minmax(0, 44%) minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); }
-  .window-tools { padding: 0.75rem 1rem 0.5rem 1.25rem; }
+  .window-tools { padding: 0.5rem; }
   .window-details { padding: 0.25rem 1.25rem 1.5rem; }
 }
 @media (max-width: 600px) {
+  .closing { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; padding-block: calc(var(--nav) + 0.5rem) 0.5rem; }
+  .closing-about, .closing-contact { grid-column: 1; font-size: 1rem; }
+  .closing-skills { gap: 0.75rem; }
+  .closing dd { margin-top: 0; line-height: 1.45; }
+  .footer { gap: 0 1rem; font-size: 0.875rem; }
+  .others li button { font-size: 1.0625rem; }
   .simple li > div { flex-direction: column; }
-  .port .port-title { font-size: 0.95rem; }
-  .port-text { font-size: 0.85rem; line-height: 1.3; }
-  .columns, .entry-list-groups { grid-template-columns: minmax(0, 1fr); }
-  .nav-simple { padding-left: 1rem; }
-  .nav-simple svg { display: none; }
-  .opening .port-date { font-size: 0.75rem; white-space: nowrap; }
-  .opening .port .port-title { font-size: 0.875rem; }
-  .opening .port-text { font-size: 0.8125rem; }
-  .opening-view { --words: 6.25rem; --label: 5.75rem; --disc: clamp(5rem, min(26vw, 14svh), 13rem); }
-  .opening .port .port-text { box-shadow: 0 0 0.5rem 0.25rem rgb(var(--ground)); }
-  /* Between the two circles below it. */
-  .opening .port[data-place="0"] .port-text { max-width: calc(1.902 * var(--wide) - var(--disc) - 0.25rem); }
-  /* Its second line, "10-inch custom drone", stays in one piece. */
-  .opening .port[data-place="2"] .port-text { max-width: max(9rem, calc(1.176 * var(--wide) - 0.75rem)); }
-  .opening-words { width: calc(1.84 * var(--wide) - 1.5rem); }
-  .opening-words h1 { font-size: 1.5rem; }
-  .opening-words p { margin-top: 0; font-size: 0.8125rem; line-height: 1.3; }
-  .footer { justify-content: space-between; font-size: 0.85rem; }
-}
-/* On a phone with a low screen the name stands alone, and on the smallest the dates are left to the windows. */
-@media (max-width: 600px) and (max-height: 760px) {
-  .opening-words p { display: none; }
-}
-@media (max-width: 600px) and (max-height: 600px) {
-  .opening-view { --words: 5.25rem; --label: 4.75rem; }
-  .opening .port-date { display: none; }
-  /* The header still shows the name. */
-  .opening-words { clip-path: inset(50%); }
-}
-@media (max-width: 375px) {
-  .opening-view { --disc: clamp(4.5rem, min(22vw, 14svh), 13rem); }
 }
 @media (max-width: 350px) {
-  .nav { gap: 0.25rem; padding-inline: 1rem; }
-  .nav-simple { padding: 0 0.75rem; }
-}
-/* A laptop with a low screen: the same slides, closer together. */
-@media (max-height: 800px) and (min-width: 1180px) {
-  h2 { font-size: 1.75rem; }
-  .others { gap: 0.75rem; padding: calc(var(--nav) + 0.25rem) var(--edge) 4.75rem; --disc: clamp(6rem, min((100svh - 28rem) / 2, 14.5vw), 15rem); --gap: 1rem; }
-  .others .port { gap: 0.5rem; }
-  .others .port-title { font-size: 1rem; }
-  .closing { gap: 1.75rem; padding: calc(var(--nav) + 0.25rem) var(--edge) 1rem; }
-  .columns { gap: 1rem 3rem; }
-  .facts:not(.columns) { gap: 0.75rem; }
-  .contact-ways { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1.5rem; }
-  .contact-ways p { width: 100%; max-width: none; font-size: 1.25rem; }
-  .contact-email { margin: 0; }
+  .footer { gap: 0 0.625rem; font-size: 0.8125rem; }
 }
 /* A phone held sideways. */
 @media (max-height: 480px) and (min-aspect-ratio: 5 / 4) {
-  :root { --nav: 3.25rem; }
-  .opening-view { --disc: 25svh; --wide: min(24vw, calc(var(--high) * 2.4)); }
-  .opening .port .port-text { left: calc(100% + 0.625rem); }
-  .opening .port:is([data-place="3"], [data-place="4"]) .port-text { right: calc(100% + 0.625rem); left: auto; }
-  .port .port-title { font-size: 0.85rem; }
-  .port-text { gap: 0; font-size: 0.8rem; line-height: 1.25; }
-  .opening-words h1 { font-size: 1.625rem; }
-  .opening-words p { margin-top: 0.25rem; font-size: 0.9rem; line-height: 1.3; }
-  .others { --disc: 7rem; }
+  :root { --nav: 3.25rem; --lens: min(84svh, 46vw); }
+  h2 { font-size: 1.625rem; }
+  .feature { padding-bottom: 1.25rem; }
+  .feature-text { font-size: 1rem; }
+  .feature-text .button { margin-top: 0.75rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .opening { height: 200svh; }
+  .opening { height: 100svh; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .pill, .button:not(.button-main), .round-button { background: rgb(var(--ground)); }
   .nav-shell { background: rgb(var(--ground)); }
 }
 @media (prefers-contrast: more) {

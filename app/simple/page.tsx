@@ -23,14 +23,7 @@ export default function Simple() {
       <div className="simple-tools">
         {/* A full load, because the router would go back to the slide that the visitor came from instead of the ring. */}
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-        <a href="/" className="pill">
-          <svg viewBox="-24 -24 48 48" aria-hidden="true">
-            {entries.map(({ id }, i) => (
-              <line key={id} y1="-15.5" y2="-20.5" transform={`rotate(${(i * 360) / entries.length})`} />
-            ))}
-          </svg>
-          3D view
-        </a>
+        <a href="/">3D view</a>
         <ThemeToggle still />
       </div>
 
@@ -50,7 +43,7 @@ export default function Simple() {
                 <li key={entry.id}>
                   <div>
                     <h3>{entry.website ? <a href={entry.website}>{entry.title}</a> : entry.title}</h3>
-                    <p className="port-date">
+                    <p className="date">
                       {entry.date}
                       {entry.repo && <RepoLink href={entry.repo} title={entry.title} />}
                     </p>

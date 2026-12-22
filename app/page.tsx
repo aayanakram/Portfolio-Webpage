@@ -1,12 +1,12 @@
-import { About } from "@/components/About";
 import { Accelerator } from "@/components/Accelerator";
-import { Contact } from "@/components/Contact";
-import { EntryList } from "@/components/EntryList";
+import { Closing } from "@/components/Closing";
+import { Feature } from "@/components/Feature";
 import { Footer } from "@/components/Footer";
+import { Lens } from "@/components/Lens";
 import { Navbar } from "@/components/Navbar";
 import { Opening } from "@/components/Opening";
 import { Others } from "@/components/Others";
-import { Skills } from "@/components/Skills";
+import { mainEntries } from "@/data/entries";
 
 export default function Home() {
   return (
@@ -14,15 +14,18 @@ export default function Home() {
       <Navbar />
       <main>
         <Opening />
-        <Others />
-        <section className="closing" id="about" aria-label="About, skills and contact">
-          <About />
-          <Skills />
-          <Contact />
-        </section>
+        <div className="work" id="main">
+          <Lens />
+          <div className="features">
+            {mainEntries.map((entry) => (
+              <Feature key={entry.id} entry={entry} />
+            ))}
+          </div>
+          <Others />
+        </div>
+        <Closing />
       </main>
       <Footer />
-      <EntryList />
     </Accelerator>
   );
 }

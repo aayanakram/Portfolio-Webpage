@@ -243,7 +243,7 @@ export function EntryWindow({ id, scene, plain, onClose, onClosed, onMove }: Pro
             <div ref={details} className="window-details" tabIndex={0} role="region" aria-label="Details" hidden={live}>
               <h2 id="window-title">{unbroken(entry.title)}</h2>
               <p className="window-sub">{entry.sub}</p>
-              <p className="port-date">
+              <p className="date">
                 {entry.date}
                 {entry.repo && <RepoLink href={entry.repo} title={entry.title} />}
               </p>
@@ -267,11 +267,7 @@ export function EntryWindow({ id, scene, plain, onClose, onClosed, onMove }: Pro
                   ))}
                 </dl>
               )}
-              <ul className="tags" aria-label="Tools and topics">
-                {entry.tags.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
+              <p className="tags">{entry.tags.join(", ")}</p>
               {(entry.demo || entry.website) && (
                 <div className="actions">
                   {entry.demo && (

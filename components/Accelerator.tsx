@@ -1,40 +1,52 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { entries } from "@/data/entries";
+import { entries, mainEntries, otherEntries } from "@/data/entries";
 import { OPEN, OPENING_STEPS } from "@/lib/accelerator/opening";
 import type { Stage } from "@/lib/accelerator/stage";
 import { Deck } from "@/lib/slides/deck";
 import { layoutStops } from "@/lib/slides/stops";
 import { EntryWindow } from "./EntryWindow";
 
-const Actions = createContext<{ open(id: string): void; enter(): void }>({ open() {}, enter() {} });
-
-/* Opens the window with an entry's 3D object and details. */
-export const useOpenEntry = () => useContext(Actions).open;
-/* Runs the whole opening, from the bare ring to the five main entries. */
-export const useEnter = () => useContext(Actions).enter;
+type Actions = {
+  /* Opens the window with an entry's 3D object and details. */
+  open(id: string): void;
+  /* The same for the entry whose object is inside the ring. */
+  openShown(): void;
+  /* Puts one of the entries in the list inside the ring. */
+  pick(id: string): void;
+  /* Runs the whole opening, from the bare ring to the first entry. */
+  enter(): void;
+};
+const Actions = createContext<Actions>({ open() {}, openShown() {}, pick() {}, enter() {} });
+export const useActions = () => useContext(Actions);
 
 const isEntry = (id: string) => entries.some((entry) => entry.id === id);
 const opening = () => document.querySelector<HTMLElement>("[data-opening]")!;
+const slides = () => [...document.querySelectorAll<HTMLElement>("[data-slide]")];
 const isCalm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const topOf = (element: Element) => element.getBoundingClientRect().top + window.scrollY;
 
-/* What should stay in one piece when a section takes more than one screen. A heading goes with what follows it. */
-function partsOf(section: HTMLElement) {
-  const under = document.querySelector<HTMLElement>(".nav")!.offsetHeight + 8;
-  return [...section.querySelectorAll<HTMLElement>("[data-part], .port")].map((part) => {
-    const first = part.closest(".band")?.querySelector("[data-part]") === part;
-    const { height } = part.getBoundingClientRect();
-    return { at: topOf(first ? part.closest(".band")! : part) - under, end: topOf(part) + height };
-  });
+/* The slide on the screen. */
+function slideInView() {
+  const off = (slide: HTMLElement) => Math.abs(slide.getBoundingClientRect().top);
+  return slides().reduce((best, slide) => (off(slide) < off(best) ? slide : best)).id;
 }
 
-/* The opening has as many extra screens as its animation has steps, or one where it is not animated. */
+/* The slide that the visitor left for Simple view, for when they come back. */
+let left = "";
+
+/* What should stay in one piece when a section takes more than one screen. */
+function partsOf(section: HTMLElement) {
+  const under = document.querySelector<HTMLElement>(".nav")!.offsetHeight + 8;
+  return [...section.querySelectorAll<HTMLElement>("[data-part]")].map((part) => ({ at: topOf(part) - under, end: topOf(part) + part.offsetHeight }));
+}
+
+/* The opening is as many screens high as its animation has steps, or one where it is not animated. The first entry comes right after. */
 function openingSteps() {
   const section = opening();
   const screen = section.firstElementChild!.clientHeight || window.innerHeight;
-  return { top: topOf(section), screen, steps: Math.max(1, Math.round((section.offsetHeight - screen) / screen)) };
+  return { screen, steps: Math.max(1, Math.round(section.offsetHeight / screen)) };
 }
 
 /* The place on the page that shows a section or an entry. */
@@ -42,11 +54,9 @@ function placeOf(id: string) {
   if (id === "top") return 0;
   const target = document.getElementById(id);
   if (!target) return null;
-  if (opening().contains(target)) {
-    const { top, screen, steps } = openingSteps();
-    return top + screen * steps;
-  }
-  return Math.max(topOf(target.closest("section") ?? target), topOf(target) - 120);
+  const slide = target.closest<HTMLElement>("[data-slide]");
+  if (!slide || slide.offsetHeight <= window.innerHeight + 2) return topOf(slide ?? target);
+  return Math.max(topOf(slide), topOf(target) - 120);
 }
 
 /*
@@ -61,6 +71,7 @@ export function Accelerator({ children }: { children: ReactNode }) {
   const [viewing, setViewing] = useState<string | null>(null);
   const [plain, setPlain] = useState(false);
   const closing = useRef(false);
+  const picked = useRef(otherEntries[0].id);
   /* Counts changes between dark and light mode. Each one needs a new scene. */
   const [scene, setScene] = useState(0);
 
@@ -79,15 +90,15 @@ export function Accelerator({ children }: { children: ReactNode }) {
     const made = new Deck({
       calm: isCalm(),
       stops: () => {
-        const { top, screen, steps } = openingSteps();
-        const slides = [...document.querySelectorAll<HTMLElement>("main > section:not([data-opening])")].map((section) => ({ top: topOf(section), height: section.offsetHeight, parts: partsOf(section) }));
+        const { screen, steps } = openingSteps();
+        const blocks = slides().map((section) => ({ top: topOf(section), height: section.offsetHeight, parts: partsOf(section) }));
         /* The footer belongs to the last slide. */
         const end = root.scrollHeight - window.innerHeight;
-        return layoutStops([{ top, height: screen * (steps + 1), steps }, ...slides], window.innerHeight, 96, end);
+        return layoutStops([{ top: 0, height: screen * steps, steps: steps - 1 }, ...blocks], window.innerHeight, 96, end);
       },
       seconds: (from, to) => {
-        const { top, screen, steps } = openingSteps();
-        const [a, b] = [from, to].map((y) => (y - top) / screen);
+        const { screen, steps } = openingSteps();
+        const [a, b] = [from / screen, to / screen];
         if (steps === 1 || Math.max(a, b) > steps + 0.01) return 0.9;
         if (b < a) return 1.3;
         /* The last step holds the collision, so it takes its time. */
@@ -96,13 +107,11 @@ export function Accelerator({ children }: { children: ReactNode }) {
     });
     deck.current = made;
 
-    /* The words and the header come in once the collision has happened. */
+    /* The header comes in once the collision has happened. */
     const look = () => {
-      const { top, screen, steps } = openingSteps();
-      const place = ((window.scrollY - top) / screen) * (OPENING_STEPS / steps);
+      const { screen, steps } = openingSteps();
+      const place = (window.scrollY / screen / steps) * OPENING_STEPS;
       root.dataset.view = place >= (steps === 1 ? OPENING_STEPS / 2 : OPEN) ? "in" : "ring";
-      /* The button in the corner moves up when the footer comes in. */
-      root.toggleAttribute("data-end", root.scrollHeight - window.innerHeight - window.scrollY < 24);
     };
     const stop = new AbortController();
     window.addEventListener("scroll", look, { signal: stop.signal, passive: true });
@@ -114,7 +123,7 @@ export function Accelerator({ children }: { children: ReactNode }) {
 
     /* An address such as /#skills starts there, and one that names an entry opens it. */
     const id = window.location.hash.slice(1);
-    const place = id ? placeOf(id) : null;
+    const place = id || left ? placeOf(id || left) : null;
     if (place !== null) made.to(place, true);
     look();
     if (isEntry(id)) {
@@ -149,6 +158,7 @@ export function Accelerator({ children }: { children: ReactNode }) {
     );
 
     return () => {
+      left = root.dataset.view === "in" ? slideInView() : "";
       stop.abort();
       sizes.disconnect();
       made.dispose();
@@ -167,20 +177,23 @@ export function Accelerator({ children }: { children: ReactNode }) {
       .then(({ Stage }) => {
         if (gone || !host.current) return;
         const one = (name: string) => document.querySelector<HTMLElement>(`[data-${name}]`)!;
-        const circles = [...document.querySelectorAll<HTMLElement>("[data-port]")];
+        const modelOf = (id: string) => entries.find((entry) => entry.id === id)!.model;
         made = new Stage(host.current, {
           opening: opening(),
-          bare: one("bare"),
-          orbit: one("orbit"),
-          line: one("line"),
-          ports: circles.map((element) => ({ model: element.dataset.port!, main: "main" in element.dataset, element })),
+          beside: one("beside"),
+          lens: one("lens"),
+          slides: [
+            ...mainEntries.map(({ id, model }) => ({ element: document.getElementById(id)!, models: [model] })),
+            { element: document.getElementById("more")!, models: otherEntries.map(({ model }) => model) },
+          ],
+          picked: () => modelOf(picked.current),
           calm: isCalm(),
           light: window.matchMedia("(pointer: coarse)").matches || Math.min(window.screen.width, window.screen.height) < 600,
           mode: root.dataset.theme === "light" ? "light" : "dark",
           onReady: () => (root.dataset.stage = "on"),
           onLost: (lost) => (root.dataset.stage = lost ? "off" : "on"),
-          /* The circle shows its still picture. */
-          onFail: (model) => circles.filter((circle) => circle.dataset.port === model).forEach((circle) => (circle.dataset.still = "")),
+          /* Its slide shows the still picture. */
+          onFail: (model) => mainEntries.filter((entry) => entry.model === model).forEach(({ id }) => (document.getElementById(id)!.dataset.still = "")),
         });
         stage.current = made;
         made.pause(document.querySelector("dialog.window[open]") !== null);
@@ -203,19 +216,26 @@ export function Accelerator({ children }: { children: ReactNode }) {
 
   /* ---- The window, which is a step in the browser's history, so that Back on a phone closes it ---- */
 
-  const actions = useMemo(
-    () => ({
-      open(id: string) {
-        window.history.pushState(null, "", `#${id}`);
-        setViewing(id);
+  const actions = useMemo<Actions>(() => {
+    const open = (id: string) => {
+      window.history.pushState(null, "", `#${id}`);
+      setViewing(id);
+    };
+    return {
+      open,
+      openShown() {
+        const slide = slideInView();
+        open(isEntry(slide) ? slide : picked.current);
+      },
+      pick(id) {
+        picked.current = id;
       },
       enter() {
-        const place = placeOf("main");
+        const place = placeOf(mainEntries[0].id);
         if (place !== null) deck.current?.to(place);
       },
-    }),
-    []
-  );
+    };
+  }, []);
 
   /* A second press before the first has taken effect must not leave the site. */
   const close = useCallback(() => {

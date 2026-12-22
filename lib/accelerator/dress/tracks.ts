@@ -55,8 +55,7 @@ export class TrackView {
     });
   }
 
-  /* `bold` thickens the lines for a display that is shown very small, and leaves out the words. */
-  paint(c: CanvasRenderingContext2D, w: number, h: number, time: number, bold: boolean) {
+  paint(c: CanvasRenderingContext2D, w: number, h: number, time: number) {
     const back = c.createLinearGradient(0, 0, 0, h);
     back.addColorStop(0, "#04060f");
     back.addColorStop(1, "#0b1228");
@@ -84,7 +83,7 @@ export class TrackView {
         else c.moveTo(x, y);
       });
     };
-    const thick = bold ? 2.4 : 1.3;
+    const thick = 1.3;
     const arc = (radius: number, from = -FIELD, to = FIELD) => Array.from({ length: 25 }, (_, i): Point => {
       const angle = from + ((to - from) * i) / 24;
       return [Math.cos(angle) * radius, Math.sin(angle) * radius, 0];
@@ -125,7 +124,7 @@ export class TrackView {
     c.stroke();
 
     c.lineCap = c.lineJoin = "round";
-    for (const flight of this.flights) this.flight(c, flight, time, at, line, bold, thick);
+    for (const flight of this.flights) this.flight(c, flight, time, at, line, thick);
     c.globalCompositeOperation = "source-over";
     c.globalAlpha = 1;
   }
@@ -136,7 +135,6 @@ export class TrackView {
     time: number,
     at: (point: Point) => [number, number, number],
     line: (points: Point[]) => void,
-    bold: boolean,
     thick: number
   ) {
     const now = (time * SPEED + lead) % (length + REST);
@@ -168,14 +166,14 @@ export class TrackView {
       const [sx, sy] = at(seen[i]);
       c.globalAlpha = (0.2 + 0.6 * smooth(last - 90, last, i)) * fade;
       c.beginPath();
-      c.arc(sx, sy, (bold ? 0.9 : 0.55) * (size / 4), 0, 7);
+      c.arc(sx, sy, 0.55 * (size / 4), 0, 7);
       c.fill();
     }
 
     /* The filtered track, brighter towards the drone: a wide glow, a narrower one, and the line itself. */
     const PIECES = 12;
     for (const [width, strength] of [[7, 0.1], [3.4, 0.26], [1.5, 1]]) {
-      c.lineWidth = width * (bold ? 1.4 : 1);
+      c.lineWidth = width;
       for (let k = 0; k < PIECES; k++) {
         const from = Math.floor((last * k) / PIECES);
         const to = Math.floor((last * (k + 1)) / PIECES);
@@ -202,7 +200,7 @@ export class TrackView {
     c.globalAlpha = fade;
     c.strokeStyle = c.fillStyle = "#ffffff";
     c.lineWidth = 0.7 * thick;
-    const arm = size * (bold ? 1 : 0.72);
+    const arm = size * 0.72;
     for (const [dx, dy] of [[1, 0.55], [1, -0.55], [-1, 0.55], [-1, -0.55]]) {
       c.beginPath();
       c.moveTo(x, y);
@@ -212,7 +210,6 @@ export class TrackView {
       c.ellipse(x + dx * arm, y + dy * arm, arm * 0.55, arm * 0.3, 0, 0, 7);
       c.stroke();
     }
-    if (bold) return;
     c.fillStyle = color;
     c.font = "600 8px Inter, system-ui, sans-serif";
     c.textAlign = "left";

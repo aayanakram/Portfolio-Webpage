@@ -10,10 +10,3 @@ export const site = {
   github: "https://github.com/aayanakram",
   linkedin: "https://www.linkedin.com/in/aayana/",
 };
-
-export const navLinks = [
-  { href: "#main", label: "Main work" },
-  { href: "#more", label: "More work" },
-  { href: "#about", label: "About and contact" },
-  { href: "/resume.pdf", label: "Resume" },
-];

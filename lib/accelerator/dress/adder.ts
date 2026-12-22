@@ -1,7 +1,7 @@
 import { Matrix4, Vector3 } from "three";
 import type { ObjectModel } from "../model.ts";
 import { AMBER } from "../materials.ts";
-import type { Dress, Size } from "./index.ts";
+import type { Dress } from "./index.ts";
 import { chance, Extras, lamp, Screen, type Point } from "./kit.ts";
 
 /* The breadboards' top, and the pitch of their holes. */
@@ -13,13 +13,13 @@ const SECONDS_EACH = 2.4;
 const DIGITS = [0b0111111, 0b0000110, 0b1011011, 0b1001111, 0b1100110, 0b1101101, 0b1111101, 0b0000111, 0b1111111, 0b1101111];
 
 /* Two switch blocks set two 4-bit numbers, and the display shows their sum. */
-export function adder(model: ObjectModel, size: Size): Dress {
+export function adder(model: ObjectModel): Dress {
   const extras = new Extras(model);
-  for (const [color, wires] of Object.entries(jumpers())) extras.bundle(wires, 1.35, color, size === "small" ? 9 : 20, size === "small" ? 4 : 7);
+  for (const [color, wires] of Object.entries(jumpers())) extras.bundle(wires, 1.35, color, 20, 7);
   const levers = ["lever0", "lever1"].map((piece) => model.pieces.get(piece) ?? []);
   const running = lamp(model, "lamp");
   const [display] = model.tagged("display");
-  const screen = new Screen(model, display, [17, 24], size === "small" ? 8 : 20, (mesh) => mesh.position.set(-0.8, 0, 5.24));
+  const screen = new Screen(model, display, [17, 24], 20, (mesh) => mesh.position.set(-0.8, 0, 5.24));
 
   const values = [9, 5];
   let taken = false;

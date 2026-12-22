@@ -1,6 +1,6 @@
 import { Matrix4, Vector3 } from "three";
 import type { ObjectModel } from "../model.ts";
-import type { Dress, Size } from "./index.ts";
+import type { Dress } from "./index.ts";
 import { chance, Extras, turnAbout, Z } from "./kit.ts";
 
 const STACKS = [82, 102].map((x) => new Vector3(x, 34, 113));
@@ -10,10 +10,10 @@ const SECONDS = 6.5;
 const BELT = { from: -73, length: 102, speed: 8 };
 
 /* The automated line at work behind the glass, and nothing but clear steam from the stacks. */
-export function factory(model: ObjectModel, size: Size): Dress {
+export function factory(model: ObjectModel): Dress {
   model.include([76, 34, 178], [122, 34, 178]);
   const extras = new Extras(model);
-  const each = size === "small" ? 9 : 16;
+  const each = 16;
   const puff = extras.puffs(STACKS.length * each, model.tone.steam);
   const crates = model.tagged("crate");
   const robots = model.tagged("robot");

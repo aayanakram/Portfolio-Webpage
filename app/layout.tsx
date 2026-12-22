@@ -1,7 +1,11 @@
 import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
 import "./globals.css";
 import "./demos.css";
 import { Analytics } from "@vercel/analytics/next";
+
+/* Sent with the site, so that it looks the same on every computer. Its licence is beside it. */
+const sans = localFont({ src: "./fonts/instrument-sans.woff2", weight: "400 700", variable: "--font-sans" });
 
 export const metadata: Metadata = {
   /* Lets the link preview image resolve to a full address. Change this if the site moves. */
@@ -39,7 +43,7 @@ const themeScript = `if(location.pathname==="/"&&!location.hash)document.documen
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" data-theme="dark" suppressHydrationWarning>
+    <html lang="en" className={sans.variable} data-theme="dark" suppressHydrationWarning>
       <body>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         {children}

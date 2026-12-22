@@ -11,6 +11,8 @@ export const AMBER = "#e9c69d";
 export const VIOLET = "#8d72b9";
 /* Lighter blue for light sources: the pure tone is too dark to read as glowing on black. */
 export const BEAM = "#5b74ba";
+/* What is not white in the collision, and the edge of an object that is taking shape. */
+export const SPARK = "#9fb1dc";
 
 type Pattern = "weave" | "cells" | "brushed" | "grain";
 type Preset = MeshPhysicalMaterialParameters & { pattern?: Pattern; size?: number };
@@ -117,7 +119,7 @@ function build(name: string, shared: Shared, hot: boolean) {
     shader.uniforms.uReveal = shared.reveal;
     shader.uniforms.uRadius = shared.radius;
     shader.uniforms.uPitch = { value: 1 / size };
-    shader.uniforms.uEdge = { value: new Color(VIOLET) };
+    shader.uniforms.uEdge = { value: new Color(SPARK) };
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vMm; varying vec3 vFace;")
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvMm = position; vFace = abs(normal);");

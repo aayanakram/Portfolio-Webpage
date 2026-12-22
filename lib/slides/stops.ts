@@ -34,7 +34,10 @@ export function layoutStops(blocks: Block[], screen: number, overlap: number, en
     }
   }
   const within = [...new Set(stops.map((stop) => Math.round(Math.min(stop, end))))].sort((a, b) => a - b);
-  while (within.length > 1 && end - within[within.length - 1] < screen * CLOSE) within.pop();
+  /* A part that begins between the two would never be seen from its start. */
+  const starts = blocks.flatMap(({ parts = [] }) => parts.map(({ at }) => at));
+  const hides = (from: number) => starts.some((at) => at > from - 1 && at < end - 1);
+  while (within.length > 1 && end - within[within.length - 1] < screen * CLOSE && !hides(within[within.length - 1])) within.pop();
   return [...within, Math.round(end)];
 }
 

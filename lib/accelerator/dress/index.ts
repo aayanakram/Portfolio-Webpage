@@ -31,11 +31,9 @@ export type Dress = {
   /* The object has just been opened in the window. */
   greet?(): void;
 };
-/* In a small circle on the page, or large in the window. Pictures on displays are drawn to suit. */
-export type Size = "small" | "large";
 
 /* Wires, lights and motion that are not part of the exported model. The processor chip has none. */
-const dressers: Record<string, (model: ObjectModel, size: Size) => Dress> = {
+const dressers: Record<string, (model: ObjectModel) => Dress> = {
   adder,
   board,
   box,
@@ -54,4 +52,4 @@ const dressers: Record<string, (model: ObjectModel, size: Size) => Dress> = {
 
 const still: Dress = { tick() {} };
 
-export const dressFor = (model: ObjectModel, size: Size): Dress => dressers[model.id]?.(model, size) ?? still;
+export const dressFor = (model: ObjectModel): Dress => dressers[model.id]?.(model) ?? still;

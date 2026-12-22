@@ -82,7 +82,7 @@ export class Showcase {
 
   private reflect() {
     this.viewer.scene.environment = this.reflections;
-    this.viewer.scene.environmentIntensity = this.tone.reflection.viewer;
+    this.viewer.scene.environmentIntensity = this.tone.reflection;
   }
 
   async view(id: string) {
@@ -93,7 +93,7 @@ export class Showcase {
       const model = await loadModel(id, this.options.light, this.tone);
       /* The visitor may have closed the window or moved on while this loaded. */
       if (this.wanted !== id || this.stop.signal.aborted) return model.dispose();
-      this.held = { id, model, dress: dressFor(model, "large") };
+      this.held = { id, model, dress: dressFor(model) };
       this.viewer.open(model, this.held.dress, this.lights);
       this.options.onParts(
         id,
