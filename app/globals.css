@@ -260,7 +260,7 @@ html:not([data-stage="on"]) .opening-objects { position: static; clip-path: inse
 .station-line { margin: 0.9rem 0 1.7rem; color: #ffffff; font-size: 1.13rem; line-height: 1.62; }
 .station-object { display: grid; place-items: center; align-self: stretch; cursor: pointer; }
 .station-object img { width: min(100%, 38rem); height: auto; }
-[data-stage="on"] .station-object img { display: none; }
+[data-stage="on"] .station:not([data-still]) .station-object img { display: none; }
 
 /* ---- All entries ---- */
 

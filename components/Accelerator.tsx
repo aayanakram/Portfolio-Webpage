@@ -23,7 +23,8 @@ export function Accelerator({ children }: { children: ReactNode }) {
   const [stage, setStage] = useState<Stage | null>(null);
   const [viewing, setViewing] = useState<string | null>(null);
   const [parts, setParts] = useState<{ id: string; labels: string[] } | null>(null);
-  const [failed, setFailed] = useState<string | null>(null);
+  const [failed, setFailed] = useState<string[]>([]);
+  const [lost, setLost] = useState(false);
 
   useEffect(() => {
     let made: Stage | null = null;
@@ -54,9 +55,19 @@ export function Accelerator({ children }: { children: ReactNode }) {
           light: small || window.matchMedia("(pointer: coarse)").matches,
           tag: tag.current,
           onReady: () => (root.dataset.stage = "on"),
-          onLost: (lost) => (root.dataset.stage = lost ? "off" : "on"),
-          onParts: (id, labels) => setParts({ id, labels }),
-          onFail: setFailed,
+          onLost: (gone) => {
+            root.dataset.stage = gone ? "off" : "on";
+            setLost(gone);
+          },
+          onParts: (id, labels) => {
+            setParts({ id, labels });
+            setFailed((list) => list.filter((other) => other !== id));
+          },
+          onFail: (id) => {
+            setFailed((list) => [...new Set([...list, id])]);
+            /* The entry keeps its still picture. */
+            for (const place of document.querySelectorAll<HTMLElement>(`[data-model="${id}"]`)) place.dataset.still = "";
+          },
         });
         made.setOpenings([...document.querySelectorAll<HTMLElement>("[data-opening]")]);
         measure();
@@ -102,11 +113,11 @@ export function Accelerator({ children }: { children: ReactNode }) {
       <div ref={host} className="backdrop" aria-hidden="true" />
       {children}
       <Viewer
-        stage={stage}
+        stage={lost ? null : stage}
         tag={tag}
         id={viewing}
         parts={parts && parts.id === model ? parts.labels : null}
-        failed={model !== null && failed === model}
+        failed={model !== null && failed.includes(model)}
         onClose={() => window.history.back()}
         onMove={move}
       />

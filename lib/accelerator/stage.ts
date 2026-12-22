@@ -28,7 +28,7 @@ export type StageOptions = {
   opening: number[];
   /* Reduced motion: still pictures and no travel. */
   calm: boolean;
-  /* Phones and other small devices get fewer particles and pixels. */
+  /* Phones and other small devices get simpler models, fewer particles and fewer pixels. */
   light: boolean;
   /* Carries the name of the part under the pointer in the viewer. */
   tag: HTMLElement;
@@ -37,6 +37,7 @@ export type StageOptions = {
   onLost(lost: boolean): void;
   /* The viewer's object has arrived, with the names of its parts. */
   onParts(id: string, labels: string[]): void;
+  /* A model could not be loaded. */
   onFail(id: string): void;
 };
 
@@ -265,7 +266,7 @@ export class Stage {
     if (held) return Promise.resolve(held);
     let wait = this.loading.get(id);
     if (!wait) {
-      wait = loadModel(id)
+      wait = loadModel(id, this.options.light)
         .then(async (model) => {
           model.setReveal(1);
           await this.renderer.compileAsync(model.root, this.camera, this.scene);
@@ -295,7 +296,11 @@ export class Stage {
       const id = stations[station]?.model;
       if (!id || this.held.has(id) || this.loading.has(id) || this.failed.has(id)) continue;
       if (this.loading.size >= 2) break;
-      void this.fetch(id).then((held) => held || this.failed.add(id));
+      void this.fetch(id).then((held) => {
+        if (held) return;
+        this.failed.add(id);
+        this.options.onFail(id);
+      });
     }
     for (const [id, { model }] of this.held) {
       const station = stations.findIndex((item) => item.model === id);

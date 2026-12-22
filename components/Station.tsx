@@ -8,7 +8,7 @@ import { useOpenEntry } from "./Accelerator";
 export function Station({ entry }: { entry: Entry }) {
   const open = useOpenEntry();
   return (
-    <article className={`station station-${entry.size}`} id={entry.id} data-station aria-labelledby={`${entry.id}-title`}>
+    <article className={`station station-${entry.size}`} id={entry.id} data-station data-model={entry.model} aria-labelledby={`${entry.id}-title`}>
       <div className="station-view">
         <div className="station-text">
           <h3 id={`${entry.id}-title`}>{entry.title}</h3>

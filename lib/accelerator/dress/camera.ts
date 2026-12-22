@@ -22,7 +22,7 @@ export function camera(model: ObjectModel): Dress {
     const seen = extras.glow(tint);
     const sight = new Mesh(new BoxGeometry(1, 1, 1).translate(0, 0.5, 0), seen);
     extras.group.add(sight);
-    return { shape, box, sight, seen, half, at: new Vector3(...(at as Point)), pace };
+    return { shape, box, sight, seen, at: new Vector3(...(at as Point)), pace };
   });
 
   const lamps = lamp(model, "lamp");
@@ -34,13 +34,13 @@ export function camera(model: ObjectModel): Dress {
   return {
     tick(time, _dt, { explode, reveal, calm }) {
       const shown = extras.fade(reveal, explode);
-      items.forEach(({ shape, box, sight, seen, half, at, pace }, i) => {
+      items.forEach(({ shape, box, sight, seen, at, pace }, i) => {
         const t = calm ? 0 : time * pace + i * 2;
         shape.position.set(at.x + 7 * Math.sin(t), at.y, at.z + 5 * Math.cos(t * 0.8));
         shape.rotation.z = calm ? 0 : t * 0.4;
         /* The box follows a moment behind. */
         const late = calm ? 0 : t - 0.16;
-        box.position.set(at.x + 7 * Math.sin(late), at.y - half, at.z + 5 * Math.cos(late * 0.8));
+        box.position.set(at.x + 7 * Math.sin(late), at.y, at.z + 5 * Math.cos(late * 0.8));
         way.copy(shape.position).sub(eye);
         sight.position.copy(eye);
         sight.scale.set(0.5, way.length(), 0.5);

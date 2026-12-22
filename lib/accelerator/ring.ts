@@ -29,7 +29,7 @@ const START = Math.PI * 0.94;
 const CELLS_PER_STEP = 10;
 
 /* Keeps the steel yokes from taking on the colour of the amber light, which made them look like wood. */
-const COOL = "outgoingLight = mix(outgoingLight, dot(outgoingLight, vec3(0.3, 0.6, 0.1)) * vec3(0.72, 0.84, 1.16), 0.72);";
+const COOL = "outgoingLight = mix(outgoingLight, dot(outgoingLight, vec3(0.3, 0.6, 0.1)) * vec3(0.72, 0.84, 1.16), 0.94);";
 
 /* Surface detail drawn in the shader. Each one fades out before its lines get too fine for the screen. */
 type Finish = "plain" | "laminated" | "wound" | "panel";
@@ -38,18 +38,19 @@ const FINISHES: Record<Finish, string> = {
   /* Magnet yokes are stacks of thin steel sheets. */
   laminated: `{ float p = vSpot.z * 34.0; float fine = 1.0 - smoothstep(0.3, 0.9, fwidth(p)); float f = abs(fract(p) - 0.5);
     float side = 1.0 - smoothstep(0.6, 0.9, vFace.z);
-    diffuseColor.rgb *= mix(1.0, 0.7 + 0.5 * smoothstep(0.02, 0.2, f), fine * side);
+    diffuseColor.rgb *= mix(1.0, 0.82 + 0.26 * smoothstep(0.02, 0.2, f), fine * side);
     roughnessFactor += (fract(sin(floor(p) * 91.7) * 437.5) - 0.5) * 0.22 * fine * side; }`,
-  /* Coils: turns of flat copper bar, with a dark gap between them. */
-  wound: `{ float p = (vFace.x > 0.6 ? vSpot.y * 1.6 : vSpot.x) * 5.4 + 0.5; float fine = 1.0 - smoothstep(0.35, 1.0, fwidth(p)); float f = abs(fract(p) - 0.5) * 2.0;
-    diffuseColor.rgb *= mix(0.72, 1.0 - 0.82 * smoothstep(0.76, 0.94, f), fine);
-    roughnessFactor += (f * f - 0.3) * 0.3 * fine; }`,
+  /* Coils: turns of round copper wire. ROUND bends the light around each turn. */
+  wound: `float turnAt = (vFace.x > 0.6 ? vSpot.y : vSpot.x) * 9.0; float turnFine = 1.0 - smoothstep(0.3, 0.8, fwidth(turnAt)); float turnOff = (fract(turnAt) - 0.5) * 2.0;
+    diffuseColor.rgb *= mix(0.7, 1.0 - 0.9 * pow(abs(turnOff), 6.0), turnFine);`,
   /* Detector chambers: bolted covers in rows. */
   panel: `{ vec2 p = (vFace.y > 0.6 ? vSpot.xz : vFace.x > 0.6 ? vSpot.yz : vSpot.xy) * vec2(1.6, 1.15); vec2 w = fwidth(p); float fine = 1.0 - smoothstep(0.1, 0.35, max(w.x, w.y));
     vec2 f = abs(fract(p) - 0.5); float seam = smoothstep(0.465, 0.485, max(f.x, f.y)); float bolt = 1.0 - smoothstep(0.03, 0.045, length(f - 0.4));
     diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * (1.0 - seam * 0.8), vec3(0.55, 0.58, 0.66), bolt), fine);
     roughnessFactor = mix(roughnessFactor, 0.28, bolt * fine); }`,
 };
+
+const ROUND = `normal = normalize(mix(normal, normal * sqrt(1.0 - 0.92 * turnOff * turnOff) + normalize(vFace.x > 0.6 ? vUpward : vAcross) * turnOff * 0.95, turnFine));`;
 
 /* Angle around the ring of a station, or of any place between two of them. */
 export const angleAt = (position: number) => START + position * STEP;
@@ -106,7 +107,8 @@ export class Ring {
     const stations = Array.from({ length: STATIONS }, (_, i) => angleAt(i));
 
     const iron = this.metal("#353b4c", 0.44, 0.95, "laminated");
-    const copper = this.metal("#b9713c", 0.36, 1, "wound");
+    const winding = this.metal("#e08a63", 0.3, 1, "wound");
+    const copper = this.metal("#c97f5e", 0.26, 1);
     const steel = this.metal("#8d95a5", 0.3, 1);
     const paint = this.metal("#0a1c78", 0.42, 0.55, "panel");
     const cold = this.light(BEAM, 1.7);
@@ -118,7 +120,7 @@ export class Ring {
     const coil = new BoxGeometry(1.5, 0.26, 1.28);
     const quarter = (radius: number, lean = 0) =>
       [0, 1, 2, 3].map((k) => new Matrix4().makeRotationZ((k * Math.PI) / 2 + lean).multiply(new Matrix4().makeTranslation(0, radius, 0)));
-    this.repeat(coil, copper, cells, quarter(3.06, Math.PI / 4));
+    this.repeat(coil, winding, cells, quarter(3.06, Math.PI / 4));
     this.repeat(new BoxGeometry(0.05, 0.05, 1.3), cold, cells, quarter(3.12));
 
     /* Service pipes that follow the whole ring outside the magnets. */
@@ -165,11 +167,20 @@ export class Ring {
       shader.uniforms.uNear = this.near;
       shader.uniforms.uLevel = this.level;
       shader.vertexShader = shader.vertexShader
-        .replace("#include <common>", "#include <common>\nvarying vec3 vSpot; varying vec3 vFace;")
-        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvSpot = position; vFace = abs(normal);");
+        .replace("#include <common>", "#include <common>\nvarying vec3 vSpot; varying vec3 vFace; varying vec3 vAcross; varying vec3 vUpward;")
+        .replace(
+          "#include <begin_vertex>",
+          `#include <begin_vertex>
+          vSpot = position; vFace = abs(normal);
+          #ifdef USE_INSTANCING
+            vAcross = (modelViewMatrix * instanceMatrix * vec4(1.0, 0.0, 0.0, 0.0)).xyz;
+            vUpward = (modelViewMatrix * instanceMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
+          #endif`
+        );
       shader.fragmentShader = shader.fragmentShader
-        .replace("#include <common>", "#include <common>\nuniform float uNear; uniform float uLevel; varying vec3 vSpot; varying vec3 vFace;")
+        .replace("#include <common>", "#include <common>\nuniform float uNear; uniform float uLevel; varying vec3 vSpot; varying vec3 vFace; varying vec3 vAcross; varying vec3 vUpward;")
         .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>\n${FINISHES[finish]}`)
+        .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>\n${finish === "wound" ? ROUND : ""}`)
         .replace("#include <opaque_fragment>", `${finish === "laminated" ? COOL : ""} outgoingLight *= uLevel;\n#include <opaque_fragment>`)
         .replace(
           "#include <clipping_planes_fragment>",

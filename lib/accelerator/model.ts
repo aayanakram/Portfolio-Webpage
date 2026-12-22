@@ -70,7 +70,8 @@ export class ObjectModel {
         if (!(child instanceof Mesh)) return;
         const name = (Array.isArray(child.material) ? child.material[0] : child.material).name;
         child.updateMatrix();
-        const key = `${child.geometry.uuid}`;
+        /* Two parts of the same shape share a geometry but can sit in different places. */
+        const key = `${child.geometry.uuid} ${child.matrix.elements}`;
         let geometry = baked.get(key);
         if (!geometry) baked.set(key, (geometry = bake(child.geometry, child.matrix)));
         child.geometry = geometry;
@@ -217,7 +218,8 @@ function bake(source: BufferGeometry, matrix: Matrix4) {
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 
-export async function loadModel(id: string) {
-  const { scene } = await loader.loadAsync(`/models/${id}.glb`);
+/* `light` gives the version for phones, with about a third of the triangles. */
+export async function loadModel(id: string, light: boolean) {
+  const { scene } = await loader.loadAsync(`/models/${light ? "light/" : ""}${id}.glb`);
   return new ObjectModel(id, scene);
 }
