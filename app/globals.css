@@ -135,6 +135,8 @@ h1, h2, h3 { font-weight: 680; letter-spacing: -0.035em; line-height: 1.04; text
 .backdrop canvas { opacity: 0; }
 [data-stage="on"] .backdrop canvas { opacity: 1; transition: opacity 900ms ease; }
 main, .footer { position: relative; z-index: 1; }
+/* Phones widen the page to fit anything that sticks out, even when the body hides it. */
+main { overflow-x: clip; }
 
 /* ---- Header ---- */
 
@@ -444,13 +446,22 @@ html:not([data-stage="on"]) .opening-objects { position: static; clip-path: inse
   .station h3, .station-small h3 { font-size: clamp(1.65rem, 1.1rem + 2.6vw, 2.6rem); }
   .station-line { margin: 0.6rem 0 1.1rem; font-size: 1.04rem; line-height: 1.5; }
   .band { grid-template-columns: minmax(0, 1fr); }
-  .viewer-details { top: auto; right: 0; bottom: 0; left: 0; width: 100%; max-height: 56dvh; padding: 1.3rem 1.25rem 6rem; border-width: 1px 0 0; border-radius: 1rem 1rem 0 0; }
+  .viewer-details { top: auto; right: 0.75rem; bottom: calc(max(1.2rem, env(safe-area-inset-bottom)) + 3.6rem); left: 0.75rem; width: auto; max-height: 48dvh; padding: 1.2rem 1.25rem; }
 }
 @media (max-width: 700px) {
   .skills, .entry-list-groups { grid-template-columns: minmax(0, 1fr); }
-  .viewer-bar { gap: 0.4rem; width: calc(100% - 1.5rem); justify-content: center; }
-  .viewer-bar .button { padding-inline: 0.8rem; font-size: 0.94rem; }
+  .viewer-bar { flex-wrap: wrap; gap: 0.35rem; width: calc(100% - 1rem); justify-content: center; }
+  .viewer-bar .button { padding-inline: 0.68rem; font-size: 0.9rem; }
   .viewer-steps { margin-left: 0; gap: 0.3rem; }
+}
+@media (max-height: 620px) {
+  .opening h1 { font-size: clamp(2.3rem, 1.2rem + 3.6vw, 4rem); }
+  .opening-text p { margin: 0.7rem 0 1.1rem; }
+  .opening-text { bottom: 5rem; }
+}
+@media (max-height: 480px) {
+  .opening-text { bottom: 1.8rem; }
+  .viewer-details { top: 4.4rem; bottom: 4.8rem; max-height: calc(100% - 9.2rem); }
 }
 
 @media (prefers-reduced-motion: reduce) {

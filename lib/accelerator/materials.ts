@@ -67,7 +67,7 @@ const PATTERNS: Record<Pattern, string> = {
   cells: `vec2 g = abs(fract(p) - 0.5); float line = smoothstep(0.485, 0.495, max(g.x, g.y));
     vec2 b = abs(fract(p * vec2(1.0, 8.0)) - 0.5); float bus = smoothstep(0.47, 0.49, b.y) * 0.5;
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.68, 0.8), max(line, bus) * fine);`,
-  brushed: `patternRough = (hash(vec3(floor(p.x * 6.0), 1.0, 1.0)) - 0.5) * 0.16 * fine;`,
+  brushed: `patternRough = (hash(vec3(floor(p.x * 6.0), 1.0, 1.0)) - 0.5) * 0.07 * fine;`,
   grain: `patternRough = (hash(vec3(floor(p), 3.0)) - 0.5) * 0.2 * fine;`,
 };
 
