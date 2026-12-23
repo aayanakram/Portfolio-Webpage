@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import "./demos.css";
-import { Analytics } from "@vercel/analytics/next";
 
 /* Sent with the site, so that it looks the same on every computer. Its licence is beside it. */
 const sans = localFont({ src: "./fonts/instrument-sans.woff2", weight: "400 700", variable: "--font-sans" });
@@ -47,7 +46,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         {children}
-        <Analytics />
       </body>
     </html>
   );
