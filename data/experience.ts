@@ -17,7 +17,7 @@ export const experiences: Experience[] = [
     "date": "October 2026 – Present",
     "location": "Hamilton, Ontario, Canada",
     "bullets": [
-      "Part of the Connected and Automated Vehicles (CAVs) team, working on a Chevrolet Blazer EV SS.",
+      "Connected and Automated Vehicles (CAVs) team, working on the Chevrolet Blazer EV SS.",
       "Built a Python telemetry logger for the car's HMI that records vehicle data and plots it live, so the team can keep an eye on signals during testing.",
       "Wrote the CAN decoder behind it, set up so adding a new signal takes a single config entry.",
       "Developing braking, acceleration, steering, and cornering baseline tests to validate controls after the vehicle conversion.",
@@ -37,10 +37,9 @@ export const experiences: Experience[] = [
     "date": "October 2026 – Present",
     "location": "Hamilton, Ontario, Canada",
     "bullets": [
-      "On the Perception & Autonomy sub-team of the McMaster IEEE Bionic Arm, a prosthetic arm with a camera in its palm.",
-      "The sub-team works on detecting everyday objects, such as a mug, a bottle or a phone, from that camera in real time.",
-      "It turns each detection into a 3D position, size and orientation relative to the hand, with calibrated cameras and depth sensing.",
-      "It chooses grasps in simulation and blends them with the user's muscle signals (EMG), so that the person stays in control."
+      "Detecting everyday objects in real time from a camera in the palm of a bionic arm.",
+      "Turning detections into 3D position, size, and orientation with calibrated cameras and depth sensing.",
+      "Choosing grasps in simulation and blending them with the user's muscle signals (EMG)."
     ],
     "tags": [
       "Python",
@@ -69,7 +68,7 @@ export const experiences: Experience[] = [
     "organisationUrl": "https://kaizenradical.com/?lang=en",
     "date": "July – September 2026",
     "location": "Quebec, Canada",
-    "description": "Firmware and system architecture for the Industrial IoT Visual Management System, a set of modular IoT-connected visual management stations.",
+    "description": "Firmware and system architecture for a modular Industrial IoT Visual Management System.",
     "tags": [
       "ESP32-S3",
       "C++",

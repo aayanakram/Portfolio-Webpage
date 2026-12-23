@@ -156,7 +156,7 @@ export const projects: Project[] = [
     "title": "Industrial IoT Visual Management System",
     "githubUrl": "https://github.com/aayanakram/IoT-Visual-Management-System",
     "timeframe": "2026",
-    "summary": "Wrote C++ firmware for ESP32-S3 stations that read buttons, rotary encoders, and analog inputs to update status indicators. Connected the stations to Odoo over Wi-Fi using MQTT and added logic to handle connection changes.",
+    "summary": "Wrote C++ firmware for ESP32-S3 stations with buttons, rotary encoders, analog inputs, and status indicators. Linked them to Odoo over Wi-Fi using MQTT, with handling for connection changes.",
     "tags": [
       "ESP32-S3",
       "C++",
