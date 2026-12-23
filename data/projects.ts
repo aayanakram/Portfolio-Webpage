@@ -77,7 +77,7 @@ export const projects: Project[] = [
     "kicker": "Firmware · PCB · embedded control",
     "category": "Embedded Systems",
     "timeframe": "2026",
-    "summary": "Designed, assembled, and brought up a custom STM32F405 flight controller, completing schematic capture and PCB layout in Altium with integrated power regulation, IMU/GPS interfaces, SWD, and motor outputs. I am developing real-time C/C++ firmware using FreeRTOS, interrupts, and DMA for sensor acquisition, attitude estimation, telemetry, failsafes, and closed-loop PID control.",
+    "summary": "Designed a custom STM32F405 flight controller, completing schematic capture and PCB layout in Altium with integrated power regulation, IMU/GPS interfaces, SWD, and motor outputs. I am developing real-time C/C++ firmware using FreeRTOS, interrupts, and DMA for sensor acquisition, attitude estimation, telemetry, failsafes, and closed-loop PID control.",
     "problem": "Flight control depends on reliable timing, clean sensor interfaces, robust firmware structure, and hardware that can tolerate noisy electromechanical environments.",
     "approach": "The project focuses on STM32 peripheral integration, PCB planning, IMU communication, UART/SPI/I2C buses, and firmware architecture for future control and logging.",
     "impact": "It strengthens the embedded foundation behind UAV systems instead of only treating flight controllers as black-box modules.",
@@ -94,7 +94,7 @@ export const projects: Project[] = [
     ],
     "nextSteps": [
       "Finalize schematic and board layout decisions.",
-      "Create bring-up firmware for sensor reads and serial telemetry.",
+      "Create firmware for sensor reads and serial telemetry.",
       "Add logging and test routines before attempting any flight-critical use."
     ]
   },
