@@ -316,7 +316,7 @@ h2 { font-size: clamp(1.75rem, 3.8vw - 0.3rem, 4rem); }
 .window::backdrop { background: rgb(0 0 0 / 0.6); }
 :root[data-theme="light"] .window::backdrop { background: rgb(40 50 80 / 0.4); }
 .window-body { display: grid; grid-template-columns: minmax(0, 1fr) clamp(21rem, 33%, 32rem); height: 100%; }
-.window-model { position: relative; min-width: 0; min-height: 0; }
+.window-model { container-type: inline-size; position: relative; min-width: 0; min-height: 0; }
 .window-view { position: absolute; inset: 0; }
 .window-view canvas { cursor: grab; }
 .window-view canvas:active { cursor: grabbing; }
@@ -340,6 +340,12 @@ h2 { font-size: clamp(1.75rem, 3.8vw - 0.3rem, 4rem); }
 .window-bar .button:not(.button-main) { border-color: transparent; }
 /* Its ground shows only where a model that is zoomed in comes under it. */
 .window-bar { position: absolute; z-index: 2; bottom: 1rem; left: 50%; display: flex; gap: 0.5rem; border-radius: 0.75rem; background: rgb(var(--panel) / 0.9); transform: translateX(-50%); }
+/* Three buttons beside each other, however narrow the view. */
+@container (max-width: 24rem) {
+  .window-bar { gap: 0; }
+  .window-bar .button { padding-inline: 0.75rem; white-space: nowrap; }
+}
+@container (max-width: 18.5rem) { .window-bar .button { padding-inline: 0.4rem; } }
 .window-side { display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; min-height: 0; }
 /* The arrows themselves, not the room around them, begin where the text does. */
 .window-tools { display: flex; padding: 1rem 1rem 0.75rem 0.75rem; }
@@ -360,6 +366,7 @@ ul.window-text { display: grid; gap: 0.75rem; padding-left: 1.125rem; list-style
 /* A live demo takes the whole window, under the row of buttons. */
 .window-body.is-live { grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); }
 .is-live .window-side { grid-row: 1; }
+.is-live .window-model { grid-row: 2; }
 .window-demo { display: grid; align-content: safe center; grid-row: 2; grid-template-columns: minmax(0, 1fr); padding: 0.25rem 1.5rem 1.25rem; overflow-y: auto; overscroll-behavior: contain; }
 
 /* Part names for keyboards and screen readers; the name itself appears on the object. */

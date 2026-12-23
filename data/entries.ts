@@ -17,20 +17,24 @@ export type Entry = {
   sub: string;
   date: string;
   place?: string;
-  /* What the 3D object is, for screen readers and the details. */
-  object: string;
-  /* File name of the 3D object in public/models and of its picture in public/stills. */
-  model: string;
   summary: string[];
   specs?: [name: string, value: string][];
   tags: string[];
   /* The source code, linked beside the date. */
   repo?: string;
   website?: string;
-  /* An interactive demo that opens in the entry's window. */
-  demo?: "adder" | "radar" | "telemetry";
+  /* An interactive demo that opens in the entry's window: one drawn on the page, or another 3D object to work. */
+  demo?: "adder" | "radar" | "telemetry" | Worked;
   /* What the demo is called when it is a piece of work of its own. The entry's slide then links to it as well. */
   demoName?: string;
+} & Worked;
+
+/* A 3D object in the window. */
+export type Worked = {
+  /* What it is, for screen readers and the details. */
+  object: string;
+  /* File name of the 3D object in public/models and of its picture in public/stills. */
+  model: string;
   /* What a button under the object says that works one of its parts. */
   try?: string;
 };
@@ -161,8 +165,13 @@ export const entries: Entry[] = [
   fromJob("Arm", {
     id: "arm",
     brief: true,
-    object: "A pyramid satellite and a box satellite with micro:bits. A button on the box opens the door of the pyramid, and both warn when they come too close",
+    object: "A pyramid satellite and a box satellite with a micro:bit each. Both warn when they come too close to each other",
     model: "satellite",
+    demo: {
+      object: "The pyramid satellite and a separate micro:bit, whose button opens the door of the pyramid by radio",
+      model: "remote",
+      try: "Press the button",
+    },
   }),
   fromJob("Siemens", {
     id: "siemens",

@@ -18,9 +18,10 @@ test("the Kaizen Radical job and its IoT system are one entry", () => {
     assert.ok(entry.summary.join(" ").includes(fact), fact);
 });
 
-test("every entry has an address of its own, and its object's files", () => {
+test("every entry has an address of its own, and the files of its objects", () => {
   assert.equal(new Set(entries.map(({ id }) => id)).size, entries.length);
-  for (const { id, model } of entries)
+  const objects = entries.flatMap(({ id, model, demo }) => [{ id, model }, ...(typeof demo === "object" ? [{ id, model: demo.model }] : [])]);
+  for (const { id, model } of objects)
     for (const file of [`models/${model}.glb.gz`, `models/light/${model}.glb.gz`, `stills/${model}.webp`, `stills/light/${model}.webp`])
       assert.ok(existsSync(new URL(`../public/${file}`, import.meta.url)), `${id}: ${file}`);
 });

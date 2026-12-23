@@ -9,6 +9,7 @@ import { drone } from "./drone.ts";
 import { factory } from "./factory.ts";
 import { macbook } from "./macbook.ts";
 import { motor } from "./motor.ts";
+import { remote } from "./remote.ts";
 import { satellite } from "./satellite.ts";
 import { station } from "./station.ts";
 import { tracking } from "./tracking.ts";
@@ -61,6 +62,7 @@ const dressers: Record<string, (model: ObjectModel) => Dress> = {
   factory,
   macbook,
   motor,
+  remote,
   satellite,
   station,
   tracking,

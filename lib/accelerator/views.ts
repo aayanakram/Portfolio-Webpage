@@ -6,6 +6,12 @@ export type View = {
   apart?: boolean;
   /* The part under the pointer lights up and shows its name. */
   names?: boolean;
+  /* The tags of the parts that do something when pressed. The mouse pointer shows it. */
+  press?: string[];
+  /* Turns this far to each side instead of all the way round, because what happens is on its front. */
+  sway?: number;
+  /* How far away it is seen from, against the distance at which it would fit whichever way it is turned. */
+  away?: number;
 };
 
 const USUAL: View = { turn: 0.62, tilt: 1.16 };
@@ -23,7 +29,8 @@ const VIEWS: Record<string, View> = {
   webtest: { turn: 0.34, tilt: 1.32 },
   factory: { turn: 0.56, tilt: 1.02 },
   vacuum: { turn: 0.56, tilt: 1.12 },
-  satellite: { turn: 0, tilt: 1.1 },
+  satellite: { turn: 0, tilt: 1.1, sway: 0.45 },
+  remote: { turn: 0, tilt: 1.12, sway: 0.25, away: 0.76, press: ["button", "remote"] },
 };
 
 export const viewOf = (model: string): View => VIEWS[model] ?? USUAL;
