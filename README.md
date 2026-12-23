@@ -18,3 +18,4 @@ Open [http://localhost:3000](http://localhost:3000). `npm run build` and then `n
 - `wrangler.jsonc` has the settings, `worker/index.ts` answers `/api/focus`, and everything else is a file from `out/`.
 - Build command `npm run build`, deploy command `npm run deploy`.
 - The first deployment creates the database for the focus hours. They are recorded once the secret `FOCUS_KEY` is set in Cloudflare. Keep it out of this repository.
+- Just after midnight in Toronto the total of each finished day is saved in the table `focus_days`. Later changes to the rules in `lib/focus/hours.ts` start the saving over from the recorded opens and closes.

@@ -9,9 +9,12 @@ export type FocusEvent = { kind: "open" | "close"; at: number };
 /* Hours from before tracking began. Events up to `through` are left out, so that nothing counts twice. Days are "YYYY-MM-DD", times are minutes. */
 export type History = { through: number; firstDay: string | null; totalMin: number; longestMin: number; days: Record<string, number> };
 
+/* A finished day, as it is saved in the night after it. */
+export type SavedDay = { day: string; minutes: number; longest: number };
+
 export type Hours = {
   today: string;
-  updated: string | null;
+  live: boolean; // Latent is open right now
   totalMin: number;
   dailyAvgMin: number;
   longestMin: number;
@@ -21,16 +24,22 @@ export type Hours = {
 type Session = { start: number; end: number; active: number };
 
 const MINUTE = 60000;
-const BREAK = 15 * MINUTE; // Latent keeps a paused session waiting this long, so a shorter gap is the same session
-const SHORTEST = 30 * MINUTE; // only sessions longer than this count
+const DAY = 1440 * MINUTE;
+const BREAK = 15 * MINUTE; // the longest break that Latent allows: both sides of it are one session
+const SHORTEST = 30 * MINUTE; // only sessions longer than this count, their breaks left out
 const LONGEST = 12 * 60 * MINUTE; // a longer stretch means a close was missed
+const LIVE = 6 * 60 * MINUTE; // open for this long without a close: too long to go on saying so
 
 const level = (min: number) => (min >= 180 ? 4 : min >= 90 ? 3 : min >= 25 ? 2 : min > 0 ? 1 : 0);
+const inOrder = (events: FocusEvent[]) => [...events].sort((a, b) => a.at - b.at);
+
+/* Saved days are good only for the rules and the history that they were worked out with. */
+export const basis = ({ through, totalMin }: History) => [through, totalMin, BREAK / MINUTE, SHORTEST / MINUTE, LONGEST / MINUTE].join("-");
 
 function sessionsFrom(events: FocusEvent[], through: number) {
   const sessions: Session[] = [];
   let open: number | null = null;
-  for (const e of [...events].sort((a, b) => a.at - b.at)) {
+  for (const e of inOrder(events)) {
     if (e.at <= through) continue;
     if (e.kind === "open") { open = e.at; continue; }
     if (open === null) continue;
@@ -44,27 +53,50 @@ function sessionsFrom(events: FocusEvent[], through: number) {
   return sessions.filter((s) => s.active > SHORTEST);
 }
 
-/* Day totals only. The times of sessions never leave this function: they would give away a routine. */
-export function summarize(events: FocusEvent[], now: number, history: History, zone: string): Hours {
+function calendar(zone: string) {
   const format = new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" });
-  const dayOf = (ms: number) => format.format(ms);
-  const sessions = sessionsFrom(events, history.through);
+  return (ms: number) => format.format(ms);
+}
 
-  const minutes = { ...history.days }, tracked: Record<string, number> = {};
-  for (const s of sessions) tracked[dayOf(s.start)] = (tracked[dayOf(s.start)] || 0) + s.active;
-  for (const [day, ms] of Object.entries(tracked)) minutes[day] = (minutes[day] || 0) + Math.round(ms / MINUTE);
+/* Every day with its minutes and its longest session. The last saved day is worked out again, because a session may have run past the saving. */
+function count(events: FocusEvent[], history: History, zone: string, saved: SavedDay[]) {
+  const dayOf = calendar(zone), from = saved.at(-1)?.day ?? "";
+  const days: Record<string, { min: number; longest: number }> = {}, tracked: Record<string, number[]> = {};
+  for (const [day, min] of Object.entries(history.days)) days[day] = { min, longest: 0 };
+  for (const { day, minutes, longest } of saved) days[day] = { min: minutes, longest };
+  for (const s of sessionsFrom(events, history.through)) (tracked[dayOf(s.start)] ??= []).push(s.active);
+  for (const [day, times] of Object.entries(tracked)) {
+    if (day < from) continue;
+    const ms = times.reduce((a, b) => a + b, 0);
+    days[day] = { min: (history.days[day] ?? 0) + Math.round(ms / MINUTE), longest: Math.round(Math.max(...times) / MINUTE) };
+  }
+  return days;
+}
 
-  const today = dayOf(now);
-  const totalMin = history.totalMin + Math.round(sessions.reduce((t, s) => t + s.active, 0) / MINUTE);
-  const firstDay = history.firstDay || (sessions.length ? dayOf(sessions[0].start) : today);
-  const elapsed = Math.max(1, Math.round((Date.parse(today) - Date.parse(firstDay)) / 86400000) + 1);
-  const lastSeen = events.reduce((t, e) => Math.max(t, e.at), history.through);
+/* Day totals, and whether Latent is open now. The times of sessions never leave this file: they would give away a routine. */
+export function summarize(events: FocusEvent[], now: number, history: History, zone: string, saved: SavedDay[] = []): Hours {
+  const days = Object.entries(count(events, history, zone, saved)).filter(([, { min }]) => min > 0).sort(([a], [b]) => (a < b ? -1 : 1));
+  const today = calendar(zone)(now), last = inOrder(events).at(-1);
+  const totalMin = days.reduce((sum, [day, { min }]) => sum + min - (history.days[day] ?? 0), history.totalMin);
+  const firstDay = history.firstDay ?? days[0]?.[0] ?? today;
+  const elapsed = Math.max(1, Math.round((Date.parse(today) - Date.parse(firstDay)) / DAY) + 1);
   return {
     today,
-    updated: lastSeen ? dayOf(lastSeen) : null,
+    live: last?.kind === "open" && now - last.at < LIVE,
     totalMin,
     dailyAvgMin: Math.round(totalMin / elapsed), // every day since the first one, rest days included, as Latent does
-    longestMin: sessions.reduce((t, s) => Math.max(t, Math.round(s.active / MINUTE)), history.longestMin),
-    days: Object.fromEntries(Object.entries(minutes).map(([day, min]) => [day, { min, level: level(min) }])),
+    longestMin: days.reduce((most, [, { longest }]) => Math.max(most, longest), history.longestMin),
+    days: Object.fromEntries(days.map(([day, { min }]) => [day, { min, level: level(min) }])),
   };
+}
+
+/* The days to save at night: from the last saved one, or the first one tracked, up to yesterday. */
+export function finishedDays(events: FocusEvent[], now: number, history: History, zone: string, saved: SavedDay[] = []): SavedDay[] {
+  const days = count(events, history, zone, saved), dayOf = calendar(zone), today = dayOf(now), list: SavedDay[] = [];
+  const first = saved.at(-1)?.day ?? dayOf(Math.max(history.through, events[0]?.at ?? 0) || now);
+  for (let t = Date.parse(first); t < Date.parse(today); t += DAY) {
+    const day = new Date(t).toISOString().slice(0, 10);
+    list.push({ day, minutes: days[day]?.min ?? 0, longest: days[day]?.longest ?? 0 });
+  }
+  return list;
 }

@@ -7,5 +7,7 @@
   "assets": { "directory": "./out", "binding": "ASSETS", "run_worker_first": ["/api/*"], "not_found_handling": "404-page" },
   // The hours. The first deployment creates the database. FOCUS_KEY is a secret, set in Cloudflare and never here.
   "d1_databases": [{ "binding": "FOCUS_DB", "database_name": "aayan-portfolio-focus" }],
+  // Just after midnight in Toronto the day is saved. The times are UTC, so there is one for winter and one for summer. The other one changes nothing.
+  "triggers": { "crons": ["5 4,5 * * *"] },
   "dev": { "port": 3000 }
 }

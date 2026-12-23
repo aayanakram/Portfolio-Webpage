@@ -1,9 +1,9 @@
 import type { History } from "../lib/focus/hours.ts";
 
-/* The Latent profile on the focus widget. The photo is square, at least 204 x 204 pixels, in public/. The "Add me!" button waits for the invite link, https://trylatent.co/i/... */
-export type Profile = { handle: string; photo: string; invite?: string };
+/* The Latent profile on the focus widget. The photo is square, at least 204 x 204 pixels, in public/. The invite link is where "Add me!" goes. */
+export type Profile = { handle: string; photo: string; invite: string };
 
-export const profile: Profile = { handle: "aayana", photo: "/focus-avatar.jpg" };
+export const profile: Profile = { handle: "aayana", photo: "/focus-avatar.jpg", invite: "https://trylatent.co/i/SMMTU8" };
 
 export const zone = "America/Toronto";
 

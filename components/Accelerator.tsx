@@ -153,8 +153,8 @@ export function Accelerator({ children }: { children: ReactNode }) {
     const id = shown?.id ?? window.location.hash.slice(1);
     const place = id ? placeOf(id) : left && (placeOf(left.id) ?? 0) + left.down;
     if (place !== null) made.to(place, true);
-    /* The opening is for those who come to the front of the site. */
-    intro.current = !id && !left && !isCalm();
+    /* The script in app/layout.tsx has asked for the opening, or it was left before its end. */
+    intro.current = root.dataset.view === "ring" && !id && !left && !isCalm();
     root.dataset.view = intro.current ? "ring" : "in";
     const late = window.setTimeout(() => {
       if (intro.current && !stage.current) finish();
@@ -182,9 +182,11 @@ export function Accelerator({ children }: { children: ReactNode }) {
       made.to(target);
     };
     document.addEventListener("click", follow, { signal: stop.signal });
-    /* A row that drops down past the end of the screen comes into view with what it holds. */
+    /* A row on the screen that drops down past its end comes into view with what it holds. One that is open from the start does not call the page to it. */
     const reveal = ({ target }: Event) => {
-      if (!(target instanceof HTMLDetailsElement) || !target.open || target.getBoundingClientRect().bottom <= window.innerHeight) return;
+      if (!(target instanceof HTMLDetailsElement) || !target.open) return;
+      const { top, bottom } = target.getBoundingClientRect();
+      if (top >= window.innerHeight || bottom <= window.innerHeight) return;
       made.measure();
       made.to(placeOf(target.id) ?? window.scrollY);
     };

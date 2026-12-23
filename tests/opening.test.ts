@@ -53,11 +53,11 @@ function play(loaded: number, hurried = Infinity) {
 
 test("the opening plays by itself to its end", () => {
   const seconds = play(0);
-  assert.ok(seconds > 4 && seconds < 6, `${seconds}`);
+  assert.ok(seconds > 2.5 && seconds < 3.5, `${seconds}`);
 });
 
 test("the collision waits for the first object, but not for ever", () => {
-  assert.ok(play(7) > 8.5);
+  assert.ok(play(7) > 8);
   assert.ok(play(Infinity) < 15);
 });
 

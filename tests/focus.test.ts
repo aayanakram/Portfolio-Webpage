@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 import { history, zone } from "../data/focus.ts";
-import { answer, record, type Store } from "../lib/focus/api.ts";
-import { summarize, type FocusEvent, type History } from "../lib/focus/hours.ts";
+import { answer, record, tabulate, type Store } from "../lib/focus/api.ts";
+import { finishedDays, summarize, type FocusEvent, type History, type SavedDay } from "../lib/focus/hours.ts";
 
 /* The numbers are test data. They say nothing about anybody's hours. */
 
@@ -13,16 +13,18 @@ const EMPTY: History = { through: 0, firstDay: null, totalMin: 0, longestMin: 0,
 const at = (time: string, day = "2026-12-23") => Date.parse(`${day}T${time}:00-05:00`);
 const NOW = at("18:00", "2026-12-24");
 type Step = [kind: FocusEvent["kind"], time: string, day?: string];
-const run = (list: Step[], seed = SEED, now = NOW) => summarize(list.map(([kind, time, day]) => ({ kind, at: at(time, day) })), now, seed, TZ);
+const events = (list: Step[]) => list.map(([kind, time, day]) => ({ kind, at: at(time, day) }));
+const run = (list: Step[], seed = SEED, now = NOW, saved: SavedDay[] = []) => summarize(events(list), now, seed, TZ, saved);
+const save = (list: Step[], now = NOW, saved: SavedDay[] = []) => finishedDays(events(list), now, SEED, TZ, saved);
 
 test("history alone reproduces Latent's own numbers", () => {
   const s = run([], SEED, at("16:31", "2026-12-22"));
-  assert.deepEqual([s.totalMin, s.dailyAvgMin, s.longestMin, s.updated], [423, 106, 214, "2026-12-22"]);
+  assert.deepEqual([s.totalMin, s.dailyAvgMin, s.longestMin], [423, 106, 214]);
   assert.deepEqual(Object.values(s.days).map((d) => d.level), [3, 3, 4]);
 });
 test("no history and no events is an empty page, not an error", () => {
   const s = run([], EMPTY);
-  assert.deepEqual([s.totalMin, s.dailyAvgMin, s.longestMin, s.updated, s.days], [0, 0, 0, null, {}]);
+  assert.deepEqual([s.totalMin, s.dailyAvgMin, s.longestMin, s.days], [0, 0, 0, {}]);
 });
 test("without history the average starts on the first tracked day", () => {
   assert.equal(run([["open", "10:00"], ["close", "12:00"]], EMPTY).dailyAvgMin, 60);
@@ -36,12 +38,22 @@ test("only sessions longer than 30 minutes count", () => {
   assert.equal(run([["open", "10:00"], ["close", "10:30"]]).totalMin, 423);
   assert.equal(run([["open", "10:00"], ["close", "10:31"]]).totalMin, 454);
 });
-test("a break of up to 15 minutes keeps the session going, uncounted", () => {
-  const s = run([["open", "10:00"], ["close", "10:20"], ["open", "10:35"], ["close", "10:55"]]);
-  assert.equal(s.days["2026-12-23"].min, 40);
-});
-test("a longer break starts a new session", () => {
-  const s = run([["open", "08:00"], ["close", "10:00"], ["open", "10:30"], ["close", "12:30"]]);
+/* Minutes on the test day: open for the first number, away for the second, open for the third, and so on. */
+const spell = (...minutes: number[]) => {
+  let time = at("10:00");
+  const list = minutes.flatMap((min, i): FocusEvent[] => {
+    const start = time;
+    time += min * 60000;
+    return i % 2 ? [] : [{ kind: "open", at: start }, { kind: "close", at: time }];
+  });
+  return summarize(list, NOW, SEED, TZ).days["2026-12-23"]?.min ?? 0;
+};
+test("open 15 minutes, break 15 minutes, open 3 hours = 3h 15m", () => assert.equal(spell(15, 15, 180), 195));
+test("open 15 minutes, break 16 minutes, open 3 hours = 3h", () => assert.equal(spell(15, 16, 180), 180));
+test("open 20 minutes, break 10 minutes, open 20 minutes = 40m", () => assert.equal(spell(20, 10, 20), 40));
+test("open 20 minutes, break 20 minutes, open 20 minutes = nothing counted", () => assert.equal(spell(20, 20, 20), 0));
+test("a longer break starts a new session, and each side must count for itself", () => {
+  const s = run([["open", "08:00"], ["close", "10:00"], ["open", "10:16"], ["close", "12:16"], ["open", "12:32"], ["close", "12:52"]]);
   assert.deepEqual([s.longestMin, s.days["2026-12-23"].min], [214, 240]);
 });
 test("a missed close is dropped, never guessed", () => {
@@ -54,12 +66,44 @@ test("a session past midnight counts for the local day it started on", () => {
 test("events already covered by the history are not counted twice", () => {
   assert.equal(run([["open", "10:00", "2026-12-22"], ["close", "12:00", "2026-12-22"]]).totalMin, 423);
 });
+test("Latent is live from an open until the close, and no longer than six hours without one", () => {
+  const live = (list: Step[], time: string) => run(list, SEED, at(time)).live;
+  assert.equal(live([], "10:00"), false);
+  assert.equal(live([["open", "10:00"]], "10:00"), true);
+  assert.equal(live([["open", "10:00"]], "15:59"), true);
+  assert.equal(live([["open", "10:00"]], "16:00"), false);
+  assert.equal(live([["open", "10:00"], ["close", "10:20"]], "10:20"), false);
+  assert.equal(live([["open", "10:00"], ["close", "10:20"], ["close", "10:21"], ["open", "10:30"]], "10:31"), true);
+});
+test("every finished day is saved, days without focus too, and today is not", () => {
+  const list: Step[] = [["open", "20:00", "2026-12-22"], ["close", "21:00", "2026-12-22"], ["open", "10:00", "2026-12-24"], ["close", "11:00", "2026-12-24"]];
+  assert.deepEqual(save(list), [{ day: "2026-12-22", minutes: 274, longest: 60 }, { day: "2026-12-23", minutes: 0, longest: 0 }]);
+});
+test("saved days and the latest events give the same hours as all events", () => {
+  const list: Step[] = [["open", "20:00", "2026-12-22"], ["close", "21:00", "2026-12-22"], ["open", "09:00"], ["close", "13:30"], ["open", "23:30"], ["close", "00:30", "2026-12-24"], ["open", "10:00", "2026-12-24"], ["close", "11:00", "2026-12-24"]];
+  const all = run(list);
+  assert.deepEqual(run(list, SEED, NOW, save(list)), all);
+  assert.deepEqual(run(list.slice(2), SEED, NOW, save(list)), all);
+  assert.deepEqual([all.totalMin, all.longestMin], [423 + 60 + 270 + 60 + 60, 270]);
+});
+test("a session that runs past the nightly saving is added to its day, at once and in the next saving", () => {
+  const night = save([["open", "23:30"]], at("00:05", "2026-12-24"));
+  assert.deepEqual(night.at(-1), { day: "2026-12-23", minutes: 0, longest: 0 });
+  const list: Step[] = [["open", "23:30"], ["close", "00:30", "2026-12-24"]];
+  assert.equal(run(list, SEED, NOW, night).days["2026-12-23"].min, 60);
+  assert.deepEqual(save(list, at("00:05", "2026-12-25"), night), [{ day: "2026-12-23", minutes: 60, longest: 60 }, { day: "2026-12-24", minutes: 0, longest: 0 }]);
+});
+test("a missed night is made up for in the next one", () => {
+  const first = save([], at("00:05"));
+  assert.deepEqual(save([["open", "10:00"], ["close", "11:00"]], at("00:05", "2026-12-26"), first).map((d) => [d.day, d.minutes]), [["2026-12-22", 214], ["2026-12-23", 60], ["2026-12-24", 0], ["2026-12-25", 0]]);
+});
 test("level edges match the legend", () => {
   const day = (min: number) => summarize([{ kind: "open", at: at("10:00") }, { kind: "close", at: at("10:00") + min * 60000 }], NOW, SEED, TZ).days["2026-12-23"].level;
   assert.deepEqual([31, 89, 90, 179, 180].map(day), [2, 2, 3, 3, 4]);
 });
 test("posting needs the key and a known event", async () => {
-  const untouched = { all: () => assert.fail("must not touch the database"), add: () => assert.fail("must not touch the database") };
+  const fail = () => assert.fail("must not touch the database");
+  const untouched: Store = { read: fail, add: fail, save: fail };
   const status = async (headers: HeadersInit, body: string, store: Store | null = untouched, secret: string | undefined = "k") =>
     (await record(new Request("https://x/api/focus", { method: "POST", headers, body }), store, secret)).status;
   const key = { authorization: "Bearer k" };
@@ -77,14 +121,21 @@ test("a posted event is kept with the server's time and shows in the answer, sti
   mock.timers.enable({ apis: ["Date"], now: Date.parse("2027-01-05T17:00:00Z") });
   const before = await (await answer(null)).json();
   const kept: FocusEvent[] = [{ kind: "open", at: Date.now() - 45 * 60000 }];
-  const store: Store = { all: async () => kept, add: async (event) => void kept.push(event) };
+  const store: Store = { read: async () => ({ events: kept, saved: [] }), add: async (event) => void kept.push(event), save: async () => {} };
   const post = new Request("https://x/api/focus", { method: "POST", headers: { authorization: "Bearer k" }, body: '{"event":"close"}' });
   assert.deepEqual(await (await record(post, store, "k")).json(), { ok: true, event: "close" });
   assert.equal(kept[1].at, Date.now());
   const text = await (await answer(store)).text();
   assert.doesNotMatch(text, /T\d\d:|\d{12,}/);
-  const { totalMin, tracking } = JSON.parse(text);
-  assert.deepEqual([totalMin - before.totalMin, before.tracking, tracking], [45, false, true]);
+  const { totalMin, tracking, live } = JSON.parse(text);
+  assert.deepEqual([totalMin - before.totalMin, before.tracking, tracking, before.live, live], [45, false, true, false, false]);
+  mock.timers.reset();
+});
+test("the nightly saving stores what the site shows", async () => {
+  mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-12-24T05:05:00Z") });
+  let days: SavedDay[] = [];
+  await tabulate({ read: async () => ({ events: events([["open", "10:00"], ["close", "11:00"]]), saved: [] }), add: async () => {}, save: async (list) => void (days = list) });
+  assert.deepEqual(days, [{ day: "2026-12-23", minutes: 60, longest: 60 }]);
   mock.timers.reset();
 });
 test("the hours from before tracking add up to what Latent showed that evening", () => {

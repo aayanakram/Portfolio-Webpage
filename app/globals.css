@@ -386,7 +386,7 @@ ul.window-text { display: grid; gap: 0.75rem; padding-left: 1.125rem; list-style
 .simple-lists > :only-child, .simple-lists > :only-child ul { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
 .simple-lists > :only-child > * { grid-column: 1 / -1; }
 .simple-group { margin-bottom: 0.25rem; color: var(--dim); font-size: 1rem; line-height: 1.5; }
-.simple li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-content: center; align-items: center; min-height: clamp(2.375rem, 8svh, 4.75rem); border-top: 1px solid var(--line); line-height: 1.3; }
+.simple li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-content: center; align-items: center; min-height: clamp(2.375rem, min(8svh, 12svh - 2.25rem), 4.75rem); border-top: 1px solid var(--line); line-height: 1.3; }
 .simple-name { font-size: clamp(0.9375rem, 2.4svh, 1.125rem); line-height: 1.3; }
 .simple-name a { text-decoration: none; }
 .simple li:hover .simple-name a { text-decoration: underline; text-underline-offset: 0.2em; }
@@ -435,8 +435,12 @@ ul.window-text { display: grid; gap: 0.75rem; padding-left: 1.125rem; list-style
   .window-details { padding: 0.25rem 1.25rem 1.5rem; }
 }
 @media (max-width: 1023px), (max-height: 480px) {
-  .simple-top { grid-template-columns: minmax(0, 1fr) auto; column-gap: clamp(0.75rem, 3.6vw, 2rem); }
+  .simple-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); column-gap: clamp(0.75rem, 3.6vw, 2rem); }
   .simple-lead { font-size: clamp(1.125rem, min(4.4svh, 0.75rem + 1.6vw), 2.25rem); }
+}
+@media (max-width: 700px) and (min-height: 481px) {
+  .simple-top { grid-template-columns: minmax(0, 1fr); }
+  .simple-lead { max-width: none; padding-top: clamp(0rem, 9svh - 4rem, 2rem); font-size: clamp(1.125rem, 3.2vw, 1.375rem); }
 }
 @media (max-width: 600px) {
   .closing { grid-template: none / minmax(0, 1fr); align-content: space-evenly; gap: 1.25rem; padding-block: calc(var(--nav) + 0.5rem) 0.5rem; }
@@ -450,18 +454,20 @@ ul.window-text { display: grid; gap: 0.75rem; padding-left: 1.125rem; list-style
   .footer { gap: 0 1rem; font-size: 0.875rem; }
   .others li button { font-size: 1.125rem; }
   .simple { --nav: clamp(3rem, 8svh, 4.25rem); }
-  .simple-lead { padding-top: clamp(0rem, 9svh - 3.75rem, 2rem); font-size: clamp(0.8125rem, min(2.05svh, 3.75vw), 1.125rem); }
+  .simple-lead { padding-top: clamp(0rem, 9svh - 3.75rem, 2rem); font-size: clamp(0.775rem, 3.45vw, 1.125rem); }
   .simple-lists { grid-template-columns: minmax(0, 1fr); gap: clamp(0.25rem, 1.5svh, 1.5rem); padding-block: clamp(0.25rem, 1.5svh, 2rem); }
   .simple-group { margin: 0; font-size: 0.9375rem; line-height: 1.3; }
-  .simple-name { font-size: clamp(0.875rem, min(2.2svh, 3.9vw), 1.125rem); }
-  .simple li { min-height: clamp(2.125rem, 5.4svh, 4rem); }
-  .simple li p { font-size: clamp(0.8125rem, 1.8svh, 1rem); line-height: 1.25; }
+  .simple-name { font-size: clamp(0.875rem, min(2.2svh, 3.9vw), 1.0625rem); }
+  .simple li { min-height: clamp(2rem, (100svh - 32.75rem) / 9, 4rem); }
+  .simple li p { font-size: clamp(0.8125rem, 1.8svh, 0.9375rem); line-height: 1.25; }
   .simple-links { justify-content: space-between; gap: 0 0.75rem; font-size: clamp(0.8125rem, 3.6vw, 0.875rem); line-height: 1.4; }
 }
-@media (max-width: 600px) and (max-height: 640px) {
+@media (max-width: 600px) and (max-height: 780px) {
   .simple { padding-bottom: 0; }
-  .simple li { min-height: 2rem; }
+  .simple-lists { gap: 0.25rem; padding-block: 0.25rem; }
   .simple li :is(h3, p) { line-height: 1.15; }
+}
+@media (max-width: 600px) and (max-height: 640px) {
   .simple-lead { line-height: 1.2; }
   .simple .repo-link { height: 2rem; }
   .simple-links a { min-height: 2.125rem; }
@@ -470,7 +476,6 @@ ul.window-text { display: grid; gap: 0.75rem; padding-left: 1.125rem; list-style
   .footer { gap: 0 0.625rem; font-size: 0.8125rem; }
 }
 @media (max-width: 359px) {
-  .simple-top { grid-template-columns: minmax(0, 1fr); row-gap: 0.375rem; }
   .simple-links { gap: 0 0.375rem; font-size: 0.75rem; }
 }
 /* A phone held sideways. */
@@ -482,11 +487,13 @@ ul.window-text { display: grid; gap: 0.75rem; padding-left: 1.125rem; list-style
   .feature-text .actions { margin-top: 0.75rem; }
   .next { display: none; }
   .simple { --nav: 3rem; padding-bottom: 0; }
+  .simple-top { grid-template-columns: minmax(0, 1fr) auto; }
   .simple-lead { max-width: none; padding: 0; font-size: 0.9375rem; }
   .simple-lists { gap: 0 1.25rem; padding-block: 0; }
   .simple-group { margin: 0; font-size: 0.875rem; line-height: 1.3; }
   .simple-name { font-size: clamp(0.8125rem, 1.8vw, 0.9375rem); }
-  .simple li { min-height: 2.25rem; }
+  .simple li { min-height: 2.125rem; }
+  .simple .repo-link { height: 2rem; }
   .simple li p { font-size: 0.8125rem; line-height: 1.2; }
   .simple-links { gap: 0 1rem; font-size: clamp(0.75rem, 1.7vw, 0.875rem); }
   .simple-links a { min-height: 2.125rem; }

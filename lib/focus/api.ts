@@ -1,15 +1,25 @@
 import { history, zone } from "../../data/focus.ts";
-import { summarize, type FocusEvent } from "./hours.ts";
+import { finishedDays, summarize, type FocusEvent, type SavedDay } from "./hours.ts";
 
-/* Where the events are kept. A write must be readable at once, or a close could miss the open before it. */
-export type Store = { all(): Promise<FocusEvent[]>; add(event: FocusEvent): Promise<void> };
+/* Where the hours are kept: the saved days, and the events that are not in them yet. A write must be readable at once, or a close could miss the open before it. */
+export type Store = {
+  read(): Promise<{ saved: SavedDay[]; events: FocusEvent[] }>;
+  add(event: FocusEvent): Promise<void>;
+  save(days: SavedDay[]): Promise<void>;
+};
 
 const json = (body: object, status = 200, headers = {}) => Response.json(body, { status, headers });
 
-/* GET: day totals for the widget. Without a store, those of the history alone. */
+/* GET: day totals for the widget, never stored on the way, so that "live" is true. Without a store, those of the history alone. */
 export async function answer(store: Store | null) {
-  const events = store ? await store.all() : [];
-  return json({ ...summarize(events, Date.now(), history, zone), tracking: Boolean(store) }, 200, { "Cache-Control": "public, max-age=60" });
+  const { saved, events } = store ? await store.read() : { saved: [], events: [] };
+  return json({ ...summarize(events, Date.now(), history, zone, saved), tracking: Boolean(store) }, 200, { "Cache-Control": "no-store" });
+}
+
+/* Every night: saves the total of each finished day. A night that was missed is made up for in the next one. */
+export async function tabulate(store: Store) {
+  const { saved, events } = await store.read();
+  await store.save(finishedDays(events, Date.now(), history, zone, saved));
 }
 
 /* POST {"event":"open"} or {"event":"close"}: sent by an iPhone automation when Latent opens and closes. */

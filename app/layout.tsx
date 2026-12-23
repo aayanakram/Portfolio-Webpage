@@ -36,15 +36,16 @@ export const viewport: Viewport = { themeColor: "#000000", colorScheme: "dark li
 /*
  * Runs before the first paint, so that the page never shows the wrong mode or
  * the words that wait for the opening. Dark is the default; light is used once
- * the visitor has picked it.
+ * the visitor has picked it. The opening is for those who come to the front of
+ * the site and have not been anywhere on it for twelve hours.
  */
-const themeScript = `if(location.pathname==="/"&&!location.hash)document.documentElement.dataset.view="ring";document.documentElement.dataset.stage="wait";try{if(localStorage.getItem("theme")==="light"){document.documentElement.dataset.theme="light";document.querySelector('meta[name="theme-color"]').content="#e9ecf1"}}catch(e){}`;
+const firstScript = `{const r=document.documentElement,now=Date.now();let away=true;r.dataset.stage="wait";try{away=now-localStorage.getItem("visited")>=432e5;localStorage.setItem("visited",now);if(localStorage.getItem("theme")==="light"){r.dataset.theme="light";document.querySelector('meta[name="theme-color"]').content="#e9ecf1"}}catch{}if(away&&location.pathname==="/"&&!location.hash)r.dataset.view="ring"}`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={sans.variable} data-theme="dark" suppressHydrationWarning>
       <body>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: firstScript }} />
         {children}
       </body>
     </html>

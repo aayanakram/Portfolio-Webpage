@@ -10,10 +10,10 @@ const WHEEL = 38.9;
 /* The view from the front left, and from behind, where the car faces into the screen. */
 const FRONT = -0.72;
 const BACK = -Math.PI;
-/* Seconds: the car turns round slowly, and before it has quite come to rest the road appears and it drives off. */
-const TURN = 8;
-const ROAD = 7;
-const APPEAR = 3.2;
+/* Seconds: the car turns round, and before it has quite come to rest the road appears and it drives off. */
+const TURN = 4;
+const ROAD = 3.2;
+const APPEAR = 2.4;
 /* What a still picture shows, in seconds of the drive: overtaking. */
 const STILL = 7.1;
 

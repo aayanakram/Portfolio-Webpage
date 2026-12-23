@@ -7,9 +7,13 @@ import "@/app/focus.css";
 
 const DAY = 86400000;
 const WEEKS = 16;
+/* How often an open page asks whether Latent has been opened or closed, in milliseconds. */
+const REFRESH = 20000;
+/* The most time for each colour, as Latent words it. */
+const LEGEND = ["0", "<25m", "<1h30", "<3h", "3h+"];
 
 const hm = (min: number) => (min < 60 ? `${min}m` : `${Math.floor(min / 60)}h ${min % 60}m`);
-const spell = (day: string, options: Intl.DateTimeFormatOptions) => new Date(`${day}T00:00Z`).toLocaleDateString("en-CA", { timeZone: "UTC", ...options });
+const spell = (day: string, options: Intl.DateTimeFormatOptions) => new Date(`${day}T00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", ...options });
 
 /* Every day of the 16 weeks that end with this one. A week is a column with Sunday at the top. */
 function daysUntil(today: string) {
@@ -18,10 +22,17 @@ function daysUntil(today: string) {
   return Array.from({ length: (last - first) / DAY + 1 }, (_, i) => new Date(first + i * DAY).toISOString().slice(0, 10));
 }
 
+/* A month is named above the first week that starts in it, unless the next name would run into it. */
+function monthsOf(days: string[]) {
+  const names = days.filter((_, i) => i % 7 === 0).map((sunday) => spell(sunday, { month: "short" }));
+  const starts = names.map((name, week) => ({ name, week })).filter(({ name, week }) => name !== names[week - 1] && week < WEEKS - 1);
+  return starts.filter(({ week }, i) => !starts[i + 1] || starts[i + 1].week - week > 2);
+}
+
 /*
  * Focus hours from the Latent app, in its colours. The day totals come from
- * /api/focus. They are approximate, and the widget says so. Pointing at a day,
- * or tapping it, shows that day in place of today.
+ * /api/focus. Pointing at a day, or tapping it, shows that day in place of
+ * today. While Latent is open, the widget says so.
  */
 export function FocusWidget({ profile }: { profile: Profile }) {
   const [hours, setHours] = useState<Hours | null>(null);
@@ -30,17 +41,35 @@ export function FocusWidget({ profile }: { profile: Profile }) {
 
   useEffect(() => {
     let gone = false;
-    fetch("/api/focus")
-      .then((response) => (response.ok ? response.json() : Promise.reject(response.status)))
-      .then((answer: Hours) => !gone && setHours(answer))
-      .catch(() => !gone && setFailed(true));
+    const load = () => {
+      if (document.hidden) return;
+      fetch("/api/focus", { cache: "no-store" })
+        .then((response) => (response.ok ? response.json() : Promise.reject(response.status)))
+        .then((answer: Hours) => {
+          if (gone) return;
+          setHours(answer);
+          setFailed(false);
+        })
+        .catch(() => !gone && setFailed(true));
+    };
+    load();
+    const timer = window.setInterval(load, REFRESH);
+    document.addEventListener("visibilitychange", load);
     return () => {
       gone = true;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", load);
     };
   }, []);
 
-  const shown = pointed ?? hours?.today;
+  const days = hours ? daysUntil(hours.today) : [];
   const timeOn = (day: string | undefined) => (hours && day ? hm(hours.days[day]?.min ?? 0) : "–");
+  const stats: [label: string, time: string][] = [
+    [pointed && pointed !== hours?.today ? spell(pointed, { month: "short", day: "numeric" }) : "Today", timeOn(pointed ?? hours?.today)],
+    ["Daily average", hours ? hm(hours.dailyAvgMin) : "–"],
+    ["Total time", hours ? hm(hours.totalMin) : "–"],
+    ["Longest session", hours ? hm(hours.longestMin) : "–"],
+  ];
 
   return (
     <section className="focus" aria-label="Focus hours">
@@ -52,44 +81,58 @@ export function FocusWidget({ profile }: { profile: Profile }) {
             <p className="focus-name">
               <strong>@{profile.handle}</strong> on Latent
             </p>
-            <p className="focus-title">Focus, approximate</p>
-            {profile.invite && (
-              <a href={profile.invite} target="_blank" rel="noopener" aria-label={`Add me! @${profile.handle} on Latent`}>
-                Add me!
-              </a>
-            )}
+            {/* If the last answer did not arrive, nobody knows. */}
+            <p className="focus-live" role="status">
+              {hours?.live && !failed && (
+                <>
+                  <i />
+                  Working right now
+                </>
+              )}
+            </p>
+            <a href={profile.invite} target="_blank" rel="noopener" aria-label={`Add me! @${profile.handle} on Latent`}>
+              Add me!
+            </a>
           </div>
         </div>
-        {failed ? (
-          <p className="focus-failed">Hours did not load. Reload the page to try again.</p>
+        {failed && !hours ? (
+          <p className="focus-failed">Hours did not load.</p>
         ) : (
           <dl className="focus-stats">
-            <div>
-              <dt>{pointed && pointed !== hours?.today ? spell(pointed, { month: "short", day: "numeric" }) : "Today"}</dt>
-              <dd>{timeOn(shown)}</dd>
-            </div>
-            <div className="focus-average">
-              <dt>Daily average</dt>
-              <dd>{hours ? hm(hours.dailyAvgMin) : "–"}</dd>
-            </div>
+            {stats.map(([label, time], i) => (
+              <div key={i}>
+                <dt>{label}</dt>
+                <dd>{time}</dd>
+              </div>
+            ))}
           </dl>
         )}
         <div className="focus-heat">
-          <p>
-            Focus, approximate
-            {hours?.updated && `, updated ${spell(hours.updated, { month: "short", day: "numeric" })}`}
-          </p>
+          <div className="focus-months" aria-hidden="true">
+            {monthsOf(days).map(({ name, week }) => (
+              <span key={week} style={{ gridColumnStart: week + 1 }}>
+                {name}
+              </span>
+            ))}
+          </div>
           {/* Entering a box is a hover with a mouse and a tap on a phone. */}
           <div className="focus-cells" aria-hidden="true" onPointerLeave={(event) => event.pointerType === "mouse" && setPointed(null)}>
-            {hours &&
-              daysUntil(hours.today).map((day) => (
-                <i key={day} className={`l${hours.days[day]?.level ?? 0}${day === hours.today ? " is-today" : ""}`} onPointerEnter={() => setPointed(day)} />
-              ))}
+            {days.map((day) => (
+              <i key={day} className={`l${hours?.days[day]?.level ?? 0}${day === hours?.today ? " is-today" : ""}`} onPointerEnter={() => setPointed(day)} />
+            ))}
           </div>
+          <ul className="focus-legend" aria-label="Focus time in a day, by colour">
+            {LEGEND.map((most, level) => (
+              <li key={most}>
+                <i className={`l${level}`} />
+                {most}
+              </li>
+            ))}
+          </ul>
         </div>
         {hours && (
           <table className="unseen">
-            <caption>Focus time by day</caption>
+            <caption>Focus time by day, approximate</caption>
             <tbody>
               {Object.keys(hours.days)
                 .sort()

@@ -12,9 +12,9 @@ export const IMPACT = 2.3;
 export const OPEN = 2.62;
 
 /* Seconds: the bare ring at rest, the ring gathering speed, and the collision with what comes out of it. */
-const REST = 0.4;
-const BUILD = 3.6;
-const CRASH = 1.9;
+const REST = 0.2;
+const BUILD = 1.9;
+const CRASH = 1.1;
 /* While the first object is still loading, the ring goes on turning at this share of the way there, for up to this much longer. */
 const WAIT_AT = 0.8;
 const PATIENCE = 8;
