@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import { entries } from "@/data/entries";
+import { simpleEarlier, simpleEntries } from "@/data/entries";
 import { EntryDetails } from "./EntryDetails";
 
 const address = () => window.location.hash.slice(1);
@@ -18,7 +18,7 @@ const subscribe = (change: () => void) => {
 export function SimpleWindow() {
   const dialog = useRef<HTMLDialogElement>(null);
   const id = useSyncExternalStore(subscribe, address, () => "");
-  const entry = entries.find((one) => one.id === id);
+  const entry = [...simpleEntries, ...simpleEarlier].find((one) => one.id === id);
   const isOpen = entry !== undefined;
 
   /* Whether the page without the window is one step back. It is not when the visitor came straight to an entry's address. */

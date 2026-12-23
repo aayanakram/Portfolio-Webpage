@@ -62,9 +62,12 @@ export function EntryWindow({ shown, scene, plain, onClose, onClosed, onMove }: 
   const live = shown?.live ?? false;
   const index = entries.findIndex((entry) => entry.id === id);
   const entry = index < 0 ? null : entries[index];
-  const model = entry?.model;
   const isOpen = entry !== null;
-  const Demo = live && entry?.demo ? demos[entry.demo] : null;
+  const demo = live ? entry?.demo : undefined;
+  const Demo = typeof demo === "string" ? demos[demo] : null;
+  /* The object in the view: the entry's own, or the one that is there to be tried. */
+  const object = typeof demo === "object" ? demo : entry;
+  const model = object?.model;
 
   /* The picture is made when the window first opens in this mode, and then kept for the next time. One that failed is made anew then. */
   const [made, setMade] = useState<number | null>(null);
@@ -96,7 +99,7 @@ export function EntryWindow({ shown, scene, plain, onClose, onClosed, onMove }: 
     details.current?.scrollTo({ top: 0, behavior: "instant" });
   }, [id]);
 
-  if (isOpen && !live && made !== scene) setMade(scene);
+  if (isOpen && !Demo && made !== scene) setMade(scene);
   useEffect(() => {
     if (made === null || plain) return;
     let picture: Showcase | null = null;
@@ -134,7 +137,7 @@ export function EntryWindow({ shown, scene, plain, onClose, onClosed, onMove }: 
 
   const labels = parts && parts.model === model ? parts.labels : null;
   const still = plain || lost || failed === model;
-  const working = show !== null && labels !== null && !still && !live;
+  const working = show !== null && labels !== null && !still && !Demo;
 
   /* The button that changes between model and demo goes away when pressed, so the keyboard moves on to the other one. */
   const swap = (demo: boolean) => {
@@ -180,10 +183,10 @@ export function EntryWindow({ shown, scene, plain, onClose, onClosed, onMove }: 
         onClose();
       }}
     >
-      <div className={`window-body${Demo ? " is-live" : ""}`}>
+      <div className={`window-body${live ? " is-live" : ""}`}>
         <div className="window-model" hidden={Demo !== null}>
           <div ref={view} className="window-view">
-            {entry && still && <Still className="window-still" model={entry.model} alt={entry.object} />}
+            {object && still && <Still className="window-still" model={object.model} alt={object.object} />}
             {!still && !labels && <p className="window-wait">Loading the model</p>}
             <div ref={tag} className="part-name" aria-hidden="true" hidden />
           </div>
@@ -197,14 +200,14 @@ export function EntryWindow({ shown, scene, plain, onClose, onClosed, onMove }: 
               <button type="button" className="button" onClick={() => show.reset()}>
                 Reset view
               </button>
-              {entry?.try && (
+              {object?.try && (
                 <button type="button" className="button button-main" onClick={() => show.press(0)}>
-                  {entry.try}
+                  {object.try}
                 </button>
               )}
             </div>
           )}
-          {working && viewOf(entry!.model).names && (
+          {working && viewOf(object!.model).names && (
             <div className="window-parts" role="group" aria-label="Parts of the model">
               {labels.map((_, i) => (
                 <button
@@ -267,7 +270,8 @@ export function EntryWindow({ shown, scene, plain, onClose, onClosed, onMove }: 
                     }}
                   />
                 ) : (
-                  entry.demo && (
+                  /* An object to try needs 3D. */
+                  (typeof entry.demo === "string" || (entry.demo && !plain && !lost)) && (
                     <button type="button" className="button button-main" ref={demoButton} onClick={() => swap(true)}>
                       Try it live
                     </button>

@@ -2,14 +2,13 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import "./demos.css";
-import { Analytics } from "@vercel/analytics/next";
 
 /* Sent with the site, so that it looks the same on every computer. Its licence is beside it. */
 const sans = localFont({ src: "./fonts/instrument-sans.woff2", weight: "400 700", variable: "--font-sans" });
 
 export const metadata: Metadata = {
   /* Lets the link preview image resolve to a full address. Change this if the site moves. */
-  metadataBase: new URL("https://aayanakram.vercel.app"),
+  metadataBase: new URL("https://aayan.ca"),
   openGraph: {
     title: "Aayan Akram | Engineering Portfolio",
     description: "I build systems where software meets hardware.",
@@ -47,7 +46,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         {children}
-        <Analytics />
       </body>
     </html>
   );

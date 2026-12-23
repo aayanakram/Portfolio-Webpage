@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
+import { Chevron } from "@/components/Chevron";
+import { FocusWidget } from "@/components/FocusWidget";
 import { RepoLink } from "@/components/RepoLink";
 import { SimpleWindow } from "@/components/SimpleWindow";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { briefEntries, mainEntries, otherEntries, year, type Entry } from "@/data/entries";
+import { simpleEarlier, simpleEntries, year, type Entry } from "@/data/entries";
+import { profile } from "@/data/focus";
 import { site } from "@/data/site";
 import { unbroken } from "@/lib/text";
 
@@ -16,30 +19,30 @@ const groups: { title: string; kind: Entry["kind"] }[] = [
   { title: "Experience", kind: "experience" },
   { title: "Projects", kind: "project" },
 ];
-/* Experience and projects side by side, one row for each entry. A row opens a window with its text. */
+/* Experience and projects side by side, or the only one of them in both columns. One row for each entry. A row opens a window with its text. */
 function Lists({ of, earlier = false }: { of: Entry[]; earlier?: boolean }) {
   const [Group, Name] = earlier ? (["h3", "h4"] as const) : (["h2", "h3"] as const);
   return (
     <div className="simple-lists">
       {groups.map(({ title, kind }) => {
+        const entries = of.filter((entry) => entry.kind === kind);
+        if (!entries.length) return null;
         return (
           <section key={kind} aria-label={earlier ? `Earlier work: ${title}` : title}>
             <Group className="simple-group">{title}</Group>
             <ul>
-              {of
-                .filter((entry) => entry.kind === kind)
-                .map((entry) => (
-                  <li key={entry.id}>
-                    <Name className="simple-name">
-                      <a href={`#${entry.id}`} aria-haspopup="dialog">
-                        {unbroken(entry.title)}
-                      </a>
-                    </Name>
-                    <p>{unbroken(entry.sub)}</p>
-                    <p className="date">{year(entry)}</p>
-                    {entry.repo && <RepoLink href={entry.repo} title={entry.title} />}
-                  </li>
-                ))}
+              {entries.map((entry) => (
+                <li key={entry.id}>
+                  <Name className="simple-name">
+                    <a href={`#${entry.id}`} aria-haspopup="dialog">
+                      {unbroken(entry.title)}
+                    </a>
+                  </Name>
+                  <p>{unbroken(entry.sub)}</p>
+                  <p className="date">{year(entry)}</p>
+                  {entry.repo && <RepoLink href={entry.repo} title={entry.title} />}
+                </li>
+              ))}
             </ul>
           </section>
         );
@@ -64,18 +67,19 @@ export default function Simple() {
           <ThemeToggle still />
         </header>
 
-        <p className="simple-lead">Computer Engineering student at McMaster University. {site.summary}</p>
+        <div className="simple-top">
+          <p className="simple-lead">Computer Engineering student at McMaster University. {site.summary}</p>
+          <FocusWidget profile={profile} />
+        </div>
 
-        <Lists of={[...mainEntries, ...otherEntries]} />
+        <Lists of={simpleEntries} />
 
-        <details className="simple-earlier">
+        <details className="drop simple-earlier">
           <summary>
             <h2>Earlier work</h2>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="m5.5 9 6.5 7 6.5-7" />
-            </svg>
+            <Chevron />
           </summary>
-          <Lists of={briefEntries} earlier />
+          <Lists of={simpleEarlier} earlier />
         </details>
 
         <footer className="simple-links">

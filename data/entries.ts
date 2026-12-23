@@ -11,24 +11,30 @@ export type Entry = {
   kind: "project" | "experience";
   /* The role for a job, the name for a project. */
   title: string;
+  /* Another headline in Simple view, for the job whose slide has the name of its project. */
+  simpleTitle?: string;
   /* Where the job was, or what the project is. */
   sub: string;
   date: string;
   place?: string;
-  /* What the 3D object is, for screen readers and the details. */
-  object: string;
-  /* File name of the 3D object in public/models and of its picture in public/stills. */
-  model: string;
   summary: string[];
   specs?: [name: string, value: string][];
   tags: string[];
   /* The source code, linked beside the date. */
   repo?: string;
   website?: string;
-  /* An interactive demo that opens in the entry's window. */
-  demo?: "adder" | "radar" | "telemetry";
+  /* An interactive demo that opens in the entry's window: one drawn on the page, or another 3D object to work. */
+  demo?: "adder" | "radar" | "telemetry" | Worked;
   /* What the demo is called when it is a piece of work of its own. The entry's slide then links to it as well. */
   demoName?: string;
+} & Worked;
+
+/* A 3D object in the window. */
+export type Worked = {
+  /* What it is, for screen readers and the details. */
+  object: string;
+  /* File name of the 3D object in public/models and of its picture in public/stills. */
+  model: string;
   /* What a button under the object says that works one of its parts. */
   try?: string;
 };
@@ -62,6 +68,7 @@ export const entries: Entry[] = [
     kind: "experience",
     main: true,
     title: radar.title,
+    simpleTitle: "Student Researcher",
     sub: "ETF Lab, McMaster University",
     date: lab.date,
     place: lab.location,
@@ -158,8 +165,13 @@ export const entries: Entry[] = [
   fromJob("Arm", {
     id: "arm",
     brief: true,
-    object: "Arm processor chip in layers",
-    model: "chip",
+    object: "A pyramid satellite with a door and a box satellite. Rings of radio around both turn amber when they come too close to each other",
+    model: "satellite",
+    demo: {
+      object: "The pyramid satellite and a separate micro:bit, whose button opens the door of the pyramid by radio. Another micro:bit is behind the door",
+      model: "remote",
+      try: "Press the button",
+    },
   }),
   fromJob("Siemens", {
     id: "siemens",
@@ -179,6 +191,12 @@ export const entries: Entry[] = [
 export const mainEntries = entries.filter((entry) => entry.main);
 export const otherEntries = entries.filter((entry) => !entry.main && !entry.brief);
 export const briefEntries = entries.filter((entry) => entry.brief);
+
+/* Simple view has GLXY News among its projects, and only jobs under "Earlier work". */
+const forSimple = entries.map((entry) => ({ ...entry, title: entry.simpleTitle ?? entry.title }));
+const isEarlier = ({ brief, kind }: Entry) => brief === true && kind === "experience";
+export const simpleEntries = forSimple.filter((entry) => !isEarlier(entry));
+export const simpleEarlier = forSimple.filter(isEarlier);
 
 /* For the lists. The window has the whole date. */
 export const year = (entry: Entry) => entry.date.match(/\d{4}/g)?.at(-1);

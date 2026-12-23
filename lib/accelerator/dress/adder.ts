@@ -94,7 +94,7 @@ function digit(c: CanvasRenderingContext2D, x: number, y: number, value: number 
   });
 }
 
-/* The wiring, after a photograph of the real one, with its yellow wires in dark blue. Holes are named as on the breadboards: board, column and row. */
+/* The wiring, after a photograph of the real one, with its yellow wires in green and its green ones in dark blue. Holes are named as on the breadboards: board, column and row. */
 function jumpers() {
   const BLUE = "#152c61";
   const RED = "#934239";
@@ -126,39 +126,39 @@ function jumpers() {
   /* Power, and three long signals from the far side of the Arduino. */
   wire(RED, power(4), hole("left", "+l", 6), 15, 9);
   wire(BLACK, power(5), hole("left", "-l", 4), 13, 7);
-  wire(BLUE, analog(5), hole("left", "e", 25), 12, -4);
-  wire(BLUE, analog(4), hole("left", "f", 26), 13, -5);
-  wire(BLUE, analog(0), hole("left", "h", 40), 14, 6);
+  wire(GREEN, analog(5), hole("left", "e", 25), 12, -4);
+  wire(GREEN, analog(4), hole("left", "f", 26), 13, -5);
+  wire(GREEN, analog(0), hole("left", "h", 40), 14, 6);
   /* The Arduino reads and drives the adder's inputs. */
   for (let k = 0; k < 8; k++) wire(RED, digital(9 - (k >> 1)), hole("right", k % 2 ? "b" : "a", 8 + k), 7 + (k % 3));
-  for (let k = 0; k < 4; k++) wire(BLUE, digital(3 + k), hole("right", "bcde"[k], 6 - k), 10 + k);
-  wire(GREEN, pin(-11.46, 24), hole("left", "g", 28), 9, 2);
-  ["g", "i", "j"].forEach((column, k) => wire(BLUE, digital(13 - k), hole("left", column, 35 - k * 7), 8 + k * 1.5, -2));
+  for (let k = 0; k < 4; k++) wire(GREEN, digital(3 + k), hole("right", "bcde"[k], 6 - k), 10 + k);
+  wire(BLUE, pin(-11.46, 24), hole("left", "g", 28), 9, 2);
+  ["g", "i", "j"].forEach((column, k) => wire(GREEN, digital(13 - k), hole("left", column, 35 - k * 7), 8 + k * 1.5, -2));
   /* Across from the resistors to the switches' rows. */
-  for (let k = 0; k < 9; k++) wire(BLUE, hole("left", k % 2 ? "c" : "b", 9 + k), hole("right", "bcde"[k % 4], 5 + k), 9 + (k % 4) * 1.5, 3);
+  for (let k = 0; k < 9; k++) wire(GREEN, hole("left", k % 2 ? "c" : "b", 9 + k), hole("right", "bcde"[k % 4], 5 + k), 9 + (k % 4) * 1.5, 3);
   /* Between the switches and the first rows. */
   for (let k = 0; k < 4; k++) {
-    wire(BLUE, hole("right", "e", 4 + k * 2), hole("right", "h", 4 + k * 2), 4);
+    wire(GREEN, hole("right", "e", 4 + k * 2), hole("right", "h", 4 + k * 2), 4);
     wire(BLACK, hole("right", "d", 5 + k * 2), hole("right", "g", 5 + k * 2), 3.4);
   }
   /* The carry and sum signals run up and down on both sides of the chips. */
   for (let k = 0; k < 24; k++) {
     const from = 12 + Math.floor(k * 1.75);
-    wire(BLUE, hole("right", "abcd"[k % 4], from), hole("right", "abcd"[(k + 1 + (k % 2)) % 4], Math.min(61, from + 7 + ((k * 5) % 8))), 4 + (k % 4) * 1.6);
+    wire(GREEN, hole("right", "abcd"[k % 4], from), hole("right", "abcd"[(k + 1 + (k % 2)) % 4], Math.min(61, from + 7 + ((k * 5) % 8))), 4 + (k % 4) * 1.6);
   }
   for (let k = 0; k < 17; k++) {
     const from = 10 + Math.floor(k * 2.35);
-    wire(BLUE, hole("right", "ghij"[k % 4], from), hole("right", "ghij"[(k + 1) % 4], Math.min(59, from + 7 + ((k * 3) % 6))), 4 + (k % 3) * 1.7);
+    wire(GREEN, hole("right", "ghij"[k % 4], from), hole("right", "ghij"[(k + 1) % 4], Math.min(59, from + 7 + ((k * 3) % 6))), 4 + (k % 3) * 1.7);
   }
-  for (const [a, row, b, end] of [["j", 15, "g", 21], ["j", 29, "g", 37], ["j", 32, "d", 37], ["j", 35, "a", 41], ["j", 41, "a", 58]] as const) wire(GREEN, hole("left", a, row), hole("right", b, end), 7, abs(end - row) > 10 ? 3 : 0);
+  for (const [a, row, b, end] of [["j", 15, "g", 21], ["j", 29, "g", 37], ["j", 32, "d", 37], ["j", 35, "a", 41], ["j", 41, "a", 58]] as const) wire(BLUE, hole("left", a, row), hole("right", b, end), 7, abs(end - row) > 10 ? 3 : 0);
   /* Each chip's supply. */
   for (const row of [25, 33, 41, 49, 57]) wire(BLACK, hole("right", "-l", row), hole("right", "a", row), 3.2);
   for (const row of [19, 27, 35, 43, 51]) wire(RED, hole("right", "j", row), hole("right", "+r", row), 3.2);
   /* The display, and the links between the supply rails. */
-  wire(BLUE, hole("left", "b", 25), hole("left", "-l", 34), 6, -5);
-  wire(BLUE, hole("left", "c", 26), hole("left", "+l", 37), 7, -8);
-  wire(BLUE, hole("left", "-l", 51), hole("left", "+r", 56), 8);
-  wire(BLUE, hole("left", "-l", 61), hole("right", "-l", 55), 9, 4);
+  wire(GREEN, hole("left", "b", 25), hole("left", "-l", 34), 6, -5);
+  wire(GREEN, hole("left", "c", 26), hole("left", "+l", 37), 7, -8);
+  wire(GREEN, hole("left", "-l", 51), hole("left", "+r", 56), 8);
+  wire(GREEN, hole("left", "-l", 61), hole("right", "-l", 55), 9, 4);
   wire(RED, hole("left", "+r", 53), hole("right", "+l", 53), 4);
   wire(RED, hole("right", "+l", 59), hole("right", "+r", 59), 6, 3);
   return wires;

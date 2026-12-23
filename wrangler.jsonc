@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "aayan-portfolio",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-17",
+  "routes": [{ "pattern": "aayan.ca", "custom_domain": true }],
+  "assets": { "directory": "./out", "binding": "ASSETS", "run_worker_first": ["/api/*"], "not_found_handling": "404-page" },
+  // The hours. The first deployment creates the database. FOCUS_KEY is a secret, set in Cloudflare and never here.
+  "d1_databases": [{ "binding": "FOCUS_DB", "database_name": "aayan-portfolio-focus" }],
+  "dev": { "port": 3000 }
+}

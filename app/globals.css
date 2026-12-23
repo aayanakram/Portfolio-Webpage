@@ -259,6 +259,15 @@ h2 { font-size: clamp(1.75rem, 3.8vw - 0.3rem, 4rem); }
 /* Over the button that covers the row, and no taller than its two lines. */
 .others .repo-link { z-index: 1; grid-area: 1 / 3 / 3 / 4; align-self: center; margin: -0.5rem -0.5rem -0.5rem 0; }
 
+/* ---- A row across the page that drops down ---- */
+
+.drop { border-top: 1px solid var(--line); }
+.drop summary { display: flex; align-items: center; justify-content: space-between; color: var(--strong); cursor: pointer; list-style: none; }
+.drop summary::-webkit-details-marker { display: none; }
+.drop summary:hover :is(h2, h3) { text-decoration: underline; text-underline-offset: 0.2em; }
+.drop summary svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.drop[open] summary svg { transform: scaleY(-1); }
+
 /* ---- About, contact and skills ---- */
 
 :root { --footer: 2.75rem; }
@@ -304,7 +313,7 @@ h2 { font-size: clamp(1.75rem, 3.8vw - 0.3rem, 4rem); }
 .window::backdrop { background: rgb(0 0 0 / 0.6); }
 :root[data-theme="light"] .window::backdrop { background: rgb(40 50 80 / 0.4); }
 .window-body { display: grid; grid-template-columns: minmax(0, 1fr) clamp(21rem, 33%, 32rem); height: 100%; }
-.window-model { position: relative; min-width: 0; min-height: 0; }
+.window-model { container-type: inline-size; position: relative; min-width: 0; min-height: 0; }
 .window-view { position: absolute; inset: 0; }
 .window-view canvas { cursor: grab; }
 .window-view canvas:active { cursor: grabbing; }
@@ -328,6 +337,12 @@ h2 { font-size: clamp(1.75rem, 3.8vw - 0.3rem, 4rem); }
 .window-bar .button:not(.button-main) { border-color: transparent; }
 /* Its ground shows only where a model that is zoomed in comes under it. */
 .window-bar { position: absolute; z-index: 2; bottom: 1rem; left: 50%; display: flex; gap: 0.5rem; border-radius: 0.75rem; background: rgb(var(--panel) / 0.9); transform: translateX(-50%); }
+/* Three buttons beside each other, however narrow the view. */
+@container (max-width: 24rem) {
+  .window-bar { gap: 0; }
+  .window-bar .button { padding-inline: 0.75rem; white-space: nowrap; }
+}
+@container (max-width: 18.5rem) { .window-bar .button { padding-inline: 0.4rem; } }
 .window-side { display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; min-height: 0; }
 /* The arrows themselves, not the room around them, begin where the text does. */
 .window-tools { display: flex; padding: 1rem 1rem 0.75rem 0.75rem; }
@@ -348,6 +363,7 @@ ul.window-text { display: grid; gap: 0.75rem; padding-left: 1.125rem; list-style
 /* A live demo takes the whole window, under the row of buttons. */
 .window-body.is-live { grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); }
 .is-live .window-side { grid-row: 1; }
+.is-live .window-model { grid-row: 2; }
 .window-demo { display: grid; align-content: safe center; grid-row: 2; grid-template-columns: minmax(0, 1fr); padding: 0.25rem 1.5rem 1.25rem; overflow-y: auto; overscroll-behavior: contain; }
 
 /* Part names for keyboards and screen readers; the name itself appears on the object. */
@@ -360,8 +376,12 @@ ul.window-text { display: grid; gap: 0.75rem; padding-left: 1.125rem; list-style
 .simple *, .simple *::after { transition: none; }
 .simple > :not(.nav) { margin-inline: var(--edge); }
 .simple .brand { font-size: 1rem; line-height: 1.6; }
-.simple-lead { max-width: 24em; padding-top: clamp(0rem, 9svh - 2.75rem, 4rem); font-size: clamp(1.125rem, min(4.4svh, 0.75rem + 1.6vw), 2.25rem); line-height: 1.25; text-wrap: balance; }
+/* The focus widget (focus.css) beside the first lines. */
+.simple-top { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(2rem, 6vw, 7rem); }
+.simple-lead { max-width: 24em; padding-top: clamp(0rem, 9svh - 2.75rem, 4rem); font-size: clamp(1.125rem, min(4.4svh, 0.75rem + 1.6vw, 2.6vw), 2.25rem); line-height: 1.25; text-wrap: balance; }
 .simple-lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: center; gap: 0 clamp(2rem, 6vw, 7rem); padding-block: clamp(0.5rem, 3svh, 3rem); }
+.simple-lists > :only-child, .simple-lists > :only-child ul { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+.simple-lists > :only-child > * { grid-column: 1 / -1; }
 .simple-group { margin-bottom: 0.25rem; color: var(--dim); font-size: 1rem; line-height: 1.5; }
 .simple li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-content: center; align-items: center; min-height: clamp(2.375rem, 8svh, 4.75rem); border-top: 1px solid var(--line); line-height: 1.3; }
 .simple-name { font-size: clamp(0.9375rem, 2.4svh, 1.125rem); line-height: 1.3; }
@@ -373,14 +393,9 @@ ul.window-text { display: grid; gap: 0.75rem; padding-left: 1.125rem; list-style
 .simple li > :is(.simple-name, p:not(.date)) { grid-column: 1; }
 .simple li .date { grid-area: 1 / 2 / 3; margin-left: 1rem; color: var(--dim); }
 .simple .repo-link { z-index: 1; grid-area: 1 / 3 / 3; height: 2.25rem; margin-right: -0.5rem; }
-/* A row across the whole page that drops down to lists like the ones above it. */
-.simple-earlier { border-block: 1px solid var(--line); }
-.simple-earlier summary { display: flex; align-items: center; justify-content: space-between; min-height: clamp(2.25rem, 6svh, 2.75rem); cursor: pointer; list-style: none; }
-.simple-earlier summary::-webkit-details-marker { display: none; }
+.simple-earlier { border-bottom: 1px solid var(--line); }
+.simple-earlier summary { min-height: clamp(2.25rem, 6svh, 2.75rem); }
 .simple-earlier h2 { font-size: clamp(0.9375rem, 2.4svh, 1.125rem); line-height: 1.3; }
-.simple-earlier summary:hover h2 { text-decoration: underline; text-underline-offset: 0.2em; }
-.simple-earlier summary svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.simple-earlier[open] summary svg { transform: scaleY(-1); }
 .simple-links { display: flex; flex-wrap: wrap; gap: 0 1.5rem; color: var(--muted); font-size: 0.9375rem; }
 .simple-links a { display: grid; align-items: center; min-height: 2.5rem; text-underline-offset: 0.25em; }
 .simple-links a:hover { color: var(--strong); }
@@ -414,6 +429,10 @@ ul.window-text { display: grid; gap: 0.75rem; padding-left: 1.125rem; list-style
   .window-tools { padding: 0.5rem; }
   .window-details { padding: 0.25rem 1.25rem 1.5rem; }
 }
+@media (max-width: 1023px), (max-height: 480px) {
+  .simple-top { grid-template-columns: minmax(0, 1fr) auto; column-gap: clamp(0.75rem, 3.6vw, 2rem); }
+  .simple-lead { font-size: clamp(1.125rem, min(4.4svh, 0.75rem + 1.6vw), 2.25rem); }
+}
 @media (max-width: 600px) {
   .closing { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; padding-block: calc(var(--nav) + 0.5rem) 0.5rem; }
   .closing-about, .closing-contact { grid-column: 1; font-size: 1rem; }
@@ -424,16 +443,28 @@ ul.window-text { display: grid; gap: 0.75rem; padding-left: 1.125rem; list-style
   .footer { gap: 0 1rem; font-size: 0.875rem; }
   .others li button { font-size: 1.125rem; }
   .simple { --nav: clamp(3rem, 8svh, 4.25rem); }
-  .simple-lead { font-size: clamp(0.9375rem, 2.7svh, 1.5rem); }
+  .simple-lead { padding-top: clamp(0rem, 9svh - 3.75rem, 2rem); font-size: clamp(0.8125rem, min(2.05svh, 3.75vw), 1.125rem); }
   .simple-lists { grid-template-columns: minmax(0, 1fr); gap: clamp(0.25rem, 1.5svh, 1.5rem); padding-block: clamp(0.25rem, 1.5svh, 2rem); }
-  .simple-group { margin: 0; font-size: 0.9375rem; }
+  .simple-group { margin: 0; font-size: 0.9375rem; line-height: 1.3; }
   .simple-name { font-size: clamp(0.875rem, min(2.2svh, 3.9vw), 1.125rem); }
-  .simple li { min-height: clamp(2.25rem, 6svh, 4rem); }
+  .simple li { min-height: clamp(2.125rem, 5.4svh, 4rem); }
   .simple li p { font-size: clamp(0.8125rem, 1.8svh, 1rem); line-height: 1.25; }
   .simple-links { justify-content: space-between; gap: 0 0.75rem; font-size: clamp(0.8125rem, 3.6vw, 0.875rem); line-height: 1.4; }
 }
+@media (max-width: 600px) and (max-height: 640px) {
+  .simple { padding-bottom: 0; }
+  .simple li { min-height: 2rem; }
+  .simple li :is(h3, p) { line-height: 1.15; }
+  .simple-lead { line-height: 1.2; }
+  .simple .repo-link { height: 2rem; }
+  .simple-links a { min-height: 2.125rem; }
+}
 @media (max-width: 350px) {
   .footer { gap: 0 0.625rem; font-size: 0.8125rem; }
+}
+@media (max-width: 359px) {
+  .simple-top { grid-template-columns: minmax(0, 1fr); row-gap: 0.375rem; }
+  .simple-links { gap: 0 0.375rem; font-size: 0.75rem; }
 }
 /* A phone held sideways. */
 @media (max-height: 480px) and (min-aspect-ratio: 5 / 4) {
@@ -444,7 +475,7 @@ ul.window-text { display: grid; gap: 0.75rem; padding-left: 1.125rem; list-style
   .feature-text .actions { margin-top: 0.75rem; }
   .next { display: none; }
   .simple { --nav: 3rem; padding-bottom: 0; }
-  .simple-lead { max-width: none; padding: 0; font-size: 1rem; }
+  .simple-lead { max-width: none; padding: 0; font-size: 0.9375rem; }
   .simple-lists { gap: 0 1.25rem; padding-block: 0; }
   .simple-group { margin: 0; font-size: 0.875rem; line-height: 1.3; }
   .simple-name { font-size: clamp(0.8125rem, 1.8vw, 0.9375rem); }

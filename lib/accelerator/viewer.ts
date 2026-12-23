@@ -7,6 +7,8 @@ import { viewOf, type View } from "./views.ts";
 
 const FOV = 26;
 const EXPLODE_SECONDS = 1.15;
+/* How fast an object turns by itself: 1 is once round in a minute. */
+const TURNING = 1.1;
 /* Movement in pixels up to which a press still counts as a tap. */
 const TAP = 6;
 
@@ -37,6 +39,8 @@ export class Viewer {
   private width = 1;
   private height = 1;
   private homing = false;
+  /* The side to which an object that sways is turning. */
+  private heading = 1;
   private readonly push = { turn: 0, tilt: 0, zoom: 0 };
   private readonly pointer = { at: new Vector2(), over: false, moved: false, down: null as Vector2 | null };
   /* Seconds since the part under the pointer was last looked up. */
@@ -63,7 +67,6 @@ export class Viewer {
       zoomSpeed: 0.8,
       minPolarAngle: 0.02,
       maxPolarAngle: Math.PI - 0.02,
-      autoRotateSpeed: 1.1,
     });
     const on = <K extends keyof HTMLElementEventMap>(type: K, listener: (event: HTMLElementEventMap[K]) => void) =>
       canvas.addEventListener(type, listener, { signal: this.stop.signal });
@@ -131,6 +134,8 @@ export class Viewer {
     this.dress = dress;
     this.start = viewOf(model.id);
     this.moved = this.awake = 0;
+    this.heading = 1;
+    this.controls.autoRotateSpeed = TURNING;
     this.reveal = this.calm ? 1 : 0;
     model.setExplode(0);
     model.setReveal(this.reveal || 0.002);
@@ -152,6 +157,7 @@ export class Viewer {
     this.chosen = this.hovered = null;
     this.model = this.dress = null;
     this.controls.enabled = false;
+    this.canvas.style.cursor = "";
     if (!model) return;
     model.setExplode(0);
     model.root.removeFromParent();
@@ -232,7 +238,7 @@ export class Viewer {
   private fit() {
     const height = Math.max(120, this.height - ROOM.bottom - ROOM.top);
     const fov = (Math.atan(Math.tan((FOV * Math.PI) / 360) * (height / this.height)) * 360) / Math.PI;
-    return fitDistance(this.size().toArray(), this.start.tilt, fov, this.width / height);
+    return fitDistance(this.size().toArray(), this.start.tilt, fov, this.width / height) * (this.start.away ?? 1);
   }
 
   /* Jumps to the starting view. */
@@ -353,6 +359,11 @@ export class Viewer {
     controls.minDistance = Math.min(max * 0.5, inside + NEAREST);
     controls.maxDistance = max;
     controls.autoRotate = !this.touched && this.playing;
+    if (this.start.sway && controls.autoRotate) {
+      const aside = controls.getAzimuthalAngle() - this.start.turn;
+      if (Math.abs(aside) > this.start.sway) this.heading = Math.sign(aside);
+      controls.autoRotateSpeed = MathUtils.lerp(controls.autoRotateSpeed, TURNING * this.heading, Math.min(1, dt));
+    }
     controls.update(dt);
 
     /* The view can be moved off the object, but never lose it; zoomed right out, it returns to the middle. */
@@ -388,7 +399,8 @@ export class Viewer {
 
   /* Under a pointer that rests, only what moves by itself can change. So that is looked up less often. */
   private point(dt: number) {
-    if (!this.start.names) return;
+    const { names, press } = this.start;
+    if (!names && !press) return;
     const { pointer } = this;
     this.looked += dt;
     if (!pointer.over || pointer.down) this.hovered = null;
@@ -397,7 +409,8 @@ export class Viewer {
       pointer.moved = false;
       this.looked = 0;
     }
-    this.name(this.chosen ?? this.hovered);
+    if (press) this.canvas.style.cursor = press.includes(this.hovered?.tag ?? "") ? "pointer" : "";
+    if (names) this.name(this.chosen ?? this.hovered);
   }
 
   private name(part: Part | null) {
