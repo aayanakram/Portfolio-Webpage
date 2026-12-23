@@ -137,8 +137,7 @@ export const experiences: Experience[] = [
     ],
     "bullets": [
       "Embedded systems, telemetry, RF communication, and collision-warning concepts for satellite systems.",
-      "Built the pyramid-shaped satellite, with a small door on one face that a separate button opened from a distance.",
-      "Linked two micro:bits by radio and read the signal strength between them to warn when one satellite came too close to the other."
+      "Used the radio signal strength between two micro:bits to warn when the satellites came too close."
     ]
   },
   {

@@ -6,9 +6,6 @@ export const LEFT = ["..#..", ".#...", "#####", ".#...", "..#.."];
 export const SENT = ["..#..", ".###.", "#####", ".###.", "..#.."];
 export const TICK = [".....", "....#", "...#.", "#.#..", ".#..."];
 export const WAITING = [".....", ".....", "..#..", ".....", "....."];
-export const WARNING = ["..#..", "..#..", "..#..", ".....", "..#.."];
-/* The lowest `rows` lit, up to five. */
-export const level = (rows: number) => Array.from({ length: 5 }, (_, i) => (i >= 5 - rows ? "#####" : "....."));
 
 /* The lights of a micro:bit, which the model holds drawn flat about its middle. */
 export function microbit(model: ObjectModel, part: Part) {

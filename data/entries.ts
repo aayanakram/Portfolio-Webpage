@@ -165,10 +165,10 @@ export const entries: Entry[] = [
   fromJob("Arm", {
     id: "arm",
     brief: true,
-    object: "A pyramid satellite and a box satellite with a micro:bit each. Both warn when they come too close to each other",
+    object: "A pyramid satellite with a door and a box satellite. Rings of radio around both turn amber when they come too close to each other",
     model: "satellite",
     demo: {
-      object: "The pyramid satellite and a separate micro:bit, whose button opens the door of the pyramid by radio",
+      object: "The pyramid satellite and a separate micro:bit, whose button opens the door of the pyramid by radio. Another micro:bit is behind the door",
       model: "remote",
       try: "Press the button",
     },

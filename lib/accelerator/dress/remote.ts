@@ -5,10 +5,10 @@ import type { Dress } from "./index.ts";
 import { Extras, lamp, type Point, turnAbout, X } from "./kit.ts";
 import { LEFT, microbit, SENT, TICK, WAITING } from "./microbit.ts";
 
-/* The front face of the pyramid, a tetrahedron with edges of 180 mm, leans back by this much. The door turns about a pin 84 mm up that face, whose foot is this far from the middle. */
+/* The front face of the pyramid, a tetrahedron with edges of 180 mm, leans back by this much. The door turns about a pin 59.5 mm up that face, whose foot is this far from the middle. */
 const LEAN = Math.acos(1 / 3);
 const FOOT = 180 / (2 * Math.sqrt(3));
-const PIN = new Vector3(0, 84, 0).applyAxisAngle(X, LEAN).add(new Vector3(0, -FOOT, 0));
+const PIN = new Vector3(0, 59.5, 0).applyAxisAngle(X, LEAN).add(new Vector3(0, -FOOT, 0));
 const OUT = new Vector3(0, -Math.sin(LEAN), Math.cos(LEAN));
 /* On a micro:bit, drawn flat about its middle: the lights, and the left button with how far it goes in. */
 const LIGHTS = new Vector3(0, 4, 2);
