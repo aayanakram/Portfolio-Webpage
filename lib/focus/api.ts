@@ -6,7 +6,7 @@ export type Store = { all(): Promise<FocusEvent[]>; add(event: FocusEvent): Prom
 
 const json = (body: object, status = 200, headers = {}) => Response.json(body, { status, headers });
 
-/* GET: day totals for the panel. Without a store, those of the history alone. */
+/* GET: day totals for the widget. Without a store, those of the history alone. */
 export async function answer(store: Store | null) {
   const events = store ? await store.all() : [];
   return json({ ...summarize(events, Date.now(), history, zone), tracking: Boolean(store) }, 200, { "Cache-Control": "public, max-age=60" });

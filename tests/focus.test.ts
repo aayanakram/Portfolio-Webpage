@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { mock, test } from "node:test";
+import { history, zone } from "../data/focus.ts";
 import { answer, record, type Store } from "../lib/focus/api.ts";
 import { summarize, type FocusEvent, type History } from "../lib/focus/hours.ts";
 
@@ -73,14 +74,22 @@ test("the public answer carries day totals only, never times", async () => {
   assert.doesNotMatch(await (await answer(null)).text(), /T\d\d:|\d{12,}/);
 });
 test("a posted event is kept with the server's time and shows in the answer, still without times", async () => {
+  mock.timers.enable({ apis: ["Date"], now: Date.parse("2027-01-05T17:00:00Z") });
   const before = await (await answer(null)).json();
   const kept: FocusEvent[] = [{ kind: "open", at: Date.now() - 45 * 60000 }];
   const store: Store = { all: async () => kept, add: async (event) => void kept.push(event) };
   const post = new Request("https://x/api/focus", { method: "POST", headers: { authorization: "Bearer k" }, body: '{"event":"close"}' });
   assert.deepEqual(await (await record(post, store, "k")).json(), { ok: true, event: "close" });
-  assert.ok(Math.abs(kept[1].at - Date.now()) < 5000);
+  assert.equal(kept[1].at, Date.now());
   const text = await (await answer(store)).text();
   assert.doesNotMatch(text, /T\d\d:|\d{12,}/);
   const { totalMin, tracking } = JSON.parse(text);
   assert.deepEqual([totalMin - before.totalMin, before.tracking, tracking], [45, false, true]);
+  mock.timers.reset();
+});
+test("the hours from before tracking add up to what Latent showed that evening", () => {
+  const s = summarize([], history.through, history, zone);
+  assert.equal(Object.values(history.days).reduce((a, b) => a + b, 0), history.totalMin);
+  assert.deepEqual([s.today, s.days[s.today].min, s.dailyAvgMin], ["2026-12-22", 4 * 60 + 35, 3 * 60 + 21]);
+  assert.deepEqual(Object.values(s.days).map((d) => d.level), [4, 3, 4, 3, 4]);
 });

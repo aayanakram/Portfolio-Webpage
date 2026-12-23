@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Chevron } from "@/components/Chevron";
+import { FocusWidget } from "@/components/FocusWidget";
 import { RepoLink } from "@/components/RepoLink";
 import { SimpleWindow } from "@/components/SimpleWindow";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -61,17 +62,15 @@ export default function Simple() {
       <main className="simple">
         <header className="nav">
           <h1 className="brand">{site.name}</h1>
-          {profile && (
-            <a href="#focus" aria-haspopup="dialog">
-              Focus
-            </a>
-          )}
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
           <a href="/">3D view</a>
           <ThemeToggle still />
         </header>
 
-        <p className="simple-lead">Computer Engineering student at McMaster University. {site.summary}</p>
+        <div className="simple-top">
+          <p className="simple-lead">Computer Engineering student at McMaster University. {site.summary}</p>
+          <FocusWidget profile={profile} />
+        </div>
 
         <Lists of={simpleEntries} />
 

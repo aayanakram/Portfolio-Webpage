@@ -1,12 +1,17 @@
 import type { History } from "../lib/focus/hours.ts";
 
-/* The Latent profile on the focus panel. The photo is square, at least 204 x 204 pixels, in public/. */
-export type Profile = { handle: string; invite: string; photo: string };
+/* The Latent profile on the focus widget. The photo is square, at least 204 x 204 pixels, in public/. The "Add me!" button waits for the invite link, https://trylatent.co/i/... */
+export type Profile = { handle: string; photo: string; invite?: string };
 
-/* Until this is filled in, Simple view has no link to the panel. */
-export const profile: Profile | null = null;
+export const profile: Profile = { handle: "aayana", photo: "/focus-avatar.jpg" };
 
 export const zone = "America/Toronto";
 
-/* From Latent's stats screen on the day that tracking begins. Without one it stays empty: never put an invented number here. */
-export const history: History = { through: 0, firstDay: null, totalMin: 0, longestMin: 0, days: {} };
+/* From Latent's own screens on the evening of 22 December 2026. The total is what the days add up to: Latent's rounding reads a minute less. */
+export const history: History = {
+  through: Date.parse("2026-12-22T20:15:00-05:00"),
+  firstDay: "2026-12-16",
+  totalMin: 1405,
+  longestMin: 275,
+  days: { "2026-12-16": 520, "2026-12-17": 116, "2026-12-18": 379, "2026-12-19": 115, "2026-12-22": 275 },
+};
