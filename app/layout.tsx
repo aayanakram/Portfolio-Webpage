@@ -8,7 +8,7 @@ const sans = localFont({ src: "./fonts/instrument-sans.woff2", weight: "400 700"
 
 export const metadata: Metadata = {
   /* Lets the link preview image resolve to a full address. Change this if the site moves. */
-  metadataBase: new URL("https://aayanakram.vercel.app"),
+  metadataBase: new URL("https://aayan.ca"),
   openGraph: {
     title: "Aayan Akram | Engineering Portfolio",
     description: "I build systems where software meets hardware.",
