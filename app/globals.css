@@ -227,6 +227,8 @@ main { overflow-x: clip; }
 h2 { font-size: clamp(1.75rem, 3.8vw - 0.3rem, 4rem); }
 .feature { position: relative; display: grid; align-content: end; min-height: 100svh; padding: calc(var(--nav) + 1rem) var(--edge) clamp(2.5rem, 14svh, 8.5rem); }
 .feature-text { max-width: calc(100% - var(--lens) - 3rem); color: var(--muted); font-size: 1.125rem; line-height: 1.45; }
+/* While the page turns, words under the ring go out at its edge instead of over the object (lib/slides/cut.ts). */
+.feature-text[data-cut] { mask-image: linear-gradient(transparent var(--cut), #000 calc(var(--cut) + 20px)); }
 .feature-text h2 { color: var(--strong); }
 .feature-text .facts { margin-top: 0.75rem; }
 .feature-text .date { margin-top: 0.25rem; }
@@ -471,6 +473,12 @@ ul.window-text { display: grid; gap: 0.75rem; padding-left: 1.125rem; list-style
   .simple-lead { line-height: 1.2; }
   .simple .repo-link { height: 2rem; }
   .simple-links a { min-height: 2.125rem; }
+}
+/* A phone upright (PHONE in lib/models.ts), which shows no focus widget: its room goes to the first lines and the rows. */
+@media (max-width: 600px) and (min-height: 600px) and (max-device-width: 599px) {
+  .simple-lead { font-size: clamp(1rem, 4.6vw, 1.25rem); }
+  .simple li { min-height: clamp(2rem, (100svh - 19.5rem) / 9, 3.25rem); }
+  .simple li :is(h3, p) { line-height: 1.25; }
 }
 @media (max-width: 350px) {
   .footer { gap: 0 0.625rem; font-size: 0.8125rem; }

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { Profile } from "@/data/focus";
 import type { Hours } from "@/lib/focus/hours";
 import { hm, spell } from "@/lib/focus/words";
+import { PHONE } from "@/lib/models";
 import "@/app/focus.css";
 
 const DAY = 86400000;
@@ -30,7 +31,7 @@ function monthsOf(days: string[]) {
 /*
  * Focus hours from the Latent app, in its colours. The day totals come from
  * /api/focus. Pointing at a day, or tapping it, shows that day in place of
- * today. While Latent is open, the widget says so.
+ * today. While Latent is open, the widget says so. Phones do not show it (focus.css).
  */
 export function FocusWidget({ profile }: { profile: Profile }) {
   const [hours, setHours] = useState<Hours | null>(null);
@@ -38,6 +39,7 @@ export function FocusWidget({ profile }: { profile: Profile }) {
   const [pointed, setPointed] = useState<string | null>(null);
 
   useEffect(() => {
+    if (window.matchMedia(PHONE).matches) return;
     let gone = false;
     const load = () => {
       if (document.hidden) return;

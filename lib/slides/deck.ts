@@ -6,6 +6,8 @@ export type DeckOptions = {
   stops(): number[];
   /* Asked first by every gesture, with its direction. True keeps the page where it is, as long as the opening plays. */
   taken(way: number): boolean;
+  /* The page is somewhere else, or has another layout. Called before the browser draws it there. */
+  moved(): void;
   /* Reduced motion: the page changes at once. */
   calm: boolean;
 };
@@ -25,7 +27,6 @@ const KEYS: Record<string, number> = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, P
 
 /* Off quickly, so that it answers at once, and slow to rest. */
 const curve = (t: number) => 1 - (1 - t ** 1.5) ** 3;
-const top = (y: number) => window.scrollTo({ top: y, behavior: "instant" });
 /* Dialogs scroll by themselves, and so does a page that has been zoomed into with two fingers. */
 const elsewhere = () => document.querySelector("dialog[open]") !== null || (window.visualViewport?.scale ?? 1) > 1.02;
 
@@ -58,7 +59,10 @@ export class Deck {
     on("touchmove", (event) => this.onDrag(event), false);
     on("touchend", () => this.onRelease());
     on("touchcancel", () => this.onRelease());
-    on("scroll", () => this.settleSoon());
+    on("scroll", () => {
+      options.moved();
+      this.settleSoon();
+    });
     document.documentElement.dataset.deck = "";
     this.measure();
   }
@@ -67,10 +71,11 @@ export class Deck {
   measure() {
     const before = this.stops;
     this.stops = this.options.stops();
+    this.options.moved();
     if (this.glide || this.touch || !before.length) return;
     const index = before.indexOf(this.rest);
     /* The page stays on its slide while the slides change height. */
-    if (index >= 0 && before.length === this.stops.length && this.stops[index] !== this.rest && Math.abs(window.scrollY - this.rest) < 2) top((this.rest = this.stops[index]));
+    if (index >= 0 && before.length === this.stops.length && this.stops[index] !== this.rest && Math.abs(window.scrollY - this.rest) < 2) this.top((this.rest = this.stops[index]));
     else this.settleSoon();
   }
 
@@ -89,10 +94,15 @@ export class Deck {
     return true;
   }
 
+  private top(y: number) {
+    window.scrollTo({ top: y, behavior: "instant" });
+    this.options.moved();
+  }
+
   private land(y: number) {
     this.halt();
     this.rest = y;
-    top(y);
+    this.top(y);
   }
 
   private halt() {
@@ -110,7 +120,7 @@ export class Deck {
     this.glide = glide;
     const move = (now: number) => {
       const t = Math.min(1, Math.max(0, (now - glide.start) / glide.time));
-      top(from + (to - from) * curve(t));
+      this.top(from + (to - from) * curve(t));
       if (t < 1) glide.request = requestAnimationFrame(move);
       else this.glide = null;
     };
@@ -186,7 +196,7 @@ export class Deck {
     if (this.options.calm) return;
     /* It follows the finger, but only as far as the next slide. */
     const [back, on] = [-1, 1].map((way) => stepFrom(this.stops, this.rest, way) ?? this.rest);
-    top(Math.min(on, Math.max(back, touch.from - y)));
+    this.top(Math.min(on, Math.max(back, touch.from - y)));
   }
 
   private onRelease() {

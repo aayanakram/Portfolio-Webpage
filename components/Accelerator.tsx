@@ -5,7 +5,8 @@ import { createContext, Suspense, useCallback, useContext, useEffect, useLayoutE
 import { preload } from "react-dom";
 import { entries, mainEntries, otherEntries } from "@/data/entries";
 import type { Stage } from "@/lib/accelerator/stage";
-import { LIGHT, modelUrl } from "@/lib/models";
+import { LIGHT, modelUrl, PHONE } from "@/lib/models";
+import { cutOf } from "@/lib/slides/cut";
 import { Deck } from "@/lib/slides/deck";
 import { layoutStops } from "@/lib/slides/stops";
 import { EntryWindow } from "./EntryWindow";
@@ -64,6 +65,16 @@ const PATIENCE = 6000;
 function partsOf(section: HTMLElement) {
   const under = document.querySelector<HTMLElement>(".nav")!.offsetHeight + 8;
   return [...section.querySelectorAll<HTMLElement>("[data-part]")].map((part) => ({ at: topOf(part) - under, end: topOf(part) + part.offsetHeight }));
+}
+
+/* Keeps the words of the slides off the ring. The style is in globals.css. */
+function cutWords() {
+  const ring = document.querySelector("[data-lens]")!.getBoundingClientRect();
+  for (const words of document.querySelectorAll<HTMLElement>("[data-words]")) {
+    const cut = cutOf(words.getBoundingClientRect(), ring);
+    words.toggleAttribute("data-cut", cut !== null);
+    if (cut !== null) words.style.setProperty("--cut", `${cut}px`);
+  }
 }
 
 /* The place on the page that shows a section or an entry. */
@@ -128,6 +139,8 @@ export function Accelerator({ children }: { children: ReactNode }) {
   useLayoutEffect(() => {
     const root = document.documentElement;
     window.history.scrollRestoration = "manual";
+    /* The page comes with this row open. On a phone it starts closed. */
+    if (window.matchMedia(PHONE).matches) (document.getElementById("skills") as HTMLDetailsElement).open = false;
     const made = new Deck({
       calm: isCalm(),
       stops: () => {
@@ -135,6 +148,7 @@ export function Accelerator({ children }: { children: ReactNode }) {
         /* The footer belongs to the last slide. */
         return layoutStops(blocks, window.innerHeight, 96, root.scrollHeight - window.innerHeight);
       },
+      moved: cutWords,
       taken: (way) => {
         if (!intro.current) return false;
         if (root.dataset.view === "in") asked.current = way > 0;

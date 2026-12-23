@@ -14,7 +14,7 @@ export function Feature({ entry }: { entry: Entry }) {
   return (
     <section className="feature" id={entry.id} data-slide aria-labelledby={`${entry.id}-title`}>
       <Still model={entry.model} alt="" />
-      <div className="feature-text">
+      <div className="feature-text" data-words>
         <h2 id={`${entry.id}-title`}>{unbroken(entry.title)}</h2>
         <div className="facts">
           <div>
