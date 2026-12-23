@@ -7,18 +7,17 @@ export type Experience = {
   bullets?: string[];
   description?: string;
   tags: string[];
-  compact?: boolean;
-  earlier?: boolean;
 };
 
 export const experiences: Experience[] = [
   {
-    "role": "Connected & Automated Vehicles (CAVs) Developer",
+    "role": "CAVs Developer",
     "organisation": "McMaster EcoCAR",
     "organisationUrl": "https://www.macecocar.ca/",
-    "date": "October 2026 — Present",
+    "date": "October 2026 – Present",
     "location": "Hamilton, Ontario, Canada",
     "bullets": [
+      "Connected and Automated Vehicles (CAVs) team, working on the Chevrolet Blazer EV SS.",
       "Built a Python telemetry logger for the car's HMI that records vehicle data and plots it live, so the team can keep an eye on signals during testing.",
       "Wrote the CAN decoder behind it, set up so adding a new signal takes a single config entry.",
       "Developing braking, acceleration, steering, and cornering baseline tests to validate controls after the vehicle conversion.",
@@ -32,11 +31,29 @@ export const experiences: Experience[] = [
     ]
   },
   {
+    "role": "Embedded Perception Developer",
+    "organisation": "IEEE McMaster",
+    "organisationUrl": "https://mac-ieee.github.io/",
+    "date": "October 2026 – Present",
+    "location": "Hamilton, Ontario, Canada",
+    "bullets": [
+      "Detecting everyday objects in real time from a camera in the palm of a bionic arm.",
+      "Turning detections into 3D position, size, and orientation with calibrated cameras and depth sensing.",
+      "Choosing grasps in simulation and blending them with the user's muscle signals (EMG)."
+    ],
+    "tags": [
+      "Python",
+      "PyTorch",
+      "YOLO",
+      "OpenCV",
+      "ROS 2"
+    ]
+  },
+  {
     "role": "Student Researcher - UAV Tracking",
-    "compact": true,
     "organisation": "ETF Lab · Faculty of Engineering, McMaster University",
     "organisationUrl": "https://www.eng.mcmaster.ca/",
-    "date": "May 2026 — October 2026",
+    "date": "May – October 2026",
     "location": "Hamilton, Ontario, Canada",
     "description": "Research in the Estimation, Tracking, & Fusion Lab on radar-based UAV tracking, state estimation, and machine learning for motion classification.",
     "tags": [
@@ -47,12 +64,11 @@ export const experiences: Experience[] = [
   },
   {
     "role": "Embedded Systems Developer",
-    "compact": true,
     "organisation": "Kaizen Radical",
     "organisationUrl": "https://kaizenradical.com/?lang=en",
-    "date": "July 2026 — September 2026",
+    "date": "July – September 2026",
     "location": "Quebec, Canada",
-    "description": "Firmware and system architecture for modular IoT-connected visual management stations.",
+    "description": "Firmware and system architecture for a modular Industrial IoT Visual Management System.",
     "tags": [
       "ESP32-S3",
       "C++",
@@ -61,9 +77,8 @@ export const experiences: Experience[] = [
   },
   {
     "role": "Embedded Computer Vision Intern",
-    "compact": true,
     "organisation": "Stealth Startup (NDA)",
-    "date": "April 2026 — July 2026",
+    "date": "April – July 2026",
     "location": "Arlington, Virginia, USA (Remote)",
     "description": "Embedded computer vision for mobile object-detection platforms and edge AI deployment.",
     "tags": [
@@ -76,10 +91,8 @@ export const experiences: Experience[] = [
     "role": "Cybersecurity & Research Intern",
     "organisation": "IT Rapid Support Inc.",
     "organisationUrl": "https://itrapidsupport.com/",
-    "date": "September — November 2026",
+    "date": "September – November 2026",
     "location": "Vaughan, Ontario, Canada (Remote)",
-    "compact": true,
-    "earlier": true,
     "tags": [
       "Cybersecurity",
       "AI Security",
@@ -93,7 +106,6 @@ export const experiences: Experience[] = [
     "organisationUrl": "https://www.ngfeurope.com/",
     "date": "August 2024",
     "location": "Liverpool, United Kingdom",
-    "compact": true,
     "tags": [
       "Automation",
       "Sustainability"
@@ -104,9 +116,8 @@ export const experiences: Experience[] = [
     "role": "Accelerator Physics Intern",
     "organisation": "STFC @ Daresbury Labs",
     "organisationUrl": "https://www.ukri.org/councils/stfc/",
-    "date": "July — August 2024",
+    "date": "July – August 2024",
     "location": "Warrington, United Kingdom",
-    "compact": true,
     "tags": [
       "Accelerator Physics",
       "Opera2D"
@@ -119,12 +130,14 @@ export const experiences: Experience[] = [
     "organisationUrl": "https://www.arm.com/",
     "date": "May 2024",
     "location": "Manchester, United Kingdom",
-    "compact": true,
     "tags": [
       "ARM Cortex-M4",
       "Embedded C"
     ],
-    "description": "Embedded systems, telemetry, RF communication, and collision-warning concepts for satellite systems."
+    "bullets": [
+      "Embedded systems, telemetry, RF communication, and collision-warning concepts for satellite systems.",
+      "Used the radio signal strength between two micro:bits to warn when the satellites came too close."
+    ]
   },
   {
     "role": "Simulation Engineering Intern",
@@ -132,7 +145,6 @@ export const experiences: Experience[] = [
     "organisationUrl": "https://www.siemens.com/en-gb/",
     "date": "February 2024",
     "location": "Manchester, United Kingdom",
-    "compact": true,
     "tags": [
       "Digital Twins",
       "Siemens Simcenter"

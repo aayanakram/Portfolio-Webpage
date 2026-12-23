@@ -1,19 +1,18 @@
 export type Project = {
   slug: string;
   title: string;
-  kicker: string;
-  category: string;
-  status: string;
+  kicker?: string;
+  category?: string;
   timeframe: string;
   githubUrl?: string;
   liveUrl?: string;
   summary: string;
-  problem: string;
-  approach: string;
-  impact: string;
+  problem?: string;
+  approach?: string;
+  impact?: string;
   tags: string[];
-  highlights: string[];
-  nextSteps: string[];
+  highlights?: string[];
+  nextSteps?: string[];
 };
 
 export const projects: Project[] = [
@@ -22,9 +21,8 @@ export const projects: Project[] = [
     "title": "Autonomous Search-and-Rescue UAV",
     "kicker": "Flight platform · autonomy · edge compute",
     "category": "Autonomous Systems",
-    "status": "In development",
     "timeframe": "2026",
-    "summary": "Engineered a 6S, 10-inch autonomous UAV integrating ArduPilot flight control, GPS navigation, long-range telemetry, and NVIDIA Jetson companion computing. I am developing an onboard YOLO human-detection pipeline using PyTorch and OpenCV, optimising it with TensorRT, and integrating it over MAVLink to transmit validated detection alerts to the ground station.",
+    "summary": "Engineered a 6S, 10-inch autonomous UAV integrating ArduPilot flight control, GPS navigation, long-range telemetry, and a companion computer. I am developing an onboard YOLO human-detection pipeline using PyTorch and OpenCV, optimising it with TensorRT, and integrating it over MAVLink to transmit validated detection alerts to the ground station.",
     "problem": "Small UAV platforms are useful for search, inspection, and field robotics, but reliable autonomy requires the airframe, power system, RF link, sensors, and compute stack to be designed as one integrated system.",
     "approach": "The build focuses on a 6S propulsion architecture, ArduPilot-compatible flight control, ExpressLRS communication, GPS/compass integration, and a companion-computer path for perception and mission logic.",
     "impact": "The project gives me a full-stack UAV testbed for learning flight dynamics, embedded integration, telemetry, power budgeting, vibration control, and practical autonomy.",
@@ -50,8 +48,7 @@ export const projects: Project[] = [
     "title": "UAV Radar Tracking & Classification",
     "kicker": "Radar processing · tracking · machine learning",
     "category": "Autonomous Systems",
-    "status": "Completed",
-    "timeframe": "2025",
+    "timeframe": "2026",
     "summary": "Developed a MATLAB radar-processing pipeline to reconstruct UAV trajectories from simulated detections and benchmark Constant-Velocity and Constant-Acceleration Kalman filters against ground truth. Built a 35-trial, seven-class manoeuvre dataset with 29 radar- and tracker-derived motion features, achieving 80.6% accuracy and 0.81 macro-F1 with a tuned random forest.",
     "problem": "Reliable UAV tracking requires robust sensor fusion, trajectory estimation, and manoeuvre classification to distinguish real targets from clutter and maintain accuracy across motion patterns.",
     "approach": "Developed a simulation-based pipeline for radar measurement processing, coordinate reconstruction, CV/CA Kalman filtering, temporal feature extraction, and Random Forest manoeuvre classification.",
@@ -72,14 +69,13 @@ export const projects: Project[] = [
       "Refine manoeuvre classification and state estimation under noise.",
       "Integrate the tracker with a UAV autonomy demo or visualization tool."
     ],
-    "githubUrl": "https://github.com/aayanakram/DroneTrackingResearch"
+    "githubUrl": "https://github.com/aayanakram/Drone-Tracking-Research"
   },
   {
     "slug": "stm32-flight-controller",
     "title": "STM32-Based Flight Controller",
     "kicker": "Firmware · PCB · embedded control",
     "category": "Embedded Systems",
-    "status": "Design project",
     "timeframe": "2026",
     "summary": "Designed, assembled, and brought up a custom STM32F405 flight controller, completing schematic capture and PCB layout in Altium with integrated power regulation, IMU/GPS interfaces, SWD, and motor outputs. I am developing real-time C/C++ firmware using FreeRTOS, interrupts, and DMA for sensor acquisition, attitude estimation, telemetry, failsafes, and closed-loop PID control.",
     "problem": "Flight control depends on reliable timing, clean sensor interfaces, robust firmware structure, and hardware that can tolerate noisy electromechanical environments.",
@@ -107,7 +103,6 @@ export const projects: Project[] = [
     "title": "GLXY News",
     "kicker": "Full-stack web · editorial workflow",
     "category": "Software Systems",
-    "status": "Live project",
     "timeframe": "2026",
     "liveUrl": "https://glxy-news.vercel.app/",
     "summary": "Built a full-stack publishing platform for mobile esports using Next.js, React, Supabase, and PostgreSQL. Implemented role-based newsroom workflows, protected authentication, Draft → Review → Published state management, game-specific content architecture, and row-level security for editorial access control.",
@@ -135,7 +130,6 @@ export const projects: Project[] = [
     "title": "4-Bit Discrete Ripple-Carry Adder",
     "kicker": "Digital logic · hardware fundamentals",
     "category": "Digital Systems",
-    "status": "Hardware project",
     "timeframe": "2026",
     "summary": "Built a 4-bit ripple-carry adder from discrete 74-series logic ICs by cascading half- and full-adder bit slices from LSB to MSB. Verified hardware outputs using an Arduino to sample parallel GPIO states and C++ bit manipulation to decode and validate arithmetic results in real time.",
     "problem": "Digital logic can feel abstract until timing, wiring, fan-out, signal levels, and physical debugging become part of the design process.",
@@ -158,35 +152,16 @@ export const projects: Project[] = [
     ]
   },
   {
-    "slug": "sar-human-detection",
+    "slug": "industrial-iot",
     "title": "Industrial IoT Visual Management System",
-    "kicker": "Computer vision · rescue workflow",
-    "category": "Perception",
-    "status": "Prototype",
+    "githubUrl": "https://github.com/aayanakram/IoT-Visual-Management-System",
     "timeframe": "2026",
-    "summary": "Wrote C++ firmware for ESP32-S3 stations that read buttons, rotary encoders, and analog inputs to update status indicators. Connected the stations to Odoo over Wi-Fi using MQTT and added logic to handle connection changes.",
-    "problem": "In a rescue setting, aerial imagery is only useful if it can be processed quickly enough to help operators identify people or regions of interest.",
-    "approach": "The module uses a computer-vision pipeline built around image preprocessing, model inference, confidence filtering, and deployment constraints for compact hardware.",
-    "impact": "It connects ML-based perception with real embedded constraints such as latency, camera quality, compute budget, and mission-level integration.",
+    "summary": "Wrote C++ firmware for ESP32-S3 stations with buttons, rotary encoders, analog inputs, and status indicators. Linked them to Odoo over Wi-Fi using MQTT, with handling for connection changes.",
     "tags": [
       "ESP32-S3",
       "C++",
       "Firmware",
       "GPIO"
-    ],
-    "highlights": [
-      "Structured the project around a practical UAV search-and-rescue use case.",
-      "Explored detection confidence, false positives, and environmental variability.",
-      "Designed the module to eventually interface with flight telemetry and operator feedback."
-    ],
-    "nextSteps": [
-      "Collect a more diverse image dataset for field-like conditions.",
-      "Benchmark model speed on Raspberry Pi or similar edge hardware.",
-      "Connect detections to mapping, logging, or ground-station display."
     ]
   }
 ];
-
-export function getProject(slug: string) {
-  return projects.find((project) => project.slug === slug);
-}

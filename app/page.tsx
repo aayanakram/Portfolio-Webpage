@@ -1,26 +1,33 @@
-import { About } from "@/components/About";
-import { ExperienceTimeline } from "@/components/ExperienceTimeline";
-import { FeaturedProjects } from "@/components/FeaturedProjects";
+import { Accelerator } from "@/components/Accelerator";
+import { Closing } from "@/components/Closing";
+import { Feature } from "@/components/Feature";
 import { Footer } from "@/components/Footer";
-import { Hero } from "@/components/Hero";
+import { Lens } from "@/components/Lens";
 import { Navbar } from "@/components/Navbar";
-import { ScrollProgress } from "@/components/ScrollProgress";
+import { Opening } from "@/components/Opening";
+import { Others } from "@/components/Others";
+import { mainEntries } from "@/data/entries";
+import { site } from "@/data/site";
 
 export default function Home() {
   return (
-    <>
-      <div className="background-grid" aria-hidden="true" />
-      <div className="orb orb-one" aria-hidden="true" />
-      <div className="orb orb-two" aria-hidden="true" />
-      <ScrollProgress />
+    <Accelerator>
       <Navbar />
       <main>
-        <Hero />
-        <About />
-        <FeaturedProjects />
-        <ExperienceTimeline />
+        <h1 className="unseen">{site.name}</h1>
+        <Opening />
+        <div className="work" id="main">
+          <Lens />
+          <div className="features">
+            {mainEntries.map((entry) => (
+              <Feature key={entry.id} entry={entry} />
+            ))}
+          </div>
+          <Others />
+        </div>
+        <Closing />
       </main>
       <Footer />
-    </>
+    </Accelerator>
   );
 }
