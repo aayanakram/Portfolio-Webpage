@@ -1,0 +1,215 @@
+"use client";
+
+import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { entries } from "@/data/entries";
+import { site } from "@/data/site";
+import type { Game, News } from "@/lib/city/game";
+import { CAR, stops } from "@/lib/city/story";
+import { LIGHT } from "@/lib/models";
+
+const PORTFOLIO = "https://aayan.ca";
+
+/* What the visitor reads about an entry: the name, when it was, and the first two things about it. */
+function Blurb({ id, onClose }: { id: string; onClose(): void }) {
+  const entry = entries.find((one) => one.id === id)!;
+  return (
+    <aside className="city-blurb" aria-label={entry.title}>
+      <button type="button" className="round-button" onClick={onClose} aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m6 6 12 12M18 6 6 18" />
+        </svg>
+      </button>
+      <h2>{entry.title}</h2>
+      <p className="city-sub">
+        {entry.sub}
+        <br />
+        {entry.date}
+      </p>
+      {entry.summary.slice(0, 2).map((text) => (
+        <p key={text}>{text}</p>
+      ))}
+      <a className="button button-main" href={`${PORTFOLIO}/#${id}`} target="_blank" rel="noreferrer">
+        Open in portfolio
+      </a>
+    </aside>
+  );
+}
+
+/* For a thumb: pushed the way the car should go. */
+function Stick({ onMove }: { onMove(turn: number, go: number): void }) {
+  const [at, setAt] = useState({ x: 0, y: 0 });
+  const move = (event: PointerEvent<HTMLDivElement>) => {
+    if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+    const { left, top, width } = event.currentTarget.getBoundingClientRect();
+    const half = width / 2;
+    const [x, y] = [(event.clientX - left) / half - 1, (event.clientY - top) / half - 1];
+    const far = Math.max(1, Math.hypot(x, y));
+    setAt({ x: x / far, y: y / far });
+    /* The middle is a place to rest. */
+    const past = (value: number) => (Math.abs(value) < 0.18 ? 0 : value);
+    onMove(past(x / far), past(-y / far) * 1.3);
+  };
+  const leave = () => {
+    setAt({ x: 0, y: 0 });
+    onMove(0, 0);
+  };
+  return (
+    <div
+      className="city-stick"
+      aria-hidden="true"
+      onPointerDown={(event) => {
+        event.currentTarget.setPointerCapture(event.pointerId);
+        move(event);
+      }}
+      onPointerMove={move}
+      onPointerUp={leave}
+      onPointerCancel={leave}
+    >
+      <span style={{ translate: `${at.x * 2.25}rem ${at.y * 2.25}rem` }} />
+    </div>
+  );
+}
+
+export function City() {
+  const host = useRef<HTMLDivElement>(null);
+  const game = useRef<Game>(null);
+  const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
+  const [news, setNews] = useState<News>({ phase: "title", next: 0, here: false });
+  const [asked, setAsked] = useState<string | null>(null);
+  /* Nobody needs to be told twice how to read about an object. */
+  const [knows, setKnows] = useState(false);
+  const [parted, setParted] = useState(false);
+  const [touch, setTouch] = useState(false);
+
+  useEffect(() => {
+    let gone = false;
+    const media = (query: string) => window.matchMedia(query).matches;
+    void import("@/lib/city/game")
+      .then(({ Game }) => {
+        if (gone || !host.current) return;
+        setTouch(media("(pointer: coarse)"));
+        game.current = new Game(host.current, {
+          calm: media("(prefers-reduced-motion: reduce)"),
+          light: media(LIGHT),
+          onNews: setNews,
+          onReady: () => setState("ready"),
+          onAsk: (id) => {
+            setAsked(id);
+            setKnows(true);
+          },
+          onFail: () => setState("failed"),
+        });
+        if (process.env.NODE_ENV === "development") Object.assign(window, { game: game.current });
+      })
+      .catch(() => !gone && setState("failed"));
+    return () => {
+      gone = true;
+      game.current?.dispose();
+      game.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const close = (event: KeyboardEvent) => event.key === "Escape" && setAsked(null);
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, []);
+
+  const { phase, next, here } = news;
+  const before = stops[next - 1];
+  const stop = stops[next];
+
+  return (
+    <main className="city" data-phase={phase} data-asked={asked !== null || undefined}>
+      <div ref={host} className="city-view" />
+      {state === "failed" ? (
+        <section className="city-title">
+          <h1>The city could not load</h1>
+          <p>This browser could not draw the 3D view. Everything in the city is also in the portfolio.</p>
+          <a className="button button-main" href={PORTFOLIO}>
+            Open the portfolio
+          </a>
+        </section>
+      ) : (
+        <>
+          {phase === "title" && (
+            <section className="city-title">
+              <h1>{site.name}’s city</h1>
+              <p>A blackout has stopped the city, and one person is missing. Restart everything I have built and worked on, and find them.</p>
+              <button type="button" className="button button-main" disabled={state === "loading"} onClick={() => game.current?.begin()}>
+                {state === "loading" ? "Loading" : "Drive the EcoCAR"}
+              </button>
+              {touch ? (
+                <p className="city-keys">Steer with the stick. Tap an object to read about it.</p>
+              ) : (
+                <p className="city-keys">
+                  <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> to drive. Right-click an object to read about it.
+                </p>
+              )}
+            </section>
+          )}
+
+          {(phase === "drive" || phase === "flight") && (
+            <section className="city-story" aria-live="polite">
+              {phase === "flight" ? (
+                <p>{here ? before.done : "The drone is on its way to the hill."}</p>
+              ) : (
+                <>
+                  {before && <p className="city-done">{before.done}</p>}
+                  <p>{stop.goal}</p>
+                  {here && (
+                    <button type="button" className="button button-main" onClick={() => game.current?.act()}>
+                      {!touch && <kbd>E</kbd>}
+                      {stop.act}
+                    </button>
+                  )}
+                  {next > 0 && !knows && !here && <p className="city-keys">{touch ? "Tap" : "Right-click"} any object to read about it.</p>}
+                </>
+              )}
+            </section>
+          )}
+          {phase === "drive" && (
+            <p className="city-count">
+              {next} of {stops.length}
+            </p>
+          )}
+
+          {phase === "end" && !parted && (
+            <section className="city-title city-end">
+              <h1>The whole city is lit again</h1>
+              <p>It took {entries.length} of my projects and jobs, and one careful driver. Thank you.</p>
+              <div className="actions">
+                <a className="button button-main" href={PORTFOLIO}>
+                  Open the portfolio
+                </a>
+                <a className="button" href={`${PORTFOLIO}/resume.pdf`}>
+                  Résumé
+                </a>
+                <a className="button" href={`mailto:${site.email}`}>
+                  Email me
+                </a>
+                <button type="button" className="button" onClick={() => setParted(true)}>
+                  Keep driving
+                </button>
+              </div>
+            </section>
+          )}
+
+          {touch && (phase === "drive" || (phase === "end" && parted)) && (
+            <Stick
+              onMove={(turn, go) => {
+                if (game.current) Object.assign(game.current.touch, { turn, go });
+              }}
+            />
+          )}
+          {asked && phase !== "title" && <Blurb key={asked} id={asked} onClose={() => setAsked(null)} />}
+          {phase !== "title" && phase !== "flight" && !asked && (
+            <button type="button" className="city-car" onClick={() => setAsked(CAR)}>
+              About the car
+            </button>
+          )}
+        </>
+      )}
+    </main>
+  );
+}

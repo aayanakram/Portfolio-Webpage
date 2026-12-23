@@ -39,7 +39,7 @@ export const viewport: Viewport = { themeColor: "#000000", colorScheme: "dark li
  * the visitor has picked it. The opening is for those who come to the front of
  * the site and have not been anywhere on it for twelve hours.
  */
-const firstScript = `{const r=document.documentElement,now=Date.now();let away=true;r.dataset.stage="wait";try{away=now-localStorage.getItem("visited")>=432e5;localStorage.setItem("visited",now);if(localStorage.getItem("theme")==="light"){r.dataset.theme="light";document.querySelector('meta[name="theme-color"]').content="#e9ecf1"}}catch{}if(away&&location.pathname==="/"&&!location.hash)r.dataset.view="ring"}`;
+const firstScript = `{const r=document.documentElement,now=Date.now();let away=true;r.dataset.stage="wait";try{away=now-localStorage.getItem("visited")>=432e5;localStorage.setItem("visited",now);if(localStorage.getItem("theme")==="light"){r.dataset.theme="light";document.querySelector('meta[name="theme-color"]').content="#e9ecf1"}}catch{}if(away&&location.pathname==="/"&&!location.host.startsWith("city.")&&!location.hash)r.dataset.view="ring"}`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

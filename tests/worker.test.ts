@@ -127,3 +127,9 @@ test("other methods are refused, other addresses get the site's files", async ()
   assert.deepEqual([refused.status, refused.headers.get("allow")], [405, "GET, POST"]);
   assert.equal(await (await call({ ASSETS: page }, "GET", undefined, "k", "/api/other")).text(), "a page");
 });
+test("city.aayan.ca opens on the city, and aayan.ca on the portfolio", async () => {
+  const asked: string[] = [];
+  const env: Env = { ASSETS: { fetch: async (request) => (asked.push(new URL(request.url).pathname), new Response("a page")) } };
+  for (const address of ["https://city.aayan.ca/", "https://aayan.ca/", "https://city.aayan.ca/simple"]) await worker.fetch(new Request(address), env);
+  assert.deepEqual(asked, ["/city", "/", "/simple"]);
+});

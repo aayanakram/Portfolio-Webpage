@@ -1,0 +1,72 @@
+/* The city is always night, whichever mode the portfolio is in. */
+html:has(.city) { overflow: hidden; background: #070b16; color-scheme: dark; }
+.city {
+  --strong: #ffffff;
+  --muted: #c4cbde;
+  --dim: #98a1bb;
+  --line: rgb(196 203 222 / 0.2);
+  --line-strong: rgb(196 203 222 / 0.42);
+  --accent: var(--buff);
+  --side: max(clamp(1.25rem, 3vw, 3rem), env(safe-area-inset-left));
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #070b16;
+  color: #ffffff;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.city-view, .city-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.city-view canvas { display: block; touch-action: none; }
+.city kbd { display: inline-grid; place-items: center; min-width: 1.7em; padding: 0 0.4em; border: 1px solid var(--line-strong); border-radius: 0.3em; font: inherit; font-size: 0.875em; line-height: 1.6; }
+.city .button { background-color: #000000; }
+.city .button-main { background-color: var(--blue); }
+.city .button-main:hover { background-color: var(--blue-over); }
+.city .button:disabled { border-color: var(--line-strong); background: none; color: var(--muted); cursor: default; }
+.city-keys { color: var(--muted); font-size: 0.9375rem; }
+
+/* The first and the last words. */
+.city-title { position: absolute; top: 50%; left: var(--side); display: grid; justify-items: start; gap: 1.25rem; width: min(30rem, 100vw - 2 * var(--side)); translate: 0 -50%; }
+.city-title::before { content: ""; position: absolute; z-index: -1; inset: -9rem -16rem -9rem -8rem; background: radial-gradient(closest-side, rgb(4 7 14 / 0.88), rgb(4 7 14 / 0.6) 60%, transparent); }
+.city-title h1 { font-size: clamp(2.25rem, 4.6vw, 4rem); letter-spacing: -0.02em; }
+.city-title > p:not(.city-keys) { color: var(--muted); font-size: 1.125rem; line-height: 1.5; }
+
+/* What happened, and where to go next. The shade keeps the words readable over a lit street. */
+.city-story { position: absolute; bottom: max(clamp(1.25rem, 4vh, 2.5rem), env(safe-area-inset-bottom)); left: var(--side); display: grid; justify-items: start; gap: 0.5rem; width: min(31rem, 100vw - 2 * var(--side)); font-size: 1.25rem; font-weight: 500; line-height: 1.35; pointer-events: none; }
+.city-story::before { content: ""; position: absolute; z-index: -1; inset: -7rem -14rem -4rem -6rem; background: radial-gradient(closest-side, rgb(4 7 14 / 0.86), rgb(4 7 14 / 0.6) 55%, transparent); }
+.city-view { z-index: -2; }
+.city { isolation: isolate; }
+.city-story { text-shadow: 0 0 0.5rem rgb(4 7 14 / 0.9); }
+.city-done { color: var(--accent); }
+.city-story .button { gap: 0.75rem; margin-top: 0.5rem; pointer-events: auto; }
+.city-story .city-keys { font-weight: 400; }
+.city-count { position: absolute; top: 1.25rem; left: var(--side); color: var(--muted); font-size: 0.9375rem; font-variant-numeric: tabular-nums; pointer-events: none; }
+.city-car { position: absolute; top: 0.6rem; right: var(--side); min-height: 2.75rem; border: 0; background: none; color: var(--muted); font-size: 0.9375rem; text-decoration: underline; text-underline-offset: 0.25em; }
+.city-count, .city-car { text-shadow: 0 0 0.6rem rgb(4 7 14), 0 0 0.3rem rgb(4 7 14); }
+.city-car:hover { color: #ffffff; }
+
+/* The black window about one object. */
+.city-blurb { position: absolute; right: 1.25rem; bottom: 1.25rem; display: grid; align-content: start; justify-items: start; gap: 0.75rem; width: max(30vw, 20rem); max-height: calc(100% - 2.5rem); padding: 1.5rem; overflow-y: auto; border: 1px solid var(--line-strong); border-radius: 0.75rem; background: #000000; -webkit-user-select: text; user-select: text; animation: city-blurb 180ms var(--ease); }
+.city-blurb > .round-button { position: absolute; top: 0.75rem; right: 0.75rem; }
+.city-blurb h2 { padding-right: 2.75rem; font-size: 1.5rem; line-height: 1.2; }
+.city-blurb p { color: #ffffff; line-height: 1.5; }
+.city-blurb .city-sub { color: var(--muted); font-size: 0.9375rem; }
+.city-blurb .button { margin-top: 0.5rem; }
+@keyframes city-blurb { from { opacity: 0; translate: 0 0.5rem; } }
+
+.city-stick { position: absolute; bottom: max(1.5rem, env(safe-area-inset-bottom)); left: 50%; width: 8rem; height: 8rem; border: 1px solid var(--line-strong); border-radius: 50%; background: rgb(4 7 14 / 0.45); touch-action: none; translate: -50% 0; }
+.city-stick span { position: absolute; inset: 2.25rem; border-radius: 50%; background: rgb(255 255 255 / 0.85); }
+
+@media (pointer: coarse) {
+  .city-story { bottom: auto; top: 3.25rem; font-size: 1.0625rem; }
+}
+@media (max-aspect-ratio: 1/1) {
+  .city-title { top: auto; bottom: max(2rem, env(safe-area-inset-bottom)); translate: none; }
+  .city-title::before { inset: -5rem -4rem -4rem; background: linear-gradient(transparent, rgb(4 7 14 / 0.88) 30%); }
+  .city-blurb { right: 0.75rem; bottom: 0.75rem; left: 0.75rem; width: auto; max-height: 60%; }
+}
+/* A small wide screen has less room for the shade. */
+@media (max-height: 30rem) and (min-aspect-ratio: 1/1) { .city-title { gap: 0.875rem; } .city-title::before { inset-inline-end: -5rem; } }
+/* On a phone held sideways the stick keeps clear of the words. */
+@media (pointer: coarse) and (min-aspect-ratio: 1/1) { .city-stick { left: auto; right: 2rem; translate: none; } .city-blurb { right: auto; left: 1.25rem; } }
+@media (prefers-reduced-motion: reduce) { .city-blurb { animation: none; } }

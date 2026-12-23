@@ -2,7 +2,7 @@ import { history } from "../data/focus.ts";
 import { answer, record, tabulate, type Store } from "../lib/focus/api.ts";
 import { basis, type Fix, type FocusEvent, type SavedDay } from "../lib/focus/hours.ts";
 
-/* The site on Cloudflare: its pages are plain files, and only /api/ and the nightly saving run this code (wrangler.jsonc). */
+/* The site on Cloudflare: its pages are plain files, and only /api/, the front page and the nightly saving run this code (wrangler.jsonc). */
 
 /* As much of Cloudflare's D1 database as is used here. A batch is one trip, and all of it happens or nothing. */
 type Statement = { bind(...values: (string | number)[]): Statement };
@@ -46,7 +46,10 @@ function focusStore(db: Database): Store {
 
 const worker = {
   async fetch(request: Request, env: Env) {
-    if (new URL(request.url).pathname !== "/api/focus") return env.ASSETS.fetch(request);
+    const url = new URL(request.url);
+    /* city.aayan.ca opens on the city. Everything else is the same on both addresses. */
+    if (url.pathname === "/" && url.hostname.startsWith("city.")) return env.ASSETS.fetch(new Request(new URL("/city", url), request));
+    if (url.pathname !== "/api/focus") return env.ASSETS.fetch(request);
     const store = env.FOCUS_DB ? focusStore(env.FOCUS_DB) : null;
     if (request.method === "GET") return answer(store);
     if (request.method === "POST") return record(request, store, env.FOCUS_KEY);
