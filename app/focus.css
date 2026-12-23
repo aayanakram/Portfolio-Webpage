@@ -1,0 +1,125 @@
+/*
+ * Focus hours, in the colours of the Latent app. The same in dark and light
+ * mode: the panel is meant to be recognised.
+ */
+.window-focus {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  border: 0;
+  background: #0d0e10;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  color-scheme: dark;
+}
+.focus-page {
+  --ink: #ececea;
+  --muted: #8b8d92;
+  --line: #26272b;
+  --l0: #232428;
+  --l1: #484125;
+  --l2: #877b3f;
+  --l3: #bca653;
+  --l4: #e3cc6f;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  overflow: clip;
+  isolation: isolate;
+  background: inherit;
+  color: var(--ink);
+  font-family: var(--font-focus), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.focus-page :focus-visible { outline-color: var(--ink); }
+
+/* The name stays as and where Simple view has it. */
+.focus-top { display: flex; flex: none; align-items: center; gap: 0.75rem; height: var(--nav); padding-inline: var(--edge); }
+.focus-name { margin-right: auto; font: 600 1rem/1.6 var(--sans); }
+/* These two are lighter than the quiet text in the panel, because the halo is behind them. */
+.focus-updated, .focus-cap { color: #a3a5aa; }
+.focus-top .window-close { margin: 0 -0.75rem 0 0; color: var(--ink); }
+
+/* One soft oval halo behind the panel. */
+.focus-box { position: relative; margin-top: auto; padding-top: 24px; }
+.focus-glow {
+  --width: min(72vw, 1000px, (100vh - 330px) * 1.6);
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--width) * 1.3);
+  height: calc(var(--width) * 10 / 16 * 1.45);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--l4) 22%, transparent);
+  filter: blur(clamp(60px, 9vw, 140px));
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.focus-cap { margin: 28px auto auto; padding: 0 24px 48px; font-size: 16px; font-style: italic; text-align: center; }
+.focus-cap b { color: var(--ink); font-weight: 500; }
+
+.focus {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 32px clamp(24px, 100vw - 860px, 56px);
+  width: min(100% - 32px, 920px);
+  margin: 0 auto;
+  padding: 36px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #16171a;
+  font-variant-numeric: tabular-nums;
+}
+.focus-side { display: flex; flex-direction: column; justify-content: space-between; gap: 28px; }
+.focus-who { display: flex; align-items: center; gap: 16px; }
+.focus-who img { width: 68px; height: 68px; border-radius: 50%; object-fit: cover; }
+.focus-who strong { display: block; font-size: 22px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; }
+.focus-add { display: inline-block; margin-top: 8px; padding: 5px 14px; border-radius: 99px; background: var(--l4); color: #17150c; font-size: 14px; font-weight: 600; text-decoration: none; }
+.focus-add:hover { background: #f0dc8a; }
+.focus-add:focus-visible { border-radius: 99px; }
+
+.focus-stats { display: grid; grid-template-columns: auto auto; justify-content: space-between; gap: 22px 24px; }
+.focus-stats div { display: flex; flex-direction: column-reverse; }
+.focus-stats dt { color: var(--muted); font-size: 14px; }
+.focus-stats dd { font-size: 22px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.25; white-space: nowrap; }
+.focus-stats .is-big { align-self: end; }
+.focus-stats .is-big dd { font-size: 38px; line-height: 1.1; }
+
+.focus-heat { --cell: 25px; --space: 5px; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 8px; }
+.focus-months, .focus-cells { display: grid; grid-template-columns: repeat(16, var(--cell)); column-gap: var(--space); }
+.focus-months { height: 18px; color: var(--muted); font-size: 13px; line-height: 18px; }
+.focus-months span { grid-row: 1; white-space: nowrap; }
+.focus-cells { grid-auto-flow: column; grid-template-rows: repeat(7, var(--cell)); row-gap: var(--space); }
+.focus-cells i { position: relative; border-radius: 5px; }
+/* No gaps between the days for the pointer. */
+.focus-cells i::after { content: ""; position: absolute; inset: calc(var(--space) / -2); }
+.focus-cells i:hover, .focus-cells .is-today { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.focus .l0 { background: var(--l0); }
+.focus .l1 { background: var(--l1); }
+.focus .l2 { background: var(--l2); }
+.focus .l3 { background: var(--l3); }
+.focus .l4 { background: var(--l4); }
+
+/* As wide as the boxes above it, whatever it says. */
+.focus-under { contain: inline-size; display: flex; justify-content: space-between; align-items: start; gap: 16px; margin-top: 8px; color: var(--muted); font-size: 13px; }
+.focus-day { min-height: 1lh; color: var(--ink); }
+.focus-legend { display: grid; grid-template-columns: repeat(5, minmax(0, 46px)); gap: 4px; font-size: 12px; line-height: 1.3; text-align: center; }
+.focus-legend i { display: block; height: 10px; margin-bottom: 4px; border-radius: 3px; }
+.focus-legend .l0 { box-shadow: inset 0 0 0 1px var(--line); }
+
+@media (max-width: 860px) {
+  .focus { grid-template-columns: minmax(0, 1fr); width: min(100% - 32px, 480px); padding: 24px; }
+  .focus-heat { --space: 4px; --cell: calc((min(100vw - 32px, 480px) - 50px - 15 * var(--space)) / 16); }
+  .focus-cells i { border-radius: 4px; }
+}
+@media (max-width: 640px) {
+  .focus-glow { --width: 84vw; }
+  .focus-under { flex-direction: column; }
+  .focus-legend { align-self: end; }
+}
+@media (max-width: 359px) {
+  .focus-stats .is-big dd { font-size: 8.75vw; }
+}

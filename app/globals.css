@@ -379,6 +379,8 @@ ul.window-text { display: grid; gap: 0.75rem; padding-left: 1.125rem; list-style
 .simple *, .simple *::after { transition: none; }
 .simple > :not(.nav) { margin-inline: var(--edge); }
 .simple .brand { font-size: 1rem; line-height: 1.6; }
+.simple .nav { gap: clamp(0.75rem, 2vw, 1.5rem); }
+.simple .nav .theme-toggle { margin-left: calc(0.75rem - clamp(0.75rem, 2vw, 1.5rem)); }
 .simple-lead { max-width: 24em; padding-top: clamp(0rem, 9svh - 2.75rem, 4rem); font-size: clamp(1.125rem, min(4.4svh, 0.75rem + 1.6vw), 2.25rem); line-height: 1.25; text-wrap: balance; }
 .simple-lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: center; gap: 0 clamp(2rem, 6vw, 7rem); padding-block: clamp(0.5rem, 3svh, 3rem); }
 .simple-lists > :only-child, .simple-lists > :only-child ul { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
@@ -460,6 +462,9 @@ ul.window-text { display: grid; gap: 0.75rem; padding-left: 1.125rem; list-style
 }
 @media (max-width: 350px) {
   .footer { gap: 0 0.625rem; font-size: 0.8125rem; }
+}
+@media (max-width: 359px) {
+  .simple-links { gap: 0 0.375rem; font-size: 0.75rem; }
 }
 /* A phone held sideways. */
 @media (max-height: 480px) and (min-aspect-ratio: 5 / 4) {

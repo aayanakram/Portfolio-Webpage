@@ -4,6 +4,7 @@ import { RepoLink } from "@/components/RepoLink";
 import { SimpleWindow } from "@/components/SimpleWindow";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { simpleEarlier, simpleEntries, year, type Entry } from "@/data/entries";
+import { profile } from "@/data/focus";
 import { site } from "@/data/site";
 import { unbroken } from "@/lib/text";
 
@@ -60,6 +61,11 @@ export default function Simple() {
       <main className="simple">
         <header className="nav">
           <h1 className="brand">{site.name}</h1>
+          {profile && (
+            <a href="#focus" aria-haspopup="dialog">
+              Focus
+            </a>
+          )}
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
           <a href="/">3D view</a>
           <ThemeToggle still />
