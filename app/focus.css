@@ -33,15 +33,15 @@
 .focus :focus-visible { outline-color: var(--ink); }
 
 /* As high as it is with all its lines, so that nothing else moves when Latent opens or closes. */
-.focus-who { display: flex; grid-area: who; align-items: center; gap: 0.75em; min-height: calc(1.25em + 1.25 * max(0.6875rem, 0.8125em) + 2.1 * var(--small)); }
+.focus-who { display: flex; grid-area: who; align-items: center; gap: 0.75em; min-height: calc(1.25em + 1.25 * max(0.6875rem, 0.8125em) + 2.5 * var(--small)); }
 .focus-who div { min-width: 0; }
 .focus-who img { flex: none; width: 2.75em; height: 2.75em; border-radius: 50%; object-fit: cover; }
 .focus-name { overflow: hidden; color: var(--quiet); text-overflow: ellipsis; white-space: nowrap; }
 .focus-name strong { color: var(--ink); font-weight: 600; }
 .focus-live { font-size: max(0.6875rem, 0.8125em); white-space: nowrap; }
-.focus-live i { display: inline-block; width: 0.6em; height: 0.6em; margin-right: 0.45em; border-radius: 50%; background: #ff3b30; animation: focus-live 1.4s ease-in-out infinite; }
+.focus-live i { display: inline-block; width: 0.6em; height: 0.6em; margin-right: 0.45em; border-radius: 50%; background: #74ad84; animation: focus-live 1.4s ease-in-out infinite; }
 @keyframes focus-live { 50% { opacity: 0.15; } }
-.focus-who a { display: inline-block; margin-top: 0.4em; padding: 0.25em 0.85em; border-radius: 2em; background: #e3cc6f; color: #17150c; font-size: var(--small); font-weight: 600; line-height: 1.2; text-decoration: none; white-space: nowrap; }
+.focus-who a { display: inline-block; margin-top: 0.8em; padding: 0.25em 0.85em; border-radius: 2em; background: #e3cc6f; color: #17150c; font-size: var(--small); font-weight: 600; line-height: 1.2; text-decoration: none; white-space: nowrap; }
 .focus-who a:hover { background: #f0dc8a; }
 .focus-who a:focus-visible { border-radius: 2em; }
 
@@ -81,7 +81,8 @@
 }
 @media (max-width: 700px) and (max-height: 680px) {
   .focus { --cell: min(0.72em, (100cqi - 17.5em) / 18.7); }
-  .focus-in { gap: 0.25em 1em; padding-block: 0.5em; }
+  .focus-in { gap: 0.2em 1em; padding-block: 0.4em; }
+  .focus-who a { margin-top: 0.55em; }
 }
 @container (max-width: 420px) {
   .focus-legend { grid-template-columns: repeat(5, auto); justify-content: space-between; gap: 0; width: 100%; }

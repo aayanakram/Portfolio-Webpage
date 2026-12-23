@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { Profile } from "@/data/focus";
 import type { Hours } from "@/lib/focus/hours";
+import { hm, spell } from "@/lib/focus/words";
 import "@/app/focus.css";
 
 const DAY = 86400000;
@@ -11,9 +12,6 @@ const WEEKS = 16;
 const REFRESH = 20000;
 /* The most time for each colour, as Latent words it. */
 const LEGEND = ["0", "<25m", "<1h30", "<3h", "3h+"];
-
-const hm = (min: number) => (min < 60 ? `${min}m` : `${Math.floor(min / 60)}h ${min % 60}m`);
-const spell = (day: string, options: Intl.DateTimeFormatOptions) => new Date(`${day}T00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", ...options });
 
 /* Every day of the 16 weeks that end with this one. A week is a column with Sunday at the top. */
 function daysUntil(today: string) {

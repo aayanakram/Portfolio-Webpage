@@ -1,6 +1,6 @@
 import { history } from "../data/focus.ts";
 import { answer, record, tabulate, type Store } from "../lib/focus/api.ts";
-import { basis, type FocusEvent, type SavedDay } from "../lib/focus/hours.ts";
+import { basis, type Fix, type FocusEvent, type SavedDay } from "../lib/focus/hours.ts";
 
 /* The site on Cloudflare: its pages are plain files, and only /api/ and the nightly saving run this code (wrangler.jsonc). */
 
@@ -14,6 +14,7 @@ const TABLES = [
   "CREATE TABLE IF NOT EXISTS focus_events (at INTEGER NOT NULL, kind TEXT NOT NULL)",
   "CREATE INDEX IF NOT EXISTS focus_events_at ON focus_events (at)",
   "CREATE TABLE IF NOT EXISTS focus_days (day TEXT PRIMARY KEY, minutes INTEGER NOT NULL, longest INTEGER NOT NULL, basis TEXT NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS focus_fixes (day TEXT PRIMARY KEY, delta INTEGER NOT NULL)",
 ];
 /* A day more than the last saved one, which is worked out again: a session may have begun the evening before. */
 const RECENT = `SELECT kind, at FROM focus_events
@@ -24,11 +25,18 @@ function focusStore(db: Database): Store {
   const run = async (...statements: Statement[]) => (await db.batch([...TABLES.map((sql) => db.prepare(sql)), ...statements])).slice(TABLES.length);
   return {
     async read() {
-      const [saved, events] = await run(db.prepare("SELECT day, minutes, longest FROM focus_days WHERE basis = ? ORDER BY day").bind(now), db.prepare(RECENT).bind(now));
-      return { saved: saved.results as SavedDay[], events: events.results as FocusEvent[] };
+      const [saved, events, fixes] = await run(
+        db.prepare("SELECT day, minutes, longest FROM focus_days WHERE basis = ? ORDER BY day").bind(now),
+        db.prepare(RECENT).bind(now),
+        db.prepare("SELECT day, delta FROM focus_fixes"),
+      );
+      return { saved: saved.results as SavedDay[], events: events.results as FocusEvent[], fixes: fixes.results as Fix[] };
     },
     async add({ kind, at }) {
       await run(db.prepare("INSERT INTO focus_events (kind, at) VALUES (?, ?)").bind(kind, at));
+    },
+    async fix({ day, delta }) {
+      await run(db.prepare("INSERT OR REPLACE INTO focus_fixes (day, delta) VALUES (?, ?)").bind(day, delta));
     },
     async save(days) {
       await run(...days.map(({ day, minutes, longest }) => db.prepare("INSERT OR REPLACE INTO focus_days (day, minutes, longest, basis) VALUES (?, ?, ?, ?)").bind(day, minutes, longest, now)));

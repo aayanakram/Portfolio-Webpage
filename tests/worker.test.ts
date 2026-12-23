@@ -71,6 +71,42 @@ test("days saved under other rules or another history are worked out again", asy
   await worker.scheduled(null, env);
   assert.deepEqual((await rows(env, "SELECT minutes FROM focus_days ORDER BY day")).map((r) => (r as { minutes: number }).minutes), [60, 0]);
 });
+test("the owner corrects a day, again if need be, and the nightly saving keeps it", async (t) => {
+  t.after(() => mock.timers.reset());
+  mock.timers.enable({ apis: ["Date"], now: Date.parse("2027-01-05T10:00:00-05:00") });
+  const env: Env = { ASSETS: page, FOCUS_DB: database(), FOCUS_KEY: "k" };
+  const before = await (await call(env)).json();
+  const day = "2027-01-05", hours = async () => (await call(env)).json();
+  await call(env, "POST", { event: "open" });
+  mock.timers.tick(3600000);
+  await call(env, "POST", { event: "close" });
+  assert.deepEqual(await (await call(env, "POST", { day, minutes: 95 })).json(), { ok: true, day, minutes: 95 });
+  assert.deepEqual([(await hours()).days[day].min, (await hours()).totalMin - before.totalMin], [95, 95]);
+  await call(env, "POST", { day, minutes: 80 });
+  assert.equal((await hours()).days[day].min, 80);
+  mock.timers.tick(3600000);
+  await call(env, "POST", { event: "open" });
+  mock.timers.tick(1800000);
+  await call(env, "POST", { event: "close" });
+  assert.equal((await hours()).days[day].min, 110);
+  for (const night of ["06", "07", "08"]) {
+    mock.timers.setTime(Date.parse(`2027-01-${night}T00:05:00-05:00`));
+    await worker.scheduled(null, env);
+    assert.equal((await hours()).days[day].min, 110);
+  }
+  await call(env, "POST", { day: "2026-12-22", minutes: 300 });
+  assert.equal((await hours()).days["2026-12-22"].min, 300);
+});
+test("a correction needs the key, a real day that is not ahead, and possible minutes", async (t) => {
+  t.after(() => mock.timers.reset());
+  mock.timers.enable({ apis: ["Date"], now: Date.parse("2027-03-05T10:00:00-05:00") });
+  const env: Env = { ASSETS: page, FOCUS_DB: database(), FOCUS_KEY: "k" };
+  assert.equal((await call(env, "POST", { day: "2027-01-05", minutes: 5 }, "wrong")).status, 401);
+  for (const [day, minutes] of [["2027-03-06", 5], ["2026-12-15", 5], ["2027-02-31", 5], ["yesterday", 5], [5, 5], [null, 5], ["2027-01-05", -1], ["2027-01-05", 1441], ["2027-01-05", 1.5], ["2027-01-05", "5"], ["2027-01-05", undefined]])
+    assert.equal((await call(env, "POST", { day, minutes })).status, 400, `${day} ${minutes}`);
+  await call(env);
+  assert.deepEqual(await rows(env, "SELECT * FROM focus_fixes"), []);
+});
 test("a wrong key stores nothing", async () => {
   const env: Env = { ASSETS: page, FOCUS_DB: database(), FOCUS_KEY: "k" };
   const refused = await call(env, "POST", { event: "open" }, "wrong");
