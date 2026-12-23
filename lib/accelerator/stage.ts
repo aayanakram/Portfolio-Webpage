@@ -1,4 +1,5 @@
 import { type Group, MathUtils, Matrix4, NeutralToneMapping, OrthographicCamera, PerspectiveCamera, Scene, Vector3, Vector4, WebGLRenderer, type Texture } from "three";
+import { ringBox } from "../slides/held.ts";
 import { Burst, BurstKit } from "./burst.ts";
 import { dressFor, type Dress } from "./dress/index.ts";
 import { fitDistance } from "./explode.ts";
@@ -365,7 +366,7 @@ export class Stage {
   private placeRing(place: number, { energy, fill, heat, spread }: ReturnType<typeof openingAt>, dt: number) {
     const { ring, swarm, at, options } = this;
     const screen = this.screen();
-    const lens = options.lens.getBoundingClientRect();
+    const lens = ringBox(options.beside, options.beside.firstElementChild!, options.lens);
     at.radius = MathUtils.lerp(Math.min(this.width, screen) * BARE, lens.width / 2, spread);
     at.x = MathUtils.lerp(this.width / 2, lens.left + lens.width / 2, spread);
     at.y = MathUtils.lerp(screen / 2, lens.top + lens.height / 2, spread);

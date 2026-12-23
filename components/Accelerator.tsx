@@ -8,6 +8,7 @@ import type { Stage } from "@/lib/accelerator/stage";
 import { LIGHT, modelUrl, PHONE } from "@/lib/models";
 import { cutOf } from "@/lib/slides/cut";
 import { Deck } from "@/lib/slides/deck";
+import { ringBox } from "@/lib/slides/held";
 import { layoutStops } from "@/lib/slides/stops";
 import { EntryWindow } from "./EntryWindow";
 
@@ -69,7 +70,8 @@ function partsOf(section: HTMLElement) {
 
 /* Keeps the words of the slides off the ring. The style is in globals.css. */
 function cutWords() {
-  const ring = document.querySelector("[data-lens]")!.getBoundingClientRect();
+  const lens = document.querySelector("[data-lens]")!;
+  const ring = ringBox(lens.closest("[data-beside]")!, lens.parentElement!, lens);
   for (const words of document.querySelectorAll<HTMLElement>("[data-words]")) {
     const cut = cutOf(words.getBoundingClientRect(), ring);
     words.toggleAttribute("data-cut", cut !== null);
