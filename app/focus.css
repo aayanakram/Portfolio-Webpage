@@ -28,7 +28,7 @@
   justify-self: end;
   width: min(100%, 36em);
   /* Level with the first line, or higher where a low window needs the room. */
-  margin-top: max(0.25rem, min(9svh - 2.5rem, 27svh - 10.75rem, 4.25rem));
+  margin-top: max(0.25rem, min(8.25svh - 2.5rem, 27svh - 10.75rem, 4.25rem));
   color: var(--ink);
   font-size: clamp(0.75rem, min(1.8svh, 1.4vw), 1.1875rem);
   line-height: 1.25;
@@ -63,12 +63,12 @@
 .focus-who { display: flex; grid-area: who; align-items: center; gap: 0.75em; min-height: calc(1.25em + 1.25 * max(0.6875rem, 0.8125em) + 2.5 * var(--small)); }
 .focus-who div { min-width: 0; }
 .focus-who img { flex: none; width: 2.75em; height: 2.75em; border-radius: 50%; object-fit: cover; }
-.focus-name { overflow: hidden; color: var(--quiet); text-overflow: ellipsis; white-space: nowrap; }
-.focus-name strong { color: var(--ink); font-weight: 600; }
+.focus-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.focus-name strong { font-weight: 600; }
 .focus-live { font-size: max(0.6875rem, 0.8125em); white-space: nowrap; }
 .focus-live i { display: inline-block; width: 0.6em; height: 0.6em; margin-right: 0.45em; border-radius: 50%; background: var(--live); animation: focus-live 1.4s ease-in-out infinite; }
 @keyframes focus-live { 50% { opacity: 0.15; } }
-.focus-who a { display: inline-block; margin-top: 0.8em; padding: 0.25em 0.85em; border-radius: 2em; background: var(--add); color: #17150c; font-size: var(--small); font-weight: 600; line-height: 1.2; text-decoration: none; white-space: nowrap; }
+.focus-who a { display: inline-block; margin-top: 0.4em; padding: 0.25em 0.85em; border-radius: 2em; background: var(--add); color: #17150c; font-size: var(--small); font-weight: 600; line-height: 1.2; text-decoration: none; white-space: nowrap; }
 .focus-who a:hover { background: var(--add-over); }
 .focus-who a:focus-visible { border-radius: 2em; }
 
@@ -79,7 +79,8 @@
 .focus-stats div:nth-child(n + 3) dd { font-size: 1.0625em; letter-spacing: 0; }
 .focus-failed { grid-area: stats; align-self: end; font-size: max(0.75rem, 0.8125em); }
 
-.focus-heat { display: grid; grid-area: heat; align-content: space-between; gap: 0.35em; }
+.focus-heat { display: grid; grid-area: heat; grid-template-columns: calc(16 * var(--cell) + 15 * var(--space)); align-content: space-between; gap: 0.35em; }
+.focus-day { min-height: 1.25em; font-size: var(--small); white-space: nowrap; }
 .focus-months, .focus-cells { display: grid; grid-template-columns: repeat(16, var(--cell)); column-gap: var(--space); }
 .focus-months { height: 1.2em; color: var(--quiet); }
 .focus-months span { grid-row: 1; font-size: var(--small); white-space: nowrap; }
@@ -92,14 +93,29 @@
 .focus-heat .l2 { background: var(--l2); }
 .focus-heat .l3 { background: var(--l3); }
 .focus-heat .l4 { background: var(--l4); }
-.focus-legend { display: grid; grid-template-columns: repeat(5, minmax(max-content, 1fr)); justify-self: end; gap: 0.35em; width: min(100%, 16em); margin-top: 0.25em; color: var(--quiet); font-size: var(--small); text-align: center; }
-.focus .focus-legend li { display: block; min-height: 0; border: 0; line-height: 1.2; }
+.focus-legend { display: flex; justify-self: end; gap: 0.3em; width: min(100%, 16em); margin-top: 0.25em; color: var(--quiet); font-size: var(--small); text-align: center; }
+.focus .focus-legend li { display: block; flex: 1 1 0; min-width: max-content; min-height: 0; border: 0; line-height: 1.2; }
 .focus-legend i { display: block; height: 0.7em; margin-bottom: 0.2em; border-radius: 0.2em; }
 .focus-legend .l0 { box-shadow: inset 0 0 0 1px var(--none-rim); }
 
+/* A low window has less room for the line under the boxes. */
+@media (max-height: 640px) {
+  .focus { --cell: min(0.74em, (100cqi - 19em) / 18.7); }
+}
+/* With room for it, the boxes are larger, and the line and the legend are side by side. */
+@media (min-width: 701px) {
+  @container (min-width: 35.5em) and (min-width: 528px) {
+    .focus-in { --cell: 1.05em; }
+    .focus-heat { grid-template-columns: 1fr auto; }
+    .focus-heat > div { grid-column: 1 / -1; }
+    .focus-day { align-self: center; }
+    .focus-legend { display: grid; gap: 0.25em; width: auto; grid-template-columns: repeat(5, 1fr); }
+  }
+}
+
 /* A phone or a narrow window: under the first lines, as wide as the page. */
 @media (max-width: 700px) {
-  .focus { --cell: min(0.85em, (100cqi - 17.5em) / 18.7); width: 100%; margin-top: clamp(0.25rem, 1.5svh, 1rem); font-size: clamp(0.6875rem, 2.82vw, 0.875rem); }
+  .focus { --cell: min(0.7em, (100cqi - 17.5em) / 18.7); width: 100%; margin-top: clamp(0.25rem, 1.5svh, 1rem); font-size: clamp(0.6875rem, 2.82vw, 0.875rem); }
   .focus-in { gap: 0.5em 1em; padding: 0.8em 0.9em; }
   .focus-who { gap: 0.6em; }
   .focus-stats { gap: 0.35em 1em; }
@@ -107,13 +123,9 @@
   .focus-stats div:nth-child(n + 3) dd { font-size: 1.0625em; }
 }
 @media (max-width: 700px) and (max-height: 680px) {
-  .focus { --cell: min(0.72em, (100cqi - 17.5em) / 18.7); }
+  .focus { --cell: min(0.58em, (100cqi - 17.5em) / 18.7); }
   .focus-in { gap: 0.2em 1em; padding-block: 0.4em; }
-  .focus-who a { margin-top: 0.55em; }
-}
-@container (max-width: 420px) {
-  .focus-legend { grid-template-columns: repeat(5, auto); justify-content: space-between; gap: 0; width: 100%; }
-  .focus-legend i { width: 1.75em; margin-inline: auto; }
+  .focus-who a { margin-top: 0.3em; }
 }
 @media (max-width: 359px) {
   .focus-in { grid-template: "who stats" auto / minmax(0, 1fr) auto; gap: 0.75em; padding-inline: 0.8em; }

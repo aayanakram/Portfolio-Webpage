@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import "./demos.css";
 import { firstScript } from "@/lib/first";
+import { mendScript } from "@/lib/mend";
 
 /* Sent with the site, so that it looks the same on every computer. Its licence is beside it. */
 const sans = localFont({ src: "./fonts/instrument-sans.woff2", weight: "400 700", variable: "--font-sans" });
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" className={sans.variable} data-theme="dark" suppressHydrationWarning>
       <body>
         <script dangerouslySetInnerHTML={{ __html: firstScript }} />
+        <script dangerouslySetInnerHTML={{ __html: mendScript }} />
         {children}
       </body>
     </html>
