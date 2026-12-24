@@ -12,8 +12,10 @@ export type History = { through: number; firstDay: string | null; totalMin: numb
 /* A finished day, as it is saved in the night after it. */
 export type SavedDay = { day: string; minutes: number; longest: number };
 
-/* A day that the owner has corrected: the minutes to add to what was counted, or to take off. Later sessions of that day still come on top. */
-export type Fix = { day: string; delta: number };
+/* A day that the owner has corrected: the minutes that it had at that time. What is counted after it still comes on top, under whatever rules count then. */
+export type Fix = { day: string; minutes: number; at: number };
+/* As corrections were kept at first: the minutes to add to what the rules of that time counted. The nightly saving makes a Fix of each. */
+export type OldFix = { day: string; delta: number };
 
 export type Hours = {
   today: string;
@@ -61,28 +63,42 @@ function calendar(zone: string) {
   return (ms: number) => format.format(ms);
 }
 
-/* Every day with its minutes and its longest session. The last saved day is worked out again, because a session may have run past the saving. */
-function count(events: FocusEvent[], history: History, zone: string, saved: SavedDay[]) {
+/*
+ * Every day with its minutes and its longest session. The last saved day is worked out again, because a session may have run past the saving.
+ * A corrected day is what the owner set, plus what has been counted since. Saved days before the last one already hold that, and their events
+ * are no longer read: such a day changes only if it was corrected after nothing of it could still be open.
+ */
+function count(events: FocusEvent[], history: History, zone: string, saved: SavedDay[], fixes: (Fix | OldFix)[] = []) {
   const dayOf = calendar(zone), from = saved.at(-1)?.day ?? "";
-  const days: Record<string, { min: number; longest: number }> = {}, tracked: Record<string, number[]> = {};
+  const days: Record<string, { min: number; longest: number }> = {};
+  const trackedBy = (list: FocusEvent[]) => {
+    const tracked: Record<string, number[]> = {};
+    for (const s of sessionsFrom(list, history.through)) (tracked[dayOf(s.start)] ??= []).push(s.active);
+    return tracked;
+  };
+  const minutes = (times: number[] = []) => Math.round(times.reduce((a, b) => a + b, 0) / MINUTE);
+  const tracked = trackedBy(events), finished = new Set(saved.filter(({ day }) => day < from).map(({ day }) => day));
   for (const [day, min] of Object.entries(history.days)) days[day] = { min, longest: 0 };
   for (const { day, minutes, longest } of saved) days[day] = { min: minutes, longest };
-  for (const s of sessionsFrom(events, history.through)) (tracked[dayOf(s.start)] ??= []).push(s.active);
   for (const [day, times] of Object.entries(tracked)) {
     if (day < from) continue;
-    const ms = times.reduce((a, b) => a + b, 0);
-    days[day] = { min: (history.days[day] ?? 0) + Math.round(ms / MINUTE), longest: Math.round(Math.max(...times) / MINUTE) };
+    days[day] = { min: (history.days[day] ?? 0) + minutes(times), longest: Math.round(Math.max(...times) / MINUTE) };
+  }
+  for (const fix of fixes) {
+    const { day } = fix, { min, longest } = days[day] ?? { min: 0, longest: 0 };
+    let fixed = min;
+    if ("delta" in fix) fixed = min + fix.delta;
+    else if (!finished.has(day)) fixed = fix.minutes + minutes(tracked[day]) - minutes(trackedBy(events.filter((e) => e.at <= fix.at))[day]);
+    else if (dayOf(fix.at - LONGEST - BREAK) > day) fixed = fix.minutes;
+    fixed = Math.max(0, fixed);
+    days[day] = { min: fixed, longest: Math.min(longest, fixed) };
   }
   return days;
 }
 
 /* Day totals, and whether Latent is open now. The times of sessions never leave this file: they would give away a routine. */
-export function summarize(events: FocusEvent[], now: number, history: History, zone: string, saved: SavedDay[] = [], fixes: Fix[] = []): Hours {
-  const counted = count(events, history, zone, saved);
-  for (const { day, delta } of fixes) {
-    const { min, longest } = counted[day] ?? { min: 0, longest: 0 }, fixed = Math.max(0, min + delta);
-    counted[day] = { min: fixed, longest: Math.min(longest, fixed) };
-  }
+export function summarize(events: FocusEvent[], now: number, history: History, zone: string, saved: SavedDay[] = [], fixes: (Fix | OldFix)[] = []): Hours {
+  const counted = count(events, history, zone, saved, fixes);
   const days = Object.entries(counted).filter(([, { min }]) => min > 0).sort(([a], [b]) => (a < b ? -1 : 1));
   const today = calendar(zone)(now), last = inOrder(events).at(-1);
   const totalMin = Object.entries(counted).reduce((sum, [day, { min }]) => sum + min - (history.days[day] ?? 0), history.totalMin);
@@ -98,9 +114,9 @@ export function summarize(events: FocusEvent[], now: number, history: History, z
   };
 }
 
-/* The days to save at night: from the last saved one, or the first one tracked, up to yesterday. */
-export function finishedDays(events: FocusEvent[], now: number, history: History, zone: string, saved: SavedDay[] = []): SavedDay[] {
-  const days = count(events, history, zone, saved), dayOf = calendar(zone), today = dayOf(now), list: SavedDay[] = [];
+/* The days to save at night, corrections included: from the last saved one, or the first one tracked, up to yesterday. */
+export function finishedDays(events: FocusEvent[], now: number, history: History, zone: string, saved: SavedDay[] = [], fixes: Fix[] = []): SavedDay[] {
+  const days = count(events, history, zone, saved, fixes), dayOf = calendar(zone), today = dayOf(now), list: SavedDay[] = [];
   const first = saved.at(-1)?.day ?? dayOf(Math.max(history.through, events[0]?.at ?? 0) || now);
   for (let t = Date.parse(first); t < Date.parse(today); t += DAY) {
     const day = new Date(t).toISOString().slice(0, 10);

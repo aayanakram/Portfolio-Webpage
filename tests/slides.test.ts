@@ -144,3 +144,18 @@ test("a second flick counts when the browser merges some of its events", () => {
     assert.equal(playAll(merged(every(8, twice), 3, random)), 2, `seed ${seed}`);
   }
 });
+
+test("a window lower than the overlap between stops still gets its stops", () => {
+  const blocks = [{ top: 0, height: 1900 }];
+  for (const screen of [96, 90, 1, 0]) {
+    const stops = layoutStops(blocks, screen, 96, 1900 - screen);
+    assert.equal(stops.at(-1), 1900 - screen);
+    assert.ok(stops.length <= 1901, `${stops.length} stops at a height of ${screen}`);
+    for (let i = 1; i < stops.length; i++) assert.ok(stops[i] > stops[i - 1] && stops[i] - stops[i - 1] <= Math.max(screen, 1));
+  }
+});
+
+test("a low window is crossed in steps of half its height, not pixel by pixel", () => {
+  const stops = layoutStops([{ top: 0, height: 1000 }], 100, 96, 900);
+  assert.deepEqual(stops, [0, 50, 100, 150, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700, 750, 800, 850, 900]);
+});

@@ -11,13 +11,13 @@ export function Closing() {
       <div className="closing-about" data-part>
         <h2 id="about-title">{site.summary.replace(/\.$/, "")}</h2>
         <p>
-          I’m a second year Computer Engineering student at McMaster University focused on projects that connect code and electronics, within
+          I’m a second-year Computer Engineering student at McMaster University focused on projects that connect code and electronics, within
           real-world constraints.
         </p>
         <Brief />
       </div>
       <div className="closing-contact" id="contact" data-part>
-        <p>Open to coop/internship, research, and other engineering opportunities.</p>
+        <p>Open to co-op/internship, research, and other engineering opportunities.</p>
         <CopyEmail className="email">{site.email}</CopyEmail>
         <p className="closing-links">
           <a href="/resume.pdf" target="_blank" rel="noreferrer">

@@ -22,11 +22,12 @@ import {
 import { entries } from "../../data/entries.ts";
 import { AMBER } from "../accelerator/materials.ts";
 import { loadModel } from "../accelerator/model.ts";
+import { again } from "../again.ts";
 import { Pace } from "../accelerator/pace.ts";
 import { studioLights, studioReflections } from "../accelerator/studio.ts";
 import { TONES } from "../accelerator/tone.ts";
 import { Blazer } from "./blazer.ts";
-import { type Car, drive, type Input } from "./drive.ts";
+import { type Car, drive, type Input, slices } from "./drive.ts";
 import { Exhibit } from "./exhibit.ts";
 import { BLOCK, type Box, buildings, COLUMNS, HILL, line, type Place, places, plots, ROWS, start } from "./map.ts";
 import { DECK } from "./sites.ts";
@@ -54,8 +55,15 @@ export type GameOptions = {
   onReady(): void;
   /* An entry's object was pressed with the right button. */
   onAsk(id: string): void;
-  onFail(): void;
+  /* The city cannot go on: the browser does not draw it ("view"), or a part of it did not arrive ("files"). */
+  onFail(why: "view" | "files"): void;
 };
+
+/* How long to wait before asking again for a model that did not arrive, in milliseconds: the car, without which nothing begins, and the objects after it. */
+const SOON = [600, 1800];
+const PATIENT = [1000, 2000, 4000, 8000, 15000, 15000, 15000];
+/* A picture that the browser has taken away and not given back in this time is gone. */
+const GONE = 5000;
 
 /* How much the camera sees from its top to its bottom, in degrees. */
 const VIEW = 50;
@@ -86,7 +94,7 @@ export class Game {
   private readonly scene = new Scene();
   private readonly camera = new PerspectiveCamera(VIEW, 1, 0.3, 1200);
   private readonly lights: Group;
-  private readonly reflections: Texture;
+  private reflections: Texture;
   private readonly pace: Pace;
   private readonly houses = buildings();
   /* What stops the car. */
@@ -164,15 +172,15 @@ export class Game {
   private async load() {
     const { options } = this;
     const past = () => this.stop.signal.aborted;
-    const fetched = async (model: string, fill: (model: Awaited<ReturnType<typeof loadModel>>) => void) => {
-      const made = await loadModel(model, options.light, TONES.dark);
+    const fetched = async (model: string, fill: (model: Awaited<ReturnType<typeof loadModel>>) => void, waits = PATIENT) => {
+      const made = await again(() => loadModel(model, options.light, TONES.dark), waits, undefined, past);
       if (past()) return made.dispose();
       fill(made);
       await this.renderer.compileAsync(made.root, this.camera, this.scene);
     };
     const extra = stops.map(({ above }) => above);
     try {
-      await fetched("car", (model) => this.blazer.fill(model));
+      await fetched("car", (model) => this.blazer.fill(model), SOON);
       if (past()) return;
       options.onReady();
       for (const [i, exhibit] of this.exhibits.entries()) {
@@ -181,7 +189,7 @@ export class Game {
         if (above && !past()) await fetched(above, (model) => exhibit.float(model));
       }
     } catch {
-      if (!past()) options.onFail();
+      if (!past()) options.onFail("files");
     }
   }
 
@@ -252,15 +260,28 @@ export class Game {
     canvas.addEventListener("pointerup", up, { signal });
     canvas.addEventListener("pointercancel", up, { signal });
 
+    /* The browser may take the picture away, when the graphics card is busy elsewhere, and give it back a moment later. */
+    let gone = 0;
     canvas.addEventListener(
       "webglcontextlost",
       (event) => {
         event.preventDefault();
         this.lost = true;
-        this.options.onFail();
+        gone = window.setTimeout(() => this.lost && this.options.onFail("view"), GONE);
       },
       { signal }
     );
+    canvas.addEventListener(
+      "webglcontextrestored",
+      () => {
+        window.clearTimeout(gone);
+        this.scene.environment = this.reflections = studioReflections(this.renderer, TONES.dark);
+        this.lost = false;
+        this.last = 0;
+      },
+      { signal }
+    );
+    signal.addEventListener("abort", () => window.clearTimeout(gone));
   }
 
   private ask(event: PointerEvent) {
@@ -370,7 +391,7 @@ export class Game {
     const passed = this.last && (now - this.last) / 1000;
     this.last = now;
     if (this.lost || document.hidden || passed <= 0) return;
-    this.step(Math.min(0.05, passed));
+    for (const dt of slices(passed)) this.step(dt);
     this.renderer.render(this.scene, this.camera);
     if (this.pace.frame(passed)) this.resize();
     if (this.pace.spent) light.uFine.value = 0;

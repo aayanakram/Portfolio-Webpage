@@ -84,9 +84,15 @@ export default function Simple() {
 
         <footer className="simple-links">
           <a href={`mailto:${site.email}`}>{site.email}</a>
-          <a href={site.linkedin}>LinkedIn</a>
-          <a href={site.github}>GitHub</a>
-          <a href="/resume.pdf">Resume</a>
+          <a href={site.linkedin} target="_blank" rel="noreferrer">
+            LinkedIn
+          </a>
+          <a href={site.github} target="_blank" rel="noreferrer">
+            GitHub
+          </a>
+          <a href="/resume.pdf" target="_blank" rel="noreferrer">
+            Resume
+          </a>
         </footer>
 
       </main>

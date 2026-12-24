@@ -2,6 +2,7 @@
 .hours > :not(.nav) { max-width: 26rem; margin-inline: var(--edge); }
 .hours h1 { margin-top: clamp(1rem, 6svh, 4rem); font-size: 1.75rem; }
 .hours > p { margin-top: 0.75rem; color: var(--muted); }
+.hours > .actions { margin-top: 1.75rem; }
 .hours-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem 1rem; margin-block: 1.75rem; }
 .hours-form label { display: grid; gap: 0.35rem; color: var(--muted); font-size: 0.9375rem; }
 .hours-form input { width: 100%; min-width: 0; min-height: 2.75rem; padding: 0 0.75rem; border: 1px solid var(--line-strong); border-radius: 0.5rem; background: rgb(var(--panel)); color: var(--strong); font: inherit; font-size: 1rem; -webkit-appearance: none; appearance: none; }

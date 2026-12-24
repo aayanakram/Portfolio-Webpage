@@ -74,6 +74,8 @@ export function City() {
   const host = useRef<HTMLDivElement>(null);
   const game = useRef<Game>(null);
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
+  /* Whether the browser cannot draw the city, or a part of it did not arrive. */
+  const [why, setWhy] = useState<"view" | "files">("view");
   const [news, setNews] = useState<News>({ phase: "title", next: 0, here: false, gaze: "road", at: null });
   const [asked, setAsked] = useState<string | null>(null);
   /* The window about a place opens when the car gets there and goes when the car leaves. Closed by hand, it stays closed. */
@@ -87,31 +89,43 @@ export function City() {
   useEffect(() => {
     let gone = false;
     const media = (query: string) => window.matchMedia(query).matches;
-    void import("@/lib/city/game")
-      .then(({ Game }) => {
+    const fail = (reason: "view" | "files") => {
+      if (gone) return;
+      setWhy(reason);
+      setState("failed");
+    };
+    void import("@/lib/city/game").then(
+      ({ Game }) => {
         if (gone || !host.current) return;
         setTouch(media("(pointer: coarse)"));
-        game.current = new Game(host.current, {
-          calm: media("(prefers-reduced-motion: reduce)"),
-          light: media(LIGHT),
-          onNews: (now) => {
-            setNews(now);
-            const left = at.current;
-            if (now.at === left) return;
-            at.current = now.at;
-            if (now.at && !closed.current.has(now.at)) setAsked(now.at);
-            else setAsked((open) => (open === left ? null : open));
-          },
-          onReady: () => setState("ready"),
-          onAsk: (id) => {
-            setAsked(id);
-            setKnows(true);
-          },
-          onFail: () => setState("failed"),
-        });
+        try {
+          game.current = new Game(host.current, {
+            calm: media("(prefers-reduced-motion: reduce)"),
+            light: media(LIGHT),
+            onNews: (now) => {
+              setNews(now);
+              const left = at.current;
+              if (now.at === left) return;
+              at.current = now.at;
+              if (now.at && !closed.current.has(now.at)) setAsked(now.at);
+              else setAsked((open) => (open === left ? null : open));
+            },
+            onReady: () => setState("ready"),
+            onAsk: (id) => {
+              setAsked(id);
+              setKnows(true);
+            },
+            onFail: fail,
+          });
+        } catch {
+          /* The browser gave the game nothing to draw on. */
+          return fail("view");
+        }
         if (process.env.NODE_ENV === "development") Object.assign(window, { game: game.current });
-      })
-      .catch(() => !gone && setState("failed"));
+      },
+      /* The game's own code did not arrive. */
+      () => fail("files")
+    );
     return () => {
       gone = true;
       game.current?.dispose();
@@ -139,10 +153,21 @@ export function City() {
       {state === "failed" ? (
         <section className="city-title">
           <h1>The city could not load</h1>
-          <p>This browser could not draw the 3D view. Everything in the city is also in the portfolio.</p>
-          <a className="button button-main" href={PORTFOLIO}>
-            Open the portfolio
-          </a>
+          {why === "files" ? (
+            <p>A part of the city did not arrive. Check the connection and try again. Everything in the city is also in the portfolio.</p>
+          ) : (
+            <p>This browser could not draw the 3D view. Everything in the city is also in the portfolio.</p>
+          )}
+          <div className="actions">
+            {why === "files" && (
+              <button type="button" className="button button-main" onClick={() => window.location.reload()}>
+                Try again
+              </button>
+            )}
+            <a className={why === "files" ? "button" : "button button-main"} href={PORTFOLIO}>
+              Open the portfolio
+            </a>
+          </div>
         </section>
       ) : (
         <>
@@ -157,7 +182,7 @@ export function City() {
                 <p className="city-keys">Steer with the stick. Tap an object to read about it.</p>
               ) : (
                 <p className="city-keys">
-                  <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> to drive. Right-click an object to read about it.
+                  <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> to drive, <kbd>R</kbd> to get back on the road. Right-click an object to read about it.
                 </p>
               )}
             </section>

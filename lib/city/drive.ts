@@ -73,3 +73,13 @@ export function follow(car: Car, line: Point[], end: number, from: number) {
   const limit = Math.min(Math.abs(off) > 0.25 ? 7 : 16, 2 + last * 0.6);
   return { at, there: last < 4, input: { go: car.speed > limit ? -0.6 : 0.9, turn: Math.max(-1, Math.min(1, off * 2.4)) } };
 }
+
+/*
+ * The time since the last picture, as the steps in which the city plays it. No step is longer than the car's movement allows, so a slow
+ * screen gets several and the city keeps its speed. A quarter of a second is the most: after a pause it does not jump ahead.
+ */
+export function slices(passed: number) {
+  const steps: number[] = [];
+  for (let left = Math.min(0.25, passed); left > 1e-9; left -= 0.05) steps.push(Math.min(0.05, left));
+  return steps;
+}

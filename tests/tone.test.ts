@@ -14,5 +14,5 @@ test("the scene, the page and the browser's bars share one ground in each mode",
 
   const toggle = read("components/ThemeToggle.tsx");
   assert.ok(toggle.includes(`dark: "${dark}"`) && toggle.includes(`light: "${light}"`));
-  assert.ok(read("app/layout.tsx").includes(`.content="${light}"`));
+  assert.ok(read("lib/first.ts").includes(`.content="${light}"`));
 });
