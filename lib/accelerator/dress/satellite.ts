@@ -12,7 +12,7 @@ const NEAR = [1.2, 5.4, 8.4, 12.6] as const;
 /* How strong the signal is when the warning starts, 0 to 1. */
 const TOO_CLOSE = 0.88;
 /* The rings of radio around the pyramid and around the box: the smallest, and how much they grow. */
-const AROUND = [102, 82];
+const AROUND = [132, 82];
 const GROWTH = 40;
 const PULSES = 3;
 

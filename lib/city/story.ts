@@ -12,12 +12,16 @@ export type Stop = {
   side: Side;
   /* Why to drive there, what the button says, and what comes of it. */
   goal: string;
+  /* What has to be done there first, if anything. */
+  before?: { act: string; done: string };
   act: string;
   done: string;
 };
 
 /* The visitor's own car is an entry as well. */
 export const CAR = "mcmaster-ecocar";
+/* The one entry that has no place in the city. */
+export const ABSENT = "stealth-startup";
 
 /* A blackout, and one person missing. Every stop brings back what the next one needs: power, then the network, then the signal, then the rescue. */
 export const stops: Stop[] = [
@@ -96,35 +100,31 @@ export const stops: Stop[] = [
     done: "The sky over the hill is clear, and the radar is tracking.",
   },
   {
-    id: "stm32-flight-controller",
-    cell: [3, 3],
-    side: "west",
-    goal: "The rescue drone still needs its flight controller.",
-    act: "Power the board",
-    done: "Now the drone can hold itself level.",
-  },
-  {
-    id: "stealth-startup",
-    cell: [4, 2],
-    side: "north",
-    goal: "It also has to recognise a person. The cube knows how.",
-    act: "Open the cube",
-    done: "It stays shut, because it is under NDA. The drone can see anyway.",
-  },
-  {
     id: "ieee-mcmaster",
-    cell: [5, 3],
-    side: "east",
-    goal: "Someone has to fit the parts, and the humanoid has the hands for it.",
+    cell: [3, 3],
+    side: "north",
+    goal: "The rescue drone is in pieces. The humanoid has the hands to put it together.",
     act: "Wake the humanoid",
-    done: "Every part is in its place.",
+    done: "Every part is in its place except one.",
+  },
+  {
+    id: "stm32-flight-controller",
+    cell: [5, 3],
+    side: "west",
+    goal: "The drone still needs its flight controller. Fetch it.",
+    act: "Pick up the flight controller",
+    done: "The flight controller is on the roof of the car.",
   },
   {
     id: "autonomous-uav",
     cell: [4, 4],
     side: "south",
-    goal: "The drone is ready. Go and launch it.",
+    goal: "Take it to the drone.",
+    before: { act: "Fit the flight controller", done: "It is in, and the drone can hold itself level." },
     act: "Launch the drone",
     done: "Found, safe and well.",
   },
 ];
+
+/* Where the flight controller is picked up. It goes to the last stop, on the car. */
+export const PICKUP = stops.findIndex(({ id }) => id === "stm32-flight-controller");

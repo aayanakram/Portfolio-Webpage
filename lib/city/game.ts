@@ -1,16 +1,15 @@
 import {
-  BufferGeometry,
+  BufferAttribute,
   ConeGeometry,
   DoubleSide,
   FogExp2,
   Group,
-  LineBasicMaterial,
-  LineLoop,
   type Material,
   MathUtils,
   Mesh,
   MeshBasicMaterial,
   NeutralToneMapping,
+  Object3D,
   PerspectiveCamera,
   Raycaster,
   Scene,
@@ -20,19 +19,22 @@ import {
   WebGLRenderer,
 } from "three";
 import { entries } from "../../data/entries.ts";
-import { AMBER } from "../accelerator/materials.ts";
 import { loadModel } from "../accelerator/model.ts";
 import { again } from "../again.ts";
 import { Pace } from "../accelerator/pace.ts";
 import { studioLights, studioReflections } from "../accelerator/studio.ts";
 import { TONES } from "../accelerator/tone.ts";
 import { Blazer } from "./blazer.ts";
+import { Cargo } from "./cargo.ts";
 import { type Car, drive, type Input, slices } from "./drive.ts";
 import { Exhibit } from "./exhibit.ts";
+import { corners, Feed, type Seen } from "./feed.ts";
+import { Glance } from "./glance.ts";
+import { hill, person, TALL } from "./hill.ts";
 import { BLOCK, type Box, buildings, COLUMNS, HILL, line, type Place, places, plots, ROWS, start } from "./map.ts";
 import { DECK } from "./sites.ts";
-import { CAR, stops } from "./story.ts";
-import { FOG, light, NIGHT, person, town, Trail } from "./town.ts";
+import { CAR, PICKUP, stops } from "./story.ts";
+import { FOG, light, NIGHT, town, Trail } from "./town.ts";
 
 export type Phase = "title" | "drive" | "flight" | "end";
 export type News = {
@@ -45,6 +47,10 @@ export type News = {
   gaze: "road" | "turning" | "object";
   /* The entry whose place the car reached last, until the car leaves it or the drone does. */
   at: string | null;
+  /* Where the flight controller is: not fetched yet, on the car or on its way there, on its way into the drone, or in it. */
+  cargo: "stand" | "car" | "fitting" | "drone";
+  /* The picture is the one from the drone's own camera. */
+  feed: boolean;
 };
 
 export type GameOptions = {
@@ -79,8 +85,27 @@ const SPREAD = 34;
 /* After these stops a district is complete, and the camera rises to show it. */
 const COMPLETE = [2, 6, 8];
 const RISE = 5;
-/* Seconds: the flight to the hill, finding the person, and the view of the city before the end. */
-const FLIGHT = { lift: 2.6, there: 11, found: 13.5, back: 16.5, end: 22 };
+/* Seconds into the flight: seen from the street, then through the drone's camera, first back at the car, then round to the hill, over to it and round the person. Then from beside them, and up over the city. */
+const FLIGHT = { cut: 2.8, turn: 5.2, go: 6.4, there: 15.5, found: 17.2, out: 21.5, back: 24, end: 30 };
+/* How high the drone flies over its base, and how far from the person it stays and how far above their feet, in metres. */
+const CRUISE = 25;
+const KEEP = 6;
+const OVER = 4.4;
+/* What the drone's camera sees from top to bottom, in degrees. */
+const LENS = 56;
+/* How large the drone is beside the person, as a share of its size on the deck. */
+const TRUE = 0.16;
+/* The flight controller is drawn so many metres from its middle to its furthest corner, and is so much smaller in the drone. */
+const BOARD = 1.05;
+const FITTED = 0.42;
+/* How far the mouse turns the view at the edge of the picture, in radians: behind the car, beside an object and in the drone's camera. */
+const AROUND = { turn: 1.8, lift: 0.4 };
+const ASIDE = { turn: 0.5, lift: 0.26 };
+const GIMBAL = { turn: 0.42, lift: 0.22 };
+const UP = new Vector3(0, 1, 0);
+/* How far away the camera looks at an object from, and at the drone while the flight controller goes in. */
+const LOOK = 31;
+const CLOSE = 15;
 
 const KEYS: Record<string, [keyof Input, number]> = {
   KeyW: ["go", 1], ArrowUp: ["go", 1], KeyS: ["go", -1], ArrowDown: ["go", -1],
@@ -105,7 +130,19 @@ export class Game {
   private readonly blazer = new Blazer();
   private readonly trail = new Trail();
   private readonly missing = person();
-  private readonly search: { cone: Mesh; frame: LineLoop; dispose(): void };
+  private readonly hill = hill();
+  private readonly cone = searchlight();
+  /* The flight controller, and two of the places where it lies: on its stand, and in the drone. The third is on the roof of the car. */
+  private readonly cargo = new Cargo();
+  private readonly stand = new Object3D();
+  private readonly slot = new Object3D();
+  private carried: News["cargo"] = "stand";
+  private readonly feed: Feed;
+  /* What the drone can recognise. */
+  private readonly people: Seen;
+  /* The picture comes from the drone. */
+  private flying = false;
+  private lens = VIEW;
   private readonly keys = new Set<string>();
   /* What a thumb on the screen asks for. */
   readonly touch: Input = { go: 0, turn: 0 };
@@ -128,6 +165,8 @@ export class Game {
   private above = 0;
   /* How far the visitor has turned the view by dragging, in radians. */
   private readonly look = { turn: 0, lift: 0 };
+  /* And with the mouse alone. */
+  private readonly glance = new Glance();
   private readonly eye = new Vector3();
   private readonly aim = new Vector3();
   private heading = 0;
@@ -150,16 +189,26 @@ export class Game {
     this.scene.environment = this.reflections = studioReflections(this.renderer, tone);
     this.scene.environmentIntensity = tone.reflection;
     this.lights = studioLights(tone);
-    this.scene.add(this.lights, town(this.houses), this.trail.mesh, this.blazer.group, ...this.exhibits.map(({ group }) => group), this.missing.group);
-    this.search = searchlight();
-    this.scene.add(this.search.cone, this.search.frame);
+    this.scene.add(this.lights, town(this.houses), this.trail.mesh, this.blazer.group, ...this.exhibits.map(({ group }) => group), this.hill.group, this.missing.group, this.cone, this.cargo.group);
+    const { stand } = this.exhibits[PICKUP].site;
+    if (stand) {
+      this.stand.position.set(...stand.at);
+      this.stand.rotation.x = stand.lean;
+      this.stand.scale.setScalar(BOARD);
+      this.exhibits[PICKUP].group.add(this.stand);
+      this.cargo.lie(this.stand);
+    }
+    const feet = this.missing.group.position;
+    this.people = { name: "person", color: "#ff3838", tall: TALL, middle: feet.clone().setY(feet.y + TALL / 2), corners: corners(feet, 0.95, 2.05, 0.5) };
     /* A new visit begins in the dark, also if the page kept the last one. */
     for (const wave of light.uWave.value) wave.z = 0;
     light.uGlow.value = 0;
     light.uFine.value = 1;
+    light.uDrone.value.w = 0;
     this.heading = this.car.heading;
 
-    host.prepend(this.canvas);
+    this.feed = new Feed(host);
+    host.prepend(this.canvas, this.feed.canvas);
     this.listen();
     this.watch = new ResizeObserver(() => this.resize());
     this.watch.observe(host);
@@ -179,6 +228,7 @@ export class Game {
       await this.renderer.compileAsync(made.root, this.camera, this.scene);
     };
     const extra = stops.map(({ above }) => above);
+    const last = this.exhibits.length - 1;
     try {
       await fetched("car", (model) => this.blazer.fill(model), SOON);
       if (past()) return;
@@ -187,6 +237,9 @@ export class Game {
         if (!past()) await fetched(exhibit.model, (model) => exhibit.fill(model));
         const above = extra[i];
         if (above && !past()) await fetched(above, (model) => exhibit.float(model));
+        if (i === PICKUP && !past()) await fetched(exhibit.model, (model) => this.cargo.fill(model));
+        /* The drone waits for its flight controller, so the place for that is still empty. */
+        if (i === last && !past()) exhibit.leave("flight controller", this.slot);
       }
     } catch {
       if (!past()) options.onFail("files");
@@ -215,7 +268,7 @@ export class Game {
     window.addEventListener("keyup", (event) => this.keys.delete(event.code), { signal });
     window.addEventListener("blur", () => this.keys.clear(), { signal });
 
-    /* Dragging turns the view. A press without a drag works the object under it, and with the right button asks about it. */
+    /* The view follows the mouse, and dragging turns it all the way round. A press without a drag works the object under it, and with the right button asks about it. */
     let held: { id: number; x: number; y: number; moved: boolean } | null = null;
     canvas.addEventListener("contextmenu", (event) => event.preventDefault(), { signal });
     canvas.addEventListener(
@@ -233,12 +286,21 @@ export class Game {
       "pointermove",
       (event) => {
         if (!held) {
-          if (event.pointerType === "mouse") canvas.style.cursor = this.under(event) ? "pointer" : "";
+          if (event.pointerType !== "mouse") return;
+          const { left, top, width, height } = canvas.getBoundingClientRect();
+          this.glance.move(((event.clientX - left) / width) * 2 - 1, 1 - ((event.clientY - top) / height) * 2);
+          /* app/city.css draws it: a faint dot, and a ring over what can be clicked. */
+          canvas.dataset.pointer = this.phase === "title" ? "" : this.flying ? "none" : this.under(event) ? "ring" : "dot";
           return;
         }
         if (event.pointerId !== held.id) return;
         const [dx, dy] = [event.clientX - held.x, event.clientY - held.y];
         if (!held.moved && Math.hypot(dx, dy) < 6) return;
+        if (!held.moved && this.phase !== "flight" && !this.looking) {
+          const { x, y } = this.glance.take();
+          this.look.turn += x * AROUND.turn;
+          this.look.lift = MathUtils.clamp(this.look.lift - y * AROUND.lift, -0.25, 0.9);
+        }
         held.moved = true;
         held.x = event.clientX;
         held.y = event.clientY;
@@ -250,6 +312,7 @@ export class Game {
     const up = (event: PointerEvent) => {
       if (event.pointerId !== held?.id) return;
       const pressed = !held.moved && event.type === "pointerup";
+      if (held.moved) this.glance.leave();
       held = null;
       if (!pressed) return;
       /* There is no right button on a touch screen, so a tap asks. */
@@ -257,6 +320,7 @@ export class Game {
       const found = this.under(event);
       if (found instanceof Exhibit) found.play(this.ray);
     };
+    canvas.addEventListener("pointerleave", () => this.glance.leave(), { signal });
     canvas.addEventListener("pointerup", up, { signal });
     canvas.addEventListener("pointercancel", up, { signal });
 
@@ -345,8 +409,24 @@ export class Game {
     }
     /* Not before the camera shows it, or its start would be missed. */
     if (this.gaze !== "object") return;
-    if (beside.running) return beside.play(null);
-    if (this.phase === "end" || beside !== this.exhibits[this.next]) return;
+    const due = this.phase === "drive" && beside === this.exhibits[this.next];
+    if (due && stops[this.next].before && this.carried !== "drone") {
+      if (this.carried !== "car" || this.cargo.moving) return;
+      this.slot.scale.setScalar(FITTED);
+      this.cargo.go(this.slot);
+      this.carried = "fitting";
+      return this.report();
+    }
+    if (!due) {
+      if (beside.running) beside.play(null);
+      return;
+    }
+    if (this.next === PICKUP) {
+      if (!this.cargo.ready) return;
+      this.blazer.bed.scale.setScalar(BOARD);
+      this.cargo.go(this.blazer.bed);
+      this.carried = "car";
+    }
     beside.start();
     this.since = 0;
     this.next++;
@@ -381,7 +461,7 @@ export class Game {
   }
 
   private report() {
-    this.options.onNews({ phase: this.phase, next: this.next, here: this.here, gaze: this.gaze, at: this.at?.id ?? null });
+    this.options.onNews({ phase: this.phase, next: this.next, here: this.here, gaze: this.gaze, at: this.at?.id ?? null, cargo: this.carried, feed: this.flying });
   }
 
   /* ---- Every frame ---- */
@@ -400,6 +480,7 @@ export class Game {
   private step(dt: number) {
     const { car, options } = this;
     this.time += dt;
+    this.glance.tick(dt);
     this.since += dt;
 
     const input: Input = { ...this.touch };
@@ -428,6 +509,15 @@ export class Game {
       this.report();
     }
 
+    this.blazer.rack.visible = this.carried === "car" || this.carried === "fitting";
+    this.cargo.tick(dt, this.carried === "stand" ? 0.75 : 1, options.calm);
+    if (this.carried === "fitting" && !this.cargo.moving) {
+      this.carried = "drone";
+      /* It wakes up. */
+      this.exhibits[this.next].start();
+      this.report();
+    }
+
     light.uTime.value = options.calm ? 0 : this.time;
     let lit = 0;
     this.exhibits.forEach((exhibit, i) => {
@@ -451,35 +541,83 @@ export class Game {
     this.film(dt, input);
   }
 
-  /* The drone leaves its base, crosses the city's edge and finds the person on the hill. */
+  /* The drone leaves its base, crosses the city's edge, finds the person on the hill and stays with them. */
   private fly(dt: number) {
     this.flown += dt;
     const t = this.flown;
+    const { calm } = this.options;
     const drone = this.exhibits[this.exhibits.length - 1];
     const { x, z } = drone.place;
-    const go = MathUtils.smootherstep(t, FLIGHT.lift, FLIGHT.there);
-    const up = MathUtils.smoothstep(t, 0.6, FLIGHT.lift + 1.4);
-    const [wx, wz] = [MathUtils.lerp(x, HILL.x, go), MathUtils.lerp(z, HILL.z + 2.5, go)];
-    const wy = DECK + 30 * up - (30 - HILL.height - 7) * MathUtils.smoothstep(go, 0.55, 1);
-    /* Its base is turned, so the way there is turned back. */
     const { group, mount } = drone;
-    mount.position.set(wx - x, wy, wz - z).applyAxisAngle(new Vector3(0, 1, 0), -group.rotation.y);
-    mount.scale.setScalar(MathUtils.lerp(1, 0.32, go));
-    mount.rotation.x = 0.16 * Math.sin(Math.PI * go) * (Math.cos(group.rotation.y) > 0 ? -1 : 1);
-    drone.middle.set(wx, wy + 1, wz);
+    const { feed, camera, cone, people } = this;
 
-    const { cone, frame } = this.search;
-    const finding = MathUtils.smoothstep(t, FLIGHT.there - 1.6, FLIGHT.there);
-    cone.position.set(wx, wy, wz);
-    cone.scale.set(1, wy - HILL.height + 0.4, 1);
-    (cone.material as MeshBasicMaterial).opacity = 0.1 * finding;
-    cone.visible = finding > 0;
-    const found = MathUtils.smoothstep(t, FLIGHT.found - 1, FLIGHT.found - 0.5);
-    frame.visible = found > 0;
-    frame.scale.setScalar(2.2 - 1.2 * found);
-    (frame.material as LineBasicMaterial).opacity = found;
-    frame.position.copy(this.missing.group.position).setY(HILL.height + 1.05);
-    frame.quaternion.copy(this.camera.quaternion);
+    const go = MathUtils.smootherstep(t, FLIGHT.go, FLIGHT.there);
+    /* Round the person, slowly. */
+    const turn = calm ? 0 : 0.13 * Math.max(0, t - FLIGHT.there) * MathUtils.smoothstep(t, FLIGHT.there, FLIGHT.there + 2);
+    const up = MathUtils.smootherstep(t, 0.4, FLIGHT.go + 0.6);
+    const at = new Vector3(MathUtils.lerp(x, HILL.x + Math.sin(turn) * KEEP, go), 0, MathUtils.lerp(z, HILL.z + Math.cos(turn) * KEEP, go));
+    at.y = MathUtils.lerp(DECK + CRUISE * up, HILL.height + OVER, MathUtils.smoothstep(go, 0.35, 1)) + (calm ? 0 : 0.12 * Math.sin(t * 1.3) * up);
+    const fast = dt > 0 ? at.distanceTo(this.drone) / dt : 0;
+    this.drone.copy(at);
+    const flying = t >= FLIGHT.cut && t < FLIGHT.out;
+    if (flying !== this.flying) {
+      this.flying = flying;
+      this.canvas.dataset.pointer = flying ? "none" : "dot";
+      feed.show(flying);
+      this.lens = flying ? LENS : VIEW;
+      this.settled = false;
+      this.resize();
+      this.report();
+    }
+
+    /* Its base is turned, so the way there is turned back. */
+    mount.position.set(at.x - x, at.y, at.z - z).applyAxisAngle(new Vector3(0, 1, 0), -group.rotation.y);
+    mount.scale.setScalar(t < FLIGHT.out ? 1 : TRUE);
+    /* A camera does not see the drone that carries it. */
+    mount.visible = !flying;
+    this.cargo.group.visible = false;
+    drone.middle.copy(at);
+
+    /* Its lamp shines where its camera looks, or down at the person. */
+    const way = new Vector3();
+    if (flying) {
+      const { car } = this;
+      /* Which way the camera points: back at the car on the street, then north over the city, and more and more at the person. */
+      const point = (to: Vector3) => {
+        const off = to.clone().sub(at);
+        return [Math.atan2(off.x, -off.z), Math.atan2(off.y, Math.hypot(off.x, off.z))];
+      };
+      const [homeTurn, homeTilt] = point(new Vector3(car.x, 0.8, car.z));
+      const [thereTurn, thereTilt] = point(people.middle);
+      const round = MathUtils.smootherstep(t, FLIGHT.turn - 0.9, FLIGHT.go + 0.9);
+      const lean = MathUtils.smoothstep(go, 0.3, 0.72);
+      const heading = this.glance.x * GIMBAL.turn + homeTurn + Math.atan2(Math.sin(thereTurn - homeTurn), Math.cos(thereTurn - homeTurn)) * round;
+      const tilt = this.glance.y * GIMBAL.lift + MathUtils.lerp(homeTilt, MathUtils.lerp(-0.34, thereTilt, lean), round);
+      /* The wind, and the motors. */
+      const shake = (a: number, b: number) => (calm ? 0 : 0.0045 * Math.sin(t * a) + 0.0028 * Math.sin(t * b + 1.7));
+      way.set(Math.sin(heading + shake(2.3, 7.1)) * Math.cos(tilt), Math.sin(tilt + shake(3.1, 9.7)), -Math.cos(heading) * Math.cos(tilt));
+      camera.position.copy(at);
+      camera.lookAt(at.clone().add(way));
+      camera.rotateZ(shake(1.7, 5.3) * 2);
+      camera.updateMatrixWorld();
+      this.eye.copy(at);
+      const turned = ((heading * MathUtils.RAD2DEG) % 360 + 360) % 360;
+      const seconds = t - FLIGHT.cut;
+      const parked = new Vector3(car.x, 0, car.z);
+      feed.look(seconds, camera, [people, { name: "car", color: "#ff701f", tall: 4, middle: parked.clone().setY(0.8), corners: corners(parked, 2, 1.65, 4.9, -car.heading) }], calm);
+      feed.draw({ seconds, high: at.y - DECK, fast, heading: turned }, calm);
+    } else way.copy(people.middle).sub(at).normalize();
+    light.uDrone.value.set(at.x, at.y, at.z, t < FLIGHT.cut ? 0 : 1.15 * MathUtils.smoothstep(t, FLIGHT.cut, FLIGHT.cut + 1.5) * (1 - MathUtils.smoothstep(t, FLIGHT.back + 2, FLIGHT.end)));
+    light.uDroneWay.value.copy(way).normalize();
+
+    cone.visible = t >= FLIGHT.out;
+    if (cone.visible) {
+      const long = at.distanceTo(people.middle) + 1;
+      cone.position.copy(at);
+      cone.quaternion.setFromUnitVectors(new Vector3(0, -1, 0), way);
+      cone.scale.set(1, long, 1);
+      (cone.material as MeshBasicMaterial).opacity = 0.16 * (1 - MathUtils.smoothstep(t, FLIGHT.back, FLIGHT.end));
+    }
 
     if (t > FLIGHT.found && !this.here) {
       this.here = true;
@@ -491,14 +629,19 @@ export class Game {
     this.looking = drone;
     mount.position.set(0, DECK, 0);
     mount.scale.setScalar(1);
-    mount.rotation.x = 0;
     drone.middle.set(x, DECK + 2, z);
-    cone.visible = frame.visible = false;
+    this.cargo.group.visible = true;
+    cone.visible = false;
+    light.uDrone.value.w = 0;
     this.report();
   }
+  /* Where the drone was a moment ago. */
+  private readonly drone = new Vector3();
 
   /* Where the camera is and what it looks at. */
   private film(dt: number, input: Input) {
+    /* The drone's camera is where the drone is. */
+    if (this.flying) return this.shine();
     const { car, look, eye, aim, camera } = this;
     const wantEye = new Vector3();
     const wantAim = new Vector3();
@@ -513,15 +656,18 @@ export class Game {
     } else if (this.phase === "flight") {
       const t = this.flown;
       const { middle, place } = this.exhibits[this.exhibits.length - 1];
-      const back = MathUtils.smootherstep(t, FLIGHT.back, FLIGHT.end);
-      const near = MathUtils.smootherstep(t, FLIGHT.there - 3, FLIGHT.found);
-      const off = MathUtils.smootherstep(t, 0, FLIGHT.lift + 2);
-      /* From across the street, then behind the drone, then beside the person, then high over the city. */
-      wantEye.set(place.x + place.out.x * 34, 7, place.z + place.out.z * 34);
-      wantEye.lerp(new Vector3(middle.x + 4, middle.y + 7, middle.z + 24), off);
-      wantEye.lerp(new Vector3(HILL.x + 9, HILL.height + 4.6, HILL.z + 17), near);
-      wantEye.lerp(new Vector3((COLUMNS * BLOCK) / 2 - 40, 120, 150), back);
-      wantAim.copy(middle).lerp(new Vector3(HILL.x, HILL.height + 3.6, HILL.z), near).lerp(new Vector3((COLUMNS * BLOCK) / 2, 0, (-ROWS * BLOCK) / 2 - 10), back);
+      if (t < FLIGHT.out) {
+        /* It takes off, seen from across the street. */
+        wantEye.set(place.x + place.out.x * 27 + 5, 4.5, place.z + place.out.z * 27);
+        wantAim.set(place.x, Math.max(4, middle.y), place.z);
+      } else {
+        /* From beside the person, then high over the city. */
+        const back = MathUtils.smootherstep(t, FLIGHT.back, FLIGHT.end);
+        wantEye.set(HILL.x + 9.5, HILL.height + 2.4, HILL.z + 9).lerp(new Vector3((COLUMNS * BLOCK) / 2 - 40, 120, 150), back);
+        /* Over the roofs between them. */
+        wantEye.y += 55 * Math.sin(Math.PI * back) ** 2 * (1 - back);
+        wantAim.set(HILL.x + 0.4, HILL.height + 2.3, HILL.z + 1).lerp(new Vector3((COLUMNS * BLOCK) / 2, 0, (-ROWS * BLOCK) / 2 - 10), back);
+      }
       soft = 9;
     } else {
       const moving = Math.abs(car.speed) > 1;
@@ -532,13 +678,14 @@ export class Game {
         look.lift -= look.lift * back;
       }
       this.heading += Math.atan2(Math.sin(car.heading - this.heading), Math.cos(car.heading - this.heading)) * Math.min(1, dt * 3.2);
-      const turn = this.heading + look.turn;
-      const lift = 0.36 + look.lift;
+      const { glance } = this;
+      const turn = this.heading + look.turn + glance.x * AROUND.turn;
+      const lift = Math.max(0.08, 0.36 + look.lift - glance.y * AROUND.lift);
       const far = 11.5;
       const target = new Vector3(car.x, 1.6, car.z);
       const away = new Vector3(-Math.sin(turn) * Math.cos(lift), Math.sin(lift), Math.cos(turn) * Math.cos(lift));
       wantEye.copy(target).addScaledVector(away, Math.max(2.5, this.wall(this.walls, target, away, far + 1) - 1));
-      wantAim.set(car.x + Math.sin(turn) * 7, 1.9 - look.lift * 2, car.z - Math.cos(turn) * 7);
+      wantAim.set(car.x + Math.sin(turn) * 7, 1.9 - look.lift * 2 + glance.y * (glance.y > 0 ? 5 : 1), car.z - Math.cos(turn) * 7);
 
       /* An object is looked at from across the street. The camera goes back when the car drives on. */
       const wanted = this.looking ? 1 : 0;
@@ -549,8 +696,14 @@ export class Game {
         /* A little to one side, or the lamp in the middle of the street would be in the way. */
         const angle = Math.atan2(place.out.x, place.out.z) + 0.2 + look.turn;
         const share = MathUtils.smoothstep(this.regard, 0, 1);
-        wantEye.lerp(new Vector3(place.x + Math.sin(angle) * 31, 6.4 + look.lift * 18, place.z + Math.cos(angle) * 31), share);
-        wantAim.lerp(seen, share);
+        const fitting = this.phase === "drive" && this.shown === this.exhibits[stops.length - 1] && (this.carried === "fitting" || this.carried === "drone");
+        this.close += ((fitting ? 1 : 0) - this.close) * Math.min(1, dt * 1.8);
+        const far = MathUtils.lerp(this.shown.site.far ?? LOOK, CLOSE, this.close);
+        wantEye.lerp(new Vector3(place.x + Math.sin(angle) * far, 6.4 + look.lift * 18, place.z + Math.cos(angle) * far), share);
+        /* The camera stands still there and only turns its head. */
+        const way = seen.clone().sub(wantEye);
+        way.applyAxisAngle(UP, -glance.x * ASIDE.turn).setY(way.y + Math.hypot(way.x, way.z) * glance.y * ASIDE.lift);
+        wantAim.lerp(way.add(wantEye), share);
       }
       /* A district has its lights back. */
       const rising = COMPLETE.includes(this.next - 1) && this.since > 1.6 && this.since < RISE + 1.6 && !input.go && !this.options.calm;
@@ -572,8 +725,15 @@ export class Game {
     camera.position.copy(eye);
     camera.lookAt(aim);
     camera.updateMatrixWorld();
-    this.lights.position.copy(eye);
-    this.lights.quaternion.copy(camera.quaternion);
+    this.shine();
+  }
+  /* How near the camera is to an object that it looks at, 0 to 1. */
+  private close = 0;
+
+  /* The light on the objects comes from where the camera is. */
+  private shine() {
+    this.lights.position.copy(this.camera.position);
+    this.lights.quaternion.copy(this.camera.quaternion);
   }
   private shown: Exhibit | null = null;
 
@@ -584,7 +744,7 @@ export class Game {
     this.renderer.setSize(width, height, false);
     this.camera.aspect = width / height;
     /* A tall narrow screen sees further up and down, so that it still sees enough to each side. */
-    this.camera.fov = MathUtils.clamp(2 * MathUtils.RAD2DEG * Math.atan(Math.tan(VIEW / 2 / MathUtils.RAD2DEG) / Math.min(1, this.camera.aspect)), VIEW, 80);
+    this.camera.fov = MathUtils.clamp(2 * MathUtils.RAD2DEG * Math.atan(Math.tan(this.lens / 2 / MathUtils.RAD2DEG) / Math.min(1, this.camera.aspect)), this.lens, 80);
     this.camera.updateProjectionMatrix();
     if (!this.lost) this.renderer.render(this.scene, this.camera);
   }
@@ -600,7 +760,8 @@ export class Game {
     this.stop.abort();
     this.watch.disconnect();
     for (const exhibit of this.exhibits) exhibit.dispose();
-    this.search.dispose();
+    this.cargo.dispose();
+    this.hill.dispose();
     this.scene.traverse((node) => {
       if (!(node instanceof Mesh)) return;
       node.geometry.dispose();
@@ -610,6 +771,7 @@ export class Game {
     this.renderer.dispose();
     this.renderer.forceContextLoss();
     this.canvas.remove();
+    this.feed.canvas.remove();
   }
 }
 
@@ -619,26 +781,17 @@ function around({ x, z, w, d, h }: Box, { x: px, z: pz, out }: Place): Box {
   return { x: px + out.z * x + out.x * z, z: pz - out.x * x + out.z * z, w: across ? d : w, d: across ? w : d, h };
 }
 
-/* The drone's light, and the frame that it draws round what it recognises. */
+/* The light of the drone's lamp in the air. */
 function searchlight() {
+  const geometry = new ConeGeometry(1.9, 1, 64, 8, true).translate(0, -0.5, 0);
+  /* It thins out on its way down. */
+  const { position } = geometry.attributes;
+  const thin = (y: number) => Math.max(0, 1 + y * 1.12) ** 1.4;
+  geometry.setAttribute("color", new BufferAttribute(new Float32Array(Array.from({ length: position.count }, (_, i) => [1, 1, 1, thin(position.getY(i))]).flat()), 4));
   const cone = new Mesh(
-    new ConeGeometry(4.2, 1, 48, 1, true).translate(0, -0.5, 0),
-    new MeshBasicMaterial({ color: "#dfe8ff", transparent: true, depthWrite: false, side: DoubleSide, fog: false })
+    geometry,
+    new MeshBasicMaterial({ color: "#dfe8ff", vertexColors: true, transparent: true, depthWrite: false, side: DoubleSide, fog: false })
   );
-  const [w, h] = [0.75, 1.25];
-  const frame = new LineLoop(
-    new BufferGeometry().setFromPoints([new Vector3(-w, -h, 0), new Vector3(w, -h, 0), new Vector3(w, h, 0), new Vector3(-w, h, 0)]),
-    new LineBasicMaterial({ color: AMBER, transparent: true, depthTest: false, fog: false, toneMapped: false })
-  );
-  cone.visible = frame.visible = false;
-  return {
-    cone,
-    frame,
-    dispose() {
-      for (const one of [cone, frame]) {
-        one.geometry.dispose();
-        (one.material as Material).dispose();
-      }
-    },
-  };
+  cone.visible = false;
+  return cone;
 }

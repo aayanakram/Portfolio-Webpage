@@ -76,7 +76,7 @@ export function City() {
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
   /* Whether the browser cannot draw the city, or a part of it did not arrive. */
   const [why, setWhy] = useState<"view" | "files">("view");
-  const [news, setNews] = useState<News>({ phase: "title", next: 0, here: false, gaze: "road", at: null });
+  const [news, setNews] = useState<News>({ phase: "title", next: 0, here: false, gaze: "road", at: null, cargo: "stand", feed: false });
   const [asked, setAsked] = useState<string | null>(null);
   /* The window about a place opens when the car gets there and goes when the car leaves. Closed by hand, it stays closed. */
   const at = useRef<string | null>(null);
@@ -143,12 +143,15 @@ export function City() {
     return () => window.removeEventListener("keydown", press);
   });
 
-  const { phase, next, here, gaze } = news;
+  const { phase, next, here, gaze, cargo, feed } = news;
   const before = stops[next - 1];
   const stop = stops[next];
+  /* Something has to be done here first. */
+  const first = stop?.before && cargo !== "drone" ? stop.before : null;
+  const done = stop?.before && !first ? stop.before.done : before?.done;
 
   return (
-    <main className="city" data-phase={phase} data-asked={asked !== null || undefined}>
+    <main className="city" data-phase={phase} data-asked={asked !== null || undefined} data-feed={feed || undefined}>
       <div ref={host} className="city-view" />
       {state === "failed" ? (
         <section className="city-title">
@@ -182,7 +185,7 @@ export function City() {
                 <p className="city-keys">Steer with the stick. Tap an object to read about it.</p>
               ) : (
                 <p className="city-keys">
-                  <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> to drive, <kbd>R</kbd> to get back on the road. Right-click an object to read about it.
+                  <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> to drive, <kbd>R</kbd> to get back on the road. Move the mouse to look around. Right-click an object to read about it.
                 </p>
               )}
             </section>
@@ -191,15 +194,15 @@ export function City() {
           {(phase === "drive" || phase === "flight") && (
             <section className="city-story" aria-live="polite">
               {phase === "flight" ? (
-                <p>{here ? before.done : "The drone is on its way to the hill."}</p>
+                <p>{here ? before.done : feed ? "This is the drone’s camera. It is looking for the missing person." : "The drone takes off for the hill."}</p>
               ) : (
                 <>
-                  {before && <p className="city-done">{before.done}</p>}
-                  <p>{stop.goal}</p>
-                  {here && gaze !== "turning" && (
+                  {done && <p className="city-done">{done}</p>}
+                  {!(stop.before && !first) && <p>{stop.goal}</p>}
+                  {here && gaze !== "turning" && cargo !== "fitting" && (
                     <button type="button" className="button button-main" onClick={() => game.current?.act()}>
                       {!touch && <kbd>E</kbd>}
-                      {gaze === "object" ? stop.act : "Look at it"}
+                      {gaze === "object" ? (first ?? stop).act : "Look at it"}
                     </button>
                   )}
                   {next > 0 && !knows && !here && <p className="city-keys">{touch ? "Tap" : "Right-click"} any object to read about it.</p>}
@@ -216,7 +219,7 @@ export function City() {
           {phase === "end" && !parted && (
             <section className="city-title city-end">
               <h1>The whole city is lit again</h1>
-              <p>It took {entries.length} of my projects and jobs, and one careful driver. Thank you.</p>
+              <p>It took {stops.length + 1} of my projects and jobs, and one careful driver. Thank you.</p>
               <div className="actions">
                 <a className="button button-main" href={PORTFOLIO}>
                   Open the portfolio

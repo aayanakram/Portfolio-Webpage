@@ -84,6 +84,18 @@ export class Exhibit {
     this.fresh = true;
   }
 
+  /* Takes one part away and leaves `slot` where its middle was, for something else to go there. */
+  leave(part: string, slot: Object3D) {
+    const model = this.held?.model;
+    const found = model?.parts.find(({ label }) => label.includes(part));
+    if (!model || !found) return;
+    found.node.visible = false;
+    this.group.updateMatrixWorld(true);
+    slot.position.copy(this.mount.worldToLocal(model.middleOf(found)));
+    slot.rotation.y = model.root.rotation.y;
+    this.mount.add(slot);
+  }
+
   get ready() {
     return this.held !== null;
   }
@@ -109,7 +121,6 @@ export class Exhibit {
     const { model, dress } = this.held;
     const hit = ray && model.pick(ray);
     if (hit && dress.press?.(hit.part, hit.mesh)) return;
-    if (model.id === "box") return void dress.greet?.();
     if (model.id === "remote") {
       const [button] = model.tagged("button");
       return void dress.press?.(button, null);

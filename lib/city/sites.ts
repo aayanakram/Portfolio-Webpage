@@ -12,10 +12,14 @@ export type Seat = {
   without?: string[];
   /* The height that the camera looks at. */
   look?: number;
+  /* How far away the camera stands, if not as far as usual. */
+  far?: number;
   /* How high over the ground the second object floats. */
   above?: number;
   /* The object is the right forearm of a humanoid that stands here, so many metres tall. */
   humanoid?: { x: number; y: number; z: number; high: number };
+  /* Where something lies that the car can fetch: its middle, and how far it leans to the street. */
+  stand?: { at: [x: number, y: number, z: number]; lean: number };
 };
 export type Site = Seat & { yard: Yard };
 
@@ -319,7 +323,7 @@ function radarStation(): Site {
   return { yard, at: [x + 0.6, 0.5, -1.4], size: 9.4, turn: 0, look: 6.4 };
 }
 
-/* The flight controller: the roof of the workshop where the rescue drone is built, held up by its four corners. */
+/* The flight controller: the roof of the workshop where it is made, held up by its four corners. */
 function droneWorks(): Site {
   const yard = new Yard().plot(L.paving);
   const [size, lean, x, z] = [9.6, 0.62, 0, -1.5];
@@ -332,10 +336,11 @@ function droneWorks(): Site {
       yard.lathe(px, 0.3, pz, [[0.75, 0], [0.7, 0.2], [0.42, 0.7], [0.4, top - 1.3], [0.6, top - 0.95]], L.white, 40).tube(px, top - 0.66, pz, 0.62, 0.3, L.copper, 0.62, 40);
     }
   yard.slab(x, 0, z, 16, 0.3, 14, 2, L.smooth, L.floor);
-  /* One bench under it, with the drone that is being built. */
-  yard.slab(x, 1.3, z, 5.4, 0.16, 2.6, 0.5, L.white).slab(x, 0.3, z, 1.4, 1, 1.2, 0.4, L.dark);
-  yard.slab(x, 1.72, z, 0.9, 0.3, 1.1, 0.3, L.black);
-  for (const [ax, az] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) yard.rod([x, 1.9, z], [x + ax * 1.05, 1.98, z + az * 0.85], 0.06, L.black, 12).tube(x + ax * 1.05, 1.9, z + az * 0.85, 0.12, 0.24, L.steel, 0.1, 20).tube(x + ax * 1.05, 2.16, z + az * 0.85, 0.56, 0.02, L.steel, 0.56, 36);
+  /* In front of it the board that is ready to go, on a stand of its own. */
+  const [sx, sz, high, tilt] = [6.4, 8.2, 2.1, 0.75];
+  yard.disc(sx, 0, sz, 1.5, 0.24, L.white, L.floor).disc(sx, 0.1, sz, 1.54, 0.05, L.coolStrip);
+  yard.lathe(sx, 0.24, sz, [[0.5, 0], [0.42, 0.1], [0.16, 0.45], [0.14, high - 0.7]], L.white, 40);
+  yard.tip(sx, high - 0.12, sz, tilt, () => yard.slab(0, -0.12, 0, 1.5, 0.1, 1.5, 0.14, L.dark).rim(0, -0.07, 0, 1.44, 1.44, 0.14, L.coolStrip));
   /* The workshop behind, joined to the board by its cables. */
   yard.slab(0, 0, -19, 34, 10.6, 10.4, 2, L.navy, L.dark).wall(0, -19, 34, 10.4, 10.6);
   yard.glass(0, 0.1, -13.76, 28, 4.6, 14, 1).glass(0, 6.4, -13.76, 28, 2, 14, 1, L.cool);
@@ -343,27 +348,8 @@ function droneWorks(): Site {
   for (let k = 0; k < 5; k++) yard.cable([-3 + k * 1.5, 9.6, -13.8], [x - 2.1 + k * 1.05, middle + 3.7, z - 5.2], 0.9, [L.red, L.black, L.amber, L.blue, L.white][k], 0.11);
   yard.bed(-15.4, 6.4, 6, 10).tree(-15.8, 3.8, 6.6).tree(-14.8, 9, 5.2).bed(15.4, 6.4, 6, 10).tree(15.4, 6.4, 6.6);
   yard.stone("DRONE WORKS", -4, 11.8, 0.7);
-  yard.light(-3.5, 4.8, 2.4, 0.9, COOL).light(3.5, 4.8, 2.4, 0.9, COOL).light(0, 13, 8, 1.2, COOL).light(-11, 7, -9.6, 0.9).light(11, 7, -9.6, 0.9).light(-13, 7, 11, 0.6).light(13, 7, 11, 0.6);
-  return { yard, at: [x, middle - (0.17 * Math.cos(lean) + 0.7 * Math.sin(lean)) * size, z], size, lean, look: 6.6 };
-}
-
-/* The startup under an NDA: a black house in water, with one bridge and no name. */
-function blackHouse(): Site {
-  const stone = paint("#4c525e", "paving", 0.4);
-  const yard = new Yard().plot(stone);
-  const turn = -0.6;
-  /* The pool has an edge, and lamps under the water's rim. */
-  yard.disc(0, 0, -4, 14.4, 0.42, L.black).tube(0, 0.425, -4, 13.9, 0.012, L.water, 13.9, 96);
-  yard.lathe(0, 0.36, -4, [[14.43, 0], [14.43, 0.05]], L.coolStrip, 96);
-  yard.put(0, 0, -4, turn, () => {
-    yard.slab(0, 0.3, 0, 13.6, 0.45, 13.6, 0.3, L.black);
-    /* The bridge to a side without a door. */
-    yard.box(0, 0.4, 10.6, 2.8, 0.36, 8, L.black);
-    for (const side of [-1, 1]) yard.box(side * 1.34, 0.765, 10.6, 0.06, 0.03, 7.9, L.coolStrip);
-  });
-  for (const [tx, tz, h] of [[-16.4, -19, 7.4], [-10.6, -22, 6.2], [11, -22, 7], [16.6, -18.6, 6.2]]) yard.tree(tx, tz, h);
-  yard.light(-10, 1.2, 6, 0.4, COOL).light(9, 1.2, 5, 0.4, COOL).light(-12, 1.4, -10, 0.4, COOL).light(4, 6, 12, 0.6, COOL).light(-13, 5, -17, 0.5, COOL).light(13, 5, -17, 0.5, COOL);
-  return { yard, at: [0, 0.75, -4], size: 10.6, turn, look: 6 };
+  yard.light(-3.5, 4.8, 2.4, 0.9, COOL).light(3.5, 4.8, 2.4, 0.9, COOL).light(0, 13, 8, 1.2, COOL).light(-11, 7, -9.6, 0.9).light(11, 7, -9.6, 0.9).light(-13, 7, 11, 0.6).light(13, 7, 11, 0.6).light(sx, 5.4, sz + 3, 0.7, COOL);
+  return { yard, stand: { at: [sx, high, sz], lean: tilt }, at: [x, middle - (0.17 * Math.cos(lean) + 0.7 * Math.sin(lean)) * size, z], size, lean, look: 3.4, far: 34.5 };
 }
 
 /* IEEE McMaster: the team's lab, with the humanoid in front of it that the bionic arm belongs to. */
@@ -448,7 +434,6 @@ const SITES: Record<string, () => Site> = {
   arm: groundStation,
   "drone-tracking-research": radarStation,
   "stm32-flight-controller": droneWorks,
-  "stealth-startup": blackHouse,
   "ieee-mcmaster": humanoidLab,
   "autonomous-uav": rescueBase,
 };

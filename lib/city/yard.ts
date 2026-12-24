@@ -14,7 +14,7 @@ export const PLOT = { left: -20, right: 20, back: -25, front: 15 };
 const APRON = 3.2;
 
 /* How a surface is drawn, see plot.ts. */
-export const KINDS = { plain: 0, ribs: 1, panels: 2, glass: 3, hazard: 4, grass: 5, paving: 6, water: 8, leds: 9, edge: 10, pulse: 11, metal: 12, foliage: 13 } as const;
+export const KINDS = { plain: 0, ribs: 1, panels: 2, glass: 3, hazard: 4, grass: 5, paving: 6, leds: 9, edge: 10, pulse: 11, metal: 12, foliage: 13 } as const;
 export type Look = {
   color: string;
   kind?: keyof typeof KINDS;
@@ -53,7 +53,6 @@ const LOOKS = {
   grass: { color: "#43573f", kind: "grass", rough: 0.95 },
   leaves: { color: "#5f7f58", kind: "foliage", rough: 0.7 },
   bark: { color: "#4b3c34", rough: 0.9 },
-  water: { color: "#1c2a4a", kind: "water" },
   line: { color: "#c9ced8", rough: 0.6 },
   letters: { color: "#fff3e2", glow: 1.25 },
   strip: { color: "#ffe2bd", glow: 1.9 },
