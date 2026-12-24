@@ -39,8 +39,8 @@ function Lists({ of, earlier = false }: { of: Entry[]; earlier?: boolean }) {
                     </a>
                   </Name>
                   <p>{unbroken(entry.sub)}</p>
-                  <p className="date">{year(entry)}</p>
                   {entry.repo && <RepoLink href={entry.repo} title={entry.title} />}
+                  <p className="date">{year(entry)}</p>
                 </li>
               ))}
             </ul>
