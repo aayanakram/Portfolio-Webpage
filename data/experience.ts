@@ -17,7 +17,7 @@ export const experiences: Experience[] = [
     "date": "October 2026 – Present",
     "location": "Hamilton, Ontario, Canada",
     "bullets": [
-      "Connected and Automated Vehicles (CAVs) team, working on the Chevrolet Blazer EV SS.",
+      "Connected and Automated Vehicles (CAVs) team of about 20, working on the Chevrolet Blazer EV SS.",
       "Built a Python telemetry logger for the car's HMI that records vehicle data and plots it live, so the team can keep an eye on signals during testing.",
       "Wrote the CAN decoder behind it, set up so adding a new signal takes a single config entry.",
       "Developing braking, acceleration, steering, and cornering baseline tests to validate controls after the vehicle conversion.",

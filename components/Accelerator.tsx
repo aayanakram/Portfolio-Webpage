@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { createContext, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { preload } from "react-dom";
 import { entries, mainEntries, otherEntries } from "@/data/entries";
+import { interests } from "@/data/outside";
 import type { Stage } from "@/lib/accelerator/stage";
 import { LIGHT, modelUrl, PHONE } from "@/lib/models";
 import { cutOf } from "@/lib/slides/cut";
@@ -19,12 +20,14 @@ type Actions = {
   openShown(): void;
   /* Puts one of the entries in the list inside the ring. */
   pick(id: string): void;
+  /* Puts the object of an interest inside the ring, on the slide about them. */
+  interest(model: string): void;
   /* Plays the rest of the opening faster. */
   hurry(): void;
   /* Goes to the next slide. */
   next(): void;
 };
-const Actions = createContext<Actions>({ open() {}, openShown() {}, pick() {}, hurry() {}, next() {} });
+const Actions = createContext<Actions>({ open() {}, openShown() {}, pick() {}, interest() {}, hurry() {}, next() {} });
 export const useActions = () => useContext(Actions);
 
 /* The code for 3D. It comes with the component that names its files in the page, see Engine.tsx. */
@@ -103,6 +106,7 @@ export function Accelerator({ children }: { children: ReactNode }) {
   const [plain, setPlain] = useState(false);
   const closing = useRef(false);
   const picked = useRef(otherEntries[0].id);
+  const liked = useRef(interests[0].model);
   /* Whether the opening is still to come or playing. Until it is over, the page stays at its top. */
   const intro = useRef(false);
   /* Counts changes between dark and light mode. Each one needs a new scene. */
@@ -252,9 +256,9 @@ export function Accelerator({ children }: { children: ReactNode }) {
           lens: one("lens"),
           slides: [
             ...mainEntries.map(({ id, model }) => ({ element: document.getElementById(id)!, models: [model] })),
-            { element: document.getElementById("more")!, models: otherEntries.map(({ model }) => model) },
+            { element: document.getElementById("more")!, models: otherEntries.map(({ model }) => model), picked: () => modelOf(picked.current) },
+            { element: document.getElementById("outside")!, models: interests.map(({ model }) => model), picked: () => liked.current },
           ],
-          picked: () => modelOf(picked.current),
           calm: isCalm(),
           light,
           mode: root.dataset.theme === "light" ? "light" : "dark",
@@ -301,10 +305,15 @@ export function Accelerator({ children }: { children: ReactNode }) {
       open,
       openShown() {
         const slide = slideInView().id;
+        /* An interest has no window. */
+        if (slide === "outside") return;
         open(isEntry(slide) ? slide : picked.current);
       },
       pick(id) {
         picked.current = id;
+      },
+      interest(model) {
+        liked.current = model;
       },
       hurry,
       next: () => deck.current?.step(1),

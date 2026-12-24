@@ -22,6 +22,8 @@ const VIEWS: Record<string, View> = {
   drone: { turn: 0.62, tilt: 0.98, apart: true, names: true },
   /* Where it begins. After that it chooses its own view, in dress/car.ts. */
   car: { turn: -0.72, tilt: 1.3 },
+  basketball: { turn: 0.3, tilt: 1.3 },
+  mobile: { turn: -0.3, tilt: 1.24 },
   bionic: { turn: 0.12, tilt: 1.38 },
   macbook: { turn: -0.34, tilt: 1.24 },
   adder: { turn: 0.36, tilt: 0.7, apart: true },

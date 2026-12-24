@@ -209,9 +209,10 @@ main { overflow-x: clip; }
 /* ---- One slide for each main entry, and the ring that stays beside them ---- */
 
 .work { display: grid; grid-template-columns: minmax(0, 1fr); }
-.beside { grid-area: 1 / 1 / 3 / 2; }
+.beside { grid-area: 1 / 1 / 4 / 2; }
 .features { grid-area: 1 / 1; }
 .others { grid-area: 2 / 1; }
+.outside { grid-area: 3 / 1; }
 /* The ring under these can be pressed. */
 .features, .others { position: relative; pointer-events: none; }
 .feature-text, .others-list { pointer-events: auto; }
@@ -260,6 +261,17 @@ h2 { font-size: clamp(1.75rem, 3.8vw - 0.3rem, 4rem); }
 .others .date { grid-area: 1 / 2; margin-left: 0.75rem; }
 /* Over the button that covers the row, and no taller than its two lines. */
 .others .repo-link { z-index: 1; grid-area: 1 / 3 / 3 / 4; align-self: center; margin: -0.5rem -0.5rem -0.5rem 0; }
+
+/* Life outside engineering: words in place of rows. */
+.others.outside h2 { font-size: clamp(1.75rem, 1.2rem + 1.7vw, 3.25rem); }
+.outside .interests { margin-top: clamp(0.75rem, 3svh, 2rem); }
+.interests > li { display: block; padding: clamp(0.5rem, 4svh - 1rem, 1.25rem) 0; line-height: 1.5; }
+.outside li button { font-size: clamp(1.375rem, 1rem + 0.75vw, 1.875rem); font-weight: 500; }
+.outside .points { max-width: 42rem; margin-top: min(0.5rem, 1svh); padding-left: 1.125em; list-style: disc; color: var(--muted); font-size: clamp(1.0625rem, 0.7rem + 0.6vw, 1.375rem); }
+.outside .points li { display: list-item; padding: 0; color: inherit; font-size: inherit; line-height: inherit; }
+.outside .points li + li { margin-top: min(0.375em, 0.8svh); }
+.outside .points li::marker { color: var(--dim); }
+.outside-still { display: none; }
 
 /* ---- A row across the page that drops down ---- */
 
@@ -431,6 +443,11 @@ ul.window-text { display: grid; gap: 0.75rem; padding-left: 1.125rem; list-style
   .feature-text .facts { margin-top: 0.5rem; }
   .feature-text .actions { margin-top: 1rem; }
   .others-list { width: 100%; }
+  /* The words go round the picture. Neither is chosen, because both show. */
+  .interests > li { display: flow-root; }
+  .outside li button { color: var(--strong); font-size: 1.25rem; }
+  .outside .points { max-width: none; font-size: 1rem; line-height: 1.45; }
+  .outside-still { display: revert; float: right; width: min(24vw, 9rem); height: auto; margin: 0 0 0.5rem 1rem; shape-outside: circle(56%); }
   /* The model above, the details below. */
   .window-body { grid-template-rows: minmax(0, 44%) minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); }
   .window-tools { padding: 0.5rem; }
@@ -493,6 +510,7 @@ ul.window-text { display: grid; gap: 0.75rem; padding-left: 1.125rem; list-style
   .feature { padding-bottom: 1.25rem; }
   .feature-text { font-size: 1rem; }
   .feature-text .actions { margin-top: 0.75rem; }
+  .outside .points { font-size: 1rem; }
   .next { display: none; }
   .simple { --nav: 3rem; padding-bottom: 0; }
   .simple-top { grid-template-columns: minmax(0, 1fr) auto; }

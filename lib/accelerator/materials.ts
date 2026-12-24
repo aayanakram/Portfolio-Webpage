@@ -14,7 +14,7 @@ export const BEAM = "#5b74ba";
 /* What is not white in the collision, and the edge of an object that is taking shape. */
 export const SPARK = "#9fb1dc";
 
-type Pattern = "weave" | "cells" | "brushed" | "grain";
+type Pattern = "weave" | "cells" | "brushed" | "grain" | "pebble";
 type Preset = MeshPhysicalMaterialParameters & { pattern?: Pattern; size?: number; black?: boolean };
 
 /* The names match the material names in the exported models. `size` is the pattern's pitch in mm. `black` takes the colour out of the studio's reflections and all but the brightest of them, so that black stays black. */
@@ -53,6 +53,8 @@ const PRESETS: Record<string, Preset> = {
   foil: { color: "#cfae7f", metalness: 0.65, roughness: 0.42 },
   screen: { color: "#05070f", metalness: 0, roughness: 0.12, clearcoat: 1 },
   paint: { color: "#2a4481", metalness: 0.55, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.06 },
+  leather: { color: "#8b4a22", metalness: 0, roughness: 0.6, pattern: "pebble", size: 2.7 },
+  seam: { color: "#101114", metalness: 0, roughness: 0.7 },
   solder: { color: "#b9bec7", metalness: 1, roughness: 0.36 },
   cream: { color: "#b5b0a4", metalness: 0, roughness: 0.6 },
   prop: { color: "#2b2d33", metalness: 0, roughness: 0.42, clearcoat: 0.25, clearcoatRoughness: 0.3 },
@@ -93,6 +95,18 @@ const PATTERNS: Record<Pattern, string> = {
     vec2 b = abs(fract(p * vec2(1.0, 8.0)) - 0.5); float bus = smoothstep(0.47, 0.49, b.y) * 0.5;
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.68, 0.8), max(line, bus) * fine);`,
   brushed: `patternRough = (hash(vec3(floor(p.x * 6.0), 1.0, 1.0)) - 0.5) * 0.07 * fine;`,
+  /* The grain of a ball's leather: small domes all over, each round a point of its own, with dark gaps between them. The grid that they come from is turned askew, or it would show in the middle of a panel. */
+  pebble: `mat3 askew = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6); vec3 at = askew * vMm * uPitch, home = floor(at), toward = vec3(0.0); float first = 9.0, second = 9.0;
+    for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) for (int k = -1; k <= 1; k++) {
+      vec3 cell = home + vec3(i, j, k), away = at - cell - 0.18 - 0.64 * vec3(hash(cell + 0.5), hash(cell + 19.7), hash(cell + 47.3));
+      float far = dot(away, away);
+      if (far < first) { second = first; first = far; toward = away; } else second = min(second, far);
+    }
+    vec3 wide = fwidth(at); float near = 1.0 - smoothstep(0.3, 1.0, max(wide.x, max(wide.y, wide.z)));
+    float dome = smoothstep(0.0, 0.32, sqrt(second) - sqrt(first)), worn = noise(vMm * 0.035);
+    diffuseColor.rgb *= mix(0.86, mix(0.58, 1.05, dome), near) * (0.88 + 0.24 * worn);
+    patternRough = mix(0.0, 0.2 - 0.3 * dome, near) - 0.08 * worn;
+    patternBump = toward * askew * (0.95 - 0.4 * dome) * near;`,
   grain: `patternRough = (hash(vec3(floor(p), 3.0)) - 0.5) * 0.2 * fine;`,
 };
 
@@ -138,7 +152,8 @@ function build(name: string, shared: Shared, hot: boolean) {
         float noise(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
           return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
                      mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z); }
-        float patternRough = 0.0; float condense = 0.0;`
+        float patternRough = 0.0; float condense = 0.0;
+        ${pattern === "pebble" ? "uniform mat3 normalMatrix; vec3 patternBump = vec3(0.0);" : ""}`
       )
       .replace(
         "#include <color_fragment>",
@@ -158,6 +173,11 @@ function build(name: string, shared: Shared, hot: boolean) {
         }`
       )
       .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + patternRough, 0.03, 1.0);")
+      .replace(
+        "#include <normal_fragment_maps>",
+        `#include <normal_fragment_maps>
+        ${pattern === "pebble" ? "if (dot(patternBump, patternBump) > 1e-6) normal = normalize(normal + normalize(normalMatrix * patternBump) * length(patternBump));" : ""}`
+      )
       .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += uEdge * condense * 3.0;" +
           /* The part under the pointer glows most along its edges, so its surface can still be read. */
           (hot ? "\ntotalEmissiveRadiance += vec3(1.0, 0.52, 0.16) * pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.0) * 1.5;" : ""))
