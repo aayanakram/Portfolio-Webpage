@@ -30,8 +30,8 @@ function monthsOf(days: string[]) {
 
 /*
  * Focus hours from the Latent app, in its colours. The day totals come from
- * /api/focus. Pointing at a day, or tapping it, shows that day in place of
- * today. While Latent is open, the widget says so. Phones do not show it (focus.css).
+ * /api/focus. The numbers stay as they are. The line under the days is about
+ * the one that is pointed at or tapped, or else today. While Latent is open, the widget says so. Phones do not show it (focus.css).
  */
 export function FocusWidget({ profile }: { profile: Profile }) {
   const [hours, setHours] = useState<Hours | null>(null);
@@ -64,8 +64,9 @@ export function FocusWidget({ profile }: { profile: Profile }) {
 
   const days = hours ? daysUntil(hours.today) : [];
   const timeOn = (day: string | undefined) => (hours && day ? hm(hours.days[day]?.min ?? 0) : "–");
+  const shown = pointed ?? hours?.today;
   const stats: [label: string, time: string][] = [
-    [pointed && pointed !== hours?.today ? spell(pointed, { month: "short", day: "numeric" }) : "Today", timeOn(pointed ?? hours?.today)],
+    ["Today", timeOn(hours?.today)],
     ["Daily average", hours ? hm(hours.dailyAvgMin) : "–"],
     ["Total time", hours ? hm(hours.totalMin) : "–"],
     ["Longest session", hours ? hm(hours.longestMin) : "–"],
@@ -79,7 +80,7 @@ export function FocusWidget({ profile }: { profile: Profile }) {
           <img src={profile.photo} alt="" width={44} height={44} />
           <div>
             <p className="focus-name">
-              <strong>@{profile.handle}</strong> on Latent
+              <strong>@{profile.handle}</strong>
             </p>
             {/* If the last answer did not arrive, nobody knows. */}
             <p className="focus-live" role="status">
@@ -99,8 +100,8 @@ export function FocusWidget({ profile }: { profile: Profile }) {
           <p className="focus-failed">Hours did not load.</p>
         ) : (
           <dl className="focus-stats">
-            {stats.map(([label, time], i) => (
-              <div key={i}>
+            {stats.map(([label, time]) => (
+              <div key={label}>
                 <dt>{label}</dt>
                 <dd>{time}</dd>
               </div>
@@ -121,6 +122,9 @@ export function FocusWidget({ profile }: { profile: Profile }) {
               <i key={day} className={`l${hours?.days[day]?.level ?? 0}${day === hours?.today ? " is-today" : ""}`} onPointerEnter={() => setPointed(day)} />
             ))}
           </div>
+          <p className="focus-day" aria-hidden="true">
+            {hours && shown && `${spell(shown, { weekday: "short", month: "short", day: "numeric" })}: ${hours.days[shown] ? timeOn(shown) : "nothing"}`}
+          </p>
           <ul className="focus-legend" aria-label="Focus time in a day, by colour">
             {LEGEND.map((most, level) => (
               <li key={most}>
