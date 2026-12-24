@@ -2,11 +2,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { entries } from "../data/entries.ts";
 import { drive, follow } from "../lib/city/drive.ts";
-import { BASE, BLOCK, buildings, far, line, places, ROAD, start } from "../lib/city/map.ts";
+import { BLOCK, buildings, far, line, places, plots, ROAD, start } from "../lib/city/map.ts";
+import { siteOf } from "../lib/city/sites.ts";
 import { CAR, stops } from "../lib/city/story.ts";
+import { PLOT } from "../lib/city/yard.ts";
 
 const boxes = buildings();
-const solids = { boxes, rounds: places.map(({ x, z }) => ({ x, z, radius: BASE })) };
+const solids = [...boxes, ...plots];
 
 test("every project and experience is in the city once", () => {
   assert.deepEqual([CAR, ...stops.map(({ id }) => id)].sort(), entries.map(({ id }) => id).sort());
@@ -26,7 +28,24 @@ test("the line stays on the road and leads past each object", () => {
 test("no building stands on a street or an object's ground", () => {
   for (const { x, z, w, d } of boxes) {
     for (const p of line) assert.ok(Math.abs(p.x - x) > w / 2 + 2 || Math.abs(p.z - z) > d / 2 + 2);
-    for (const p of places) assert.ok(Math.abs(p.x - x) > w / 2 + BASE || Math.abs(p.z - z) > d / 2 + BASE);
+    for (const p of plots) assert.ok(Math.abs(p.x - x) > (w + p.w) / 2 || Math.abs(p.z - z) > (d + p.d) / 2);
+  }
+});
+
+test("every object has a place of its own, which stays on its plot", () => {
+  for (const { id } of stops) {
+    const { yard, at, size } = siteOf(id);
+    const made = yard.geometry();
+    made.computeBoundingBox();
+    const { min, max } = made.boundingBox!;
+    assert.ok(min.x > PLOT.left - 0.5 && max.x < PLOT.right + 0.5 && min.z >= PLOT.back - 0.2 && min.y > -0.1, `${id}: ${min.toArray()}, ${max.toArray()}`);
+    /* Only the ways in cross the pavement. */
+    const { array, count } = made.attributes.position;
+    for (let i = 0; i < count; i++) assert.ok(array[i * 3 + 2] <= PLOT.front + 0.1 || array[i * 3 + 1] < 0.3, id);
+    assert.ok(made.attributes.normal.array.every(Number.isFinite), id);
+    /* The shader has room for eight lamps. */
+    assert.ok(yard.lights.length > 3 && yard.lights.length <= 8, `${id}: ${yard.lights.length}`);
+    assert.ok(size > 2 && at.every(Number.isFinite));
   }
 });
 
@@ -53,7 +72,7 @@ test("walls stop the car, whichever way it hits them", () => {
   const box = { x: 0, z: -40, w: 20, d: 20, h: 10 };
   for (const heading of [0, 0.5, 1.2, Math.PI]) {
     const car = { x: 0, z: heading === Math.PI ? -60 : -20, heading, speed: 21, steer: 0 };
-    for (let i = 0; i < 300; i++) drive(car, { go: 1, turn: 0 }, { boxes: [box], rounds: [] }, 1 / 60);
+    for (let i = 0; i < 300; i++) drive(car, { go: 1, turn: 0 }, [box], 1 / 60);
     assert.ok(Math.abs(car.x) > 11 || Math.abs(car.z + 40) > 11, `${car.x}, ${car.z}`);
   }
 });

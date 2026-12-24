@@ -11,8 +11,6 @@ export const ROAD = 7; // half its width
 export const PAVEMENT = 3;
 export const COLUMNS = 6;
 export const ROWS = 5;
-/* Half the width of the round base under an object. */
-export const BASE = 8.6;
 /* The traffic keeps right, and so does the line to follow. */
 const LANE = 3.2;
 const CORNER = 7;
@@ -105,6 +103,9 @@ function plan() {
 /* The white line on the road from the first stop to the last, the distance along it at each point, and where each object stands. */
 export const { line, far, places } = plan();
 export const start = { ...line[0], heading: 0 };
+
+/* The ground that belongs to each object, between its pavements. No car gets onto it. */
+export const plots: Box[] = stops.map(({ cell: [column, row] }) => ({ ...centre(column, row), w: BLOCK - 2 * (ROAD + PAVEMENT), d: BLOCK - 2 * (ROAD + PAVEMENT), h: 0 }));
 
 /* ---- Buildings ---- */
 

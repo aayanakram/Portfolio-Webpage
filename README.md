@@ -16,7 +16,7 @@ Open [http://localhost:3000](http://localhost:3000). `npm run build` and then `n
 ## Host it
 
 - `wrangler.jsonc` has the settings, `worker/index.ts` answers `/api/focus`, and everything else is a file from `out/`.
-- [city.aayan.ca](https://city.aayan.ca) is the page `/city` of the same site. Cloudflare adds that address on the first deployment that has it in `routes`. The story and its order are in `lib/city/story.ts`, and the streets follow from it.
+- [city.aayan.ca](https://city.aayan.ca) is the page `/city` of the same site. Cloudflare adds that address on the first deployment that has it in `routes`. The story and its order are in `lib/city/story.ts`, and the streets follow from it. Each object stands in a place of its own, such as a machine hall or a radar station: `lib/city/sites.ts` lays those out, with the parts from `yard.ts`, and `plot.ts` draws them. The letters of the signs are outlines in `letters.ts`, which has the capital letters and `c` only.
 - Build command `npm run build`, deploy command `npm run deploy`.
 - The first deployment creates the database for the focus hours. They are recorded once the secret `FOCUS_KEY` is set in Cloudflare. Keep it out of this repository.
 - `/hours` is a page for the owner, linked from nowhere: with the `FOCUS_KEY` as its password it corrects the focus time of a day (table `focus_fixes`).

@@ -101,6 +101,8 @@ export type Shared = {
   reveal: { value: number };
   /* Object radius in mm, so noise and patterns keep their real size. */
   radius: { value: number };
+  /* How much of its light the object gets, for a place that has no power yet. */
+  power: { value: number };
 };
 
 /* Only bright reflections stay, without their colour. Sides that face away get a little light, or they would vanish against a black page. */
@@ -120,6 +122,7 @@ function build(name: string, shared: Shared, hot: boolean) {
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms) => {
     shader.uniforms.uReveal = shared.reveal;
     shader.uniforms.uRadius = shared.radius;
+    shader.uniforms.uPower = shared.power;
     shader.uniforms.uPitch = { value: 1 / size };
     shader.uniforms.uEdge = { value: new Color(SPARK) };
     shader.vertexShader = shader.vertexShader
@@ -130,7 +133,7 @@ function build(name: string, shared: Shared, hot: boolean) {
         "#include <common>",
         `#include <common>
         varying vec3 vMm; varying vec3 vFace;
-        uniform float uReveal; uniform float uRadius; uniform float uPitch; uniform vec3 uEdge;
+        uniform float uReveal; uniform float uRadius; uniform float uPower; uniform float uPitch; uniform vec3 uEdge;
         float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
         float noise(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
           return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
@@ -158,7 +161,7 @@ function build(name: string, shared: Shared, hot: boolean) {
       .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += uEdge * condense * 3.0;" +
           /* The part under the pointer glows most along its edges, so its surface can still be read. */
           (hot ? "\ntotalEmissiveRadiance += vec3(1.0, 0.52, 0.16) * pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.0) * 1.5;" : ""))
-      .replace("#include <opaque_fragment>", `${black ? BLACK : ""}\n#include <opaque_fragment>`);
+      .replace("#include <opaque_fragment>", `${black ? BLACK : ""}\noutgoingLight *= uPower;\n#include <opaque_fragment>`);
   };
   material.customProgramCacheKey = () => `accelerator-${pattern ?? "plain"}${black ? "-black" : ""}${hot ? "-hot" : ""}`;
   return material;
@@ -170,7 +173,7 @@ export class MaterialSet {
   private readonly made = new Map<string, MeshPhysicalMaterial>();
 
   constructor(radius: number) {
-    this.shared = { reveal: { value: 1 }, radius: { value: radius } };
+    this.shared = { reveal: { value: 1 }, radius: { value: radius }, power: { value: 1 } };
   }
 
   get(name: string, hot = false) {

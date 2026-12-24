@@ -74,8 +74,11 @@ export function City() {
   const host = useRef<HTMLDivElement>(null);
   const game = useRef<Game>(null);
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
-  const [news, setNews] = useState<News>({ phase: "title", next: 0, here: false });
+  const [news, setNews] = useState<News>({ phase: "title", next: 0, here: false, gaze: "road", at: null });
   const [asked, setAsked] = useState<string | null>(null);
+  /* The window about a place opens when the car gets there and goes when the car leaves. Closed by hand, it stays closed. */
+  const at = useRef<string | null>(null);
+  const closed = useRef(new Set<string>());
   /* Nobody needs to be told twice how to read about an object. */
   const [knows, setKnows] = useState(false);
   const [parted, setParted] = useState(false);
@@ -91,7 +94,14 @@ export function City() {
         game.current = new Game(host.current, {
           calm: media("(prefers-reduced-motion: reduce)"),
           light: media(LIGHT),
-          onNews: setNews,
+          onNews: (now) => {
+            setNews(now);
+            const left = at.current;
+            if (now.at === left) return;
+            at.current = now.at;
+            if (now.at && !closed.current.has(now.at)) setAsked(now.at);
+            else setAsked((open) => (open === left ? null : open));
+          },
           onReady: () => setState("ready"),
           onAsk: (id) => {
             setAsked(id);
@@ -109,13 +119,17 @@ export function City() {
     };
   }, []);
 
+  const close = () => {
+    if (asked) closed.current.add(asked);
+    setAsked(null);
+  };
   useEffect(() => {
-    const close = (event: KeyboardEvent) => event.key === "Escape" && setAsked(null);
-    window.addEventListener("keydown", close);
-    return () => window.removeEventListener("keydown", close);
-  }, []);
+    const press = (event: KeyboardEvent) => event.key === "Escape" && close();
+    window.addEventListener("keydown", press);
+    return () => window.removeEventListener("keydown", press);
+  });
 
-  const { phase, next, here } = news;
+  const { phase, next, here, gaze } = news;
   const before = stops[next - 1];
   const stop = stops[next];
 
@@ -157,10 +171,10 @@ export function City() {
                 <>
                   {before && <p className="city-done">{before.done}</p>}
                   <p>{stop.goal}</p>
-                  {here && (
+                  {here && gaze !== "turning" && (
                     <button type="button" className="button button-main" onClick={() => game.current?.act()}>
                       {!touch && <kbd>E</kbd>}
-                      {stop.act}
+                      {gaze === "object" ? stop.act : "Look at it"}
                     </button>
                   )}
                   {next > 0 && !knows && !here && <p className="city-keys">{touch ? "Tap" : "Right-click"} any object to read about it.</p>}
@@ -202,7 +216,7 @@ export function City() {
               }}
             />
           )}
-          {asked && phase !== "title" && <Blurb key={asked} id={asked} onClose={() => setAsked(null)} />}
+          {asked && phase !== "title" && <Blurb key={asked} id={asked} onClose={close} />}
           {phase !== "title" && phase !== "flight" && !asked && (
             <button type="button" className="city-car" onClick={() => setAsked(CAR)}>
               About the car

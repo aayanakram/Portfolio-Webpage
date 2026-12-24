@@ -15,10 +15,8 @@ const GIRTH = 1.7;
 /* The edge of the city, beyond the outer streets. */
 const VERGE = ROAD + 2;
 
-export type Solids = { boxes: Box[]; rounds: (Point & { radius: number })[] };
-
 /* Where a circle has to move to, to be clear of everything, with the direction it was pushed in. */
-function clear(at: Point, { boxes, rounds }: Solids) {
+function clear(at: Point, boxes: Box[]) {
   let { x, z } = at;
   const push = { x: 0, z: 0 };
   const move = (dx: number, dz: number) => {
@@ -37,18 +35,12 @@ function clear(at: Point, { boxes, rounds }: Solids) {
     else if (hw - Math.abs(dx) < hd - Math.abs(dz)) move(Math.sign(dx || 1) * (hw - Math.abs(dx) + GIRTH), 0);
     else move(0, Math.sign(dz || 1) * (hd - Math.abs(dz) + GIRTH));
   }
-  for (const round of rounds) {
-    const [dx, dz] = [x - round.x, z - round.z];
-    const away = Math.hypot(dx, dz) || 0.01;
-    const room = round.radius + GIRTH;
-    if (away < room) move((dx / away) * (room - away), (dz / away) * (room - away));
-  }
   const [cx, cz] = [Math.min(COLUMNS * BLOCK + VERGE, Math.max(-VERGE, x)), Math.min(VERGE, Math.max(-ROWS * BLOCK - VERGE, z))];
   move(cx - x, cz - z);
   return { x, z, push };
 }
 
-export function drive(car: Car, { go, turn }: Input, solids: Solids, dt: number) {
+export function drive(car: Car, { go, turn }: Input, solids: Box[], dt: number) {
   const against = go !== 0 && car.speed !== 0 && Math.sign(go) !== Math.sign(car.speed);
   if (against) car.speed += Math.sign(go) * Math.min(Math.abs(car.speed), BRAKES * Math.abs(go) * dt);
   else if (go) {

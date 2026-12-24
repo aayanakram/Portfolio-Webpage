@@ -63,10 +63,12 @@ html:has(.city) { overflow: hidden; background: #070b16; color-scheme: dark; }
 @media (max-aspect-ratio: 1/1) {
   .city-title { top: auto; bottom: max(2rem, env(safe-area-inset-bottom)); translate: none; }
   .city-title::before { inset: -5rem -4rem -4rem; background: linear-gradient(transparent, rgb(4 7 14 / 0.88) 30%); }
-  .city-blurb { right: 0.75rem; bottom: 0.75rem; left: 0.75rem; width: auto; max-height: 60%; }
+  /* Under the words of a phone and above its stick, or over the words at the bottom of a narrow window. */
+  .city-blurb { top: 3.25rem; right: 0.75rem; bottom: auto; left: 0.75rem; width: auto; max-height: 45%; }
 }
+@media (pointer: coarse) and (max-aspect-ratio: 1/1) { .city-blurb { top: auto; bottom: calc(max(1.5rem, env(safe-area-inset-bottom)) + 8.75rem); max-height: 38%; padding: 1.125rem; } }
 /* A small wide screen has less room for the shade. */
 @media (max-height: 30rem) and (min-aspect-ratio: 1/1) { .city-title { gap: 0.875rem; } .city-title::before { inset-inline-end: -5rem; } }
 /* On a phone held sideways the stick keeps clear of the words. */
-@media (pointer: coarse) and (min-aspect-ratio: 1/1) { .city-stick { left: auto; right: 2rem; translate: none; } .city-blurb { right: auto; left: 1.25rem; } }
+@media (pointer: coarse) and (min-aspect-ratio: 1/1) { .city-stick { left: auto; right: 2rem; translate: none; } .city-blurb { right: auto; left: var(--side); } .city[data-asked] :is(.city-story, .city-count) { left: calc(var(--side) + max(30vw, 20rem) + 1.5rem); width: auto; right: var(--side); } }
 @media (prefers-reduced-motion: reduce) { .city-blurb { animation: none; } }

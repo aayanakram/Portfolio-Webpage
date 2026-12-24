@@ -26,9 +26,10 @@ import { Pace } from "../accelerator/pace.ts";
 import { studioLights, studioReflections } from "../accelerator/studio.ts";
 import { TONES } from "../accelerator/tone.ts";
 import { Blazer } from "./blazer.ts";
-import { type Car, drive, type Input, type Solids } from "./drive.ts";
-import { Exhibit, STAND } from "./exhibit.ts";
-import { BASE, BLOCK, buildings, COLUMNS, HILL, line, places, ROWS, start } from "./map.ts";
+import { type Car, drive, type Input } from "./drive.ts";
+import { Exhibit } from "./exhibit.ts";
+import { BLOCK, type Box, buildings, COLUMNS, HILL, line, type Place, places, plots, ROWS, start } from "./map.ts";
+import { DECK } from "./sites.ts";
 import { CAR, stops } from "./story.ts";
 import { FOG, light, NIGHT, person, town, Trail } from "./town.ts";
 
@@ -39,6 +40,10 @@ export type News = {
   next: number;
   /* The car is there, or in the flight the drone. */
   here: boolean;
+  /* Where the camera looks: behind the car, on its way to the object beside it, or at that object. */
+  gaze: "road" | "turning" | "object";
+  /* The entry whose place the car reached last, until the car leaves it or the drone does. */
+  at: string | null;
 };
 
 export type GameOptions = {
@@ -54,9 +59,12 @@ export type GameOptions = {
 
 /* How much the camera sees from its top to its bottom, in degrees. */
 const VIEW = 50;
-/* How near the car has to be, and how slow for the camera to turn to the object. */
+/* How near the car has to be to look at the object. */
 const NEAR = 15;
-const SLOW = 6;
+/* How far the camera has turned to it, of 1, when it can be started. */
+const SEEN = 0.94;
+/* Also anywhere this near to the object, so that the pavement in front of it counts. */
+const BESIDE = 24;
 /* How far the power reaches from each object, and how fast it gets there, in metres and metres per second. */
 const REACH = 105;
 const SPREAD = 34;
@@ -80,8 +88,12 @@ export class Game {
   private readonly lights: Group;
   private readonly reflections: Texture;
   private readonly pace: Pace;
-  private readonly solids: Solids = { boxes: buildings(), rounds: places.map(({ x, z }) => ({ x, z, radius: BASE - 0.4 })) };
+  private readonly houses = buildings();
+  /* What stops the car. */
+  private readonly solids = [...this.houses, ...plots];
   private readonly exhibits = stops.map((stop, i) => new Exhibit(stop.id, stop.model ?? entries.find(({ id }) => id === stop.id)!.model, places[i]));
+  /* What the camera must not end up behind: also the large buildings on the plots. */
+  private readonly walls = [...this.houses, ...this.exhibits.flatMap(({ site, place }) => site.yard.walls.map((wall) => around(wall, place)))];
   private readonly blazer = new Blazer();
   private readonly trail = new Trail();
   private readonly missing = person();
@@ -93,6 +105,12 @@ export class Game {
   private phase: Phase = "title";
   private next = 0;
   private here = false;
+  private at: Exhibit | null = null;
+  private gaze: News["gaze"] = "road";
+  /* The object that the visitor asked to look at, until the car drives on. */
+  private looking: Exhibit | null = null;
+  /* A key that was held when they asked does not count as driving on. */
+  private held = false;
   private time = 0;
   /* Seconds since the last object was started, and since the flight began. */
   private since = Infinity;
@@ -124,12 +142,13 @@ export class Game {
     this.scene.environment = this.reflections = studioReflections(this.renderer, tone);
     this.scene.environmentIntensity = tone.reflection;
     this.lights = studioLights(tone);
-    this.scene.add(this.lights, town(this.solids.boxes), this.trail.mesh, this.blazer.group, ...this.exhibits.map(({ group }) => group), this.missing.group);
+    this.scene.add(this.lights, town(this.houses), this.trail.mesh, this.blazer.group, ...this.exhibits.map(({ group }) => group), this.missing.group);
     this.search = searchlight();
     this.scene.add(this.search.cone, this.search.frame);
     /* A new visit begins in the dark, also if the page kept the last one. */
     for (const wave of light.uWave.value) wave.z = 0;
     light.uGlow.value = 0;
+    light.uFine.value = 1;
     this.heading = this.car.heading;
 
     host.prepend(this.canvas);
@@ -255,7 +274,7 @@ export class Game {
     const { left, top, width, height } = this.canvas.getBoundingClientRect();
     this.ray.setFromCamera(new Vector2(((clientX - left) / width) * 2 - 1, 1 - ((clientY - top) / height) * 2), this.camera);
     let best: Exhibit | Blazer | null = null;
-    let away = this.wall(this.ray.ray.origin, this.ray.ray.direction, 400);
+    let away = this.wall(this.houses, this.ray.ray.origin, this.ray.ray.direction, 400);
     const car = this.ray.ray.distanceToPoint(this.blazer.group.position.clone().setY(0.8)) < 1.6 ? this.eye.distanceTo(this.blazer.group.position) : Infinity;
     if (car < away) [best, away] = [this.blazer, car];
     for (const exhibit of this.exhibits) {
@@ -266,9 +285,9 @@ export class Game {
   }
 
   /* How far one can see in a direction before a building is in the way, up to `most`. */
-  private wall({ x, y, z }: Vector3, way: Vector3, most: number) {
+  private wall(boxes: Box[], { x, y, z }: Vector3, way: Vector3, most: number) {
     let nearest = most;
-    for (const box of this.solids.boxes) {
+    for (const box of boxes) {
       let [enter, leave] = [0, nearest];
       const cut = (from: number, step: number, low: number, high: number) => {
         if (Math.abs(step) < 1e-9) {
@@ -293,11 +312,18 @@ export class Game {
     this.report();
   }
 
-  /* Starts the object that the line leads to, or works the one beside the car again. */
+  /* First looks at the object beside the car. Then starts it if the line leads to it, or works it again. */
   act() {
     if (this.phase !== "drive" && this.phase !== "end") return;
     const beside = this.exhibits.find((exhibit) => this.beside(exhibit));
     if (!beside?.ready) return;
+    if (this.looking !== beside) {
+      this.looking = beside;
+      this.held = true;
+      return;
+    }
+    /* Not before the camera shows it, or its start would be missed. */
+    if (this.gaze !== "object") return;
     if (beside.running) return beside.play(null);
     if (this.phase === "end" || beside !== this.exhibits[this.next]) return;
     beside.start();
@@ -306,6 +332,8 @@ export class Game {
     this.here = false;
     if (this.next === stops.length) {
       this.phase = "flight";
+      this.at = this.looking = null;
+      this.gaze = "road";
       this.flown = 0;
       this.keys.clear();
     }
@@ -323,15 +351,16 @@ export class Game {
     const from = Math.min(best, line.length - 2);
     const [a, b] = [line[from], line[from + 1]];
     Object.assign(this.car, { x: a.x, z: a.z, heading: Math.atan2(b.x - a.x, -(b.z - a.z)), speed: 0, steer: 0 });
+    this.looking = null;
     this.settled = false;
   }
 
   private beside({ place }: Exhibit) {
-    return Math.hypot(this.car.x - place.halt.x, this.car.z - place.halt.z) < NEAR || Math.hypot(this.car.x - place.x, this.car.z - place.z) < BASE + 7;
+    return Math.hypot(this.car.x - place.halt.x, this.car.z - place.halt.z) < NEAR || Math.hypot(this.car.x - place.x, this.car.z - place.z) < BESIDE;
   }
 
   private report() {
-    this.options.onNews({ phase: this.phase, next: this.next, here: this.here });
+    this.options.onNews({ phase: this.phase, next: this.next, here: this.here, gaze: this.gaze, at: this.at?.id ?? null });
   }
 
   /* ---- Every frame ---- */
@@ -344,6 +373,7 @@ export class Game {
     this.step(Math.min(0.05, passed));
     this.renderer.render(this.scene, this.camera);
     if (this.pace.frame(passed)) this.resize();
+    if (this.pace.spent) light.uFine.value = 0;
   };
 
   private step(dt: number) {
@@ -357,13 +387,23 @@ export class Game {
     input.turn = MathUtils.clamp(input.turn, -1, 1);
     const driving = this.phase === "drive" || this.phase === "end";
     if (!driving) input.go = input.turn = 0;
+    if (!input.go) this.held = false;
+    if ((input.go && !this.held) || (this.looking && !this.beside(this.looking))) this.looking = null;
+    if (this.looking) {
+      input.go = input.turn = 0;
+      car.speed *= Math.exp(-3 * dt);
+    }
     drive(car, input, this.solids, dt);
     this.blazer.tick(car, input.go < 0 && car.speed > 0, dt, options.calm);
     light.uCar.value.set(car.x, car.z, Math.sin(car.heading), -Math.cos(car.heading));
 
     const here = this.phase === "drive" && this.beside(this.exhibits[this.next]) && this.exhibits[this.next].ready;
-    if (here !== this.here && this.phase !== "flight") {
+    const at = here ? this.exhibits[this.next] : this.at && this.beside(this.at) ? this.at : null;
+    const gaze = !this.looking ? "road" : this.shown === this.looking && this.regard > SEEN ? "object" : "turning";
+    if ((here !== this.here || at !== this.at || gaze !== this.gaze) && this.phase !== "flight") {
       this.here = here;
+      this.gaze = gaze;
+      this.at = at;
       this.report();
     }
 
@@ -375,7 +415,7 @@ export class Game {
       if (exhibit.running) wave.z = options.calm ? most : Math.min(most, wave.z + SPREAD * dt);
       lit += exhibit.running ? 1 : 0;
       const away = Math.hypot(exhibit.place.x - this.eye.x, exhibit.place.z - this.eye.z);
-      exhibit.group.visible = away < 230;
+      exhibit.mount.visible = away < 230;
       exhibit.tick(this.time, dt, away < 150, i === this.next, options.calm);
     });
     light.uGlow.value += (lit / stops.length - light.uGlow.value) * Math.min(1, dt);
@@ -399,7 +439,7 @@ export class Game {
     const go = MathUtils.smootherstep(t, FLIGHT.lift, FLIGHT.there);
     const up = MathUtils.smoothstep(t, 0.6, FLIGHT.lift + 1.4);
     const [wx, wz] = [MathUtils.lerp(x, HILL.x, go), MathUtils.lerp(z, HILL.z + 2.5, go)];
-    const wy = STAND + 30 * up - (30 - HILL.height - 7) * MathUtils.smoothstep(go, 0.55, 1);
+    const wy = DECK + 30 * up - (30 - HILL.height - 7) * MathUtils.smoothstep(go, 0.55, 1);
     /* Its base is turned, so the way there is turned back. */
     const { group, mount } = drone;
     mount.position.set(wx - x, wy, wz - z).applyAxisAngle(new Vector3(0, 1, 0), -group.rotation.y);
@@ -427,10 +467,11 @@ export class Game {
     if (t < FLIGHT.end) return;
     /* Everything is as it was, with the lights on, and the visitor can go on driving. */
     this.phase = "end";
-    mount.position.set(0, STAND, 0);
+    this.looking = drone;
+    mount.position.set(0, DECK, 0);
     mount.scale.setScalar(1);
     mount.rotation.x = 0;
-    drone.middle.set(x, STAND + 2, z);
+    drone.middle.set(x, DECK + 2, z);
     cone.visible = frame.visible = false;
     this.report();
   }
@@ -475,21 +516,20 @@ export class Game {
       const far = 11.5;
       const target = new Vector3(car.x, 1.6, car.z);
       const away = new Vector3(-Math.sin(turn) * Math.cos(lift), Math.sin(lift), Math.cos(turn) * Math.cos(lift));
-      wantEye.copy(target).addScaledVector(away, Math.max(2.5, this.wall(target, away, far + 1) - 1));
+      wantEye.copy(target).addScaledVector(away, Math.max(2.5, this.wall(this.walls, target, away, far + 1) - 1));
       wantAim.set(car.x + Math.sin(turn) * 7, 1.9 - look.lift * 2, car.z - Math.cos(turn) * 7);
 
-      /* Beside an object the camera looks at it from across the street. It goes back when the car drives on. */
-      const beside = this.exhibits.find((exhibit) => this.beside(exhibit));
-      const wanted = beside && !input.go && Math.abs(car.speed) < SLOW ? 1 : 0;
-      this.regard += (wanted - this.regard) * Math.min(1, dt * (wanted ? 1.8 : 3));
-      if (beside) this.shown = beside;
+      /* An object is looked at from across the street. The camera goes back when the car drives on. */
+      const wanted = this.looking ? 1 : 0;
+      this.regard += (wanted - this.regard) * Math.min(1, dt * (wanted ? 2.6 : 3));
+      if (this.looking) this.shown = this.looking;
       if (this.shown && this.regard > 0.002) {
-        const { place, middle } = this.shown;
+        const { place, aim: seen } = this.shown;
         /* A little to one side, or the lamp in the middle of the street would be in the way. */
         const angle = Math.atan2(place.out.x, place.out.z) + 0.2 + look.turn;
         const share = MathUtils.smoothstep(this.regard, 0, 1);
         wantEye.lerp(new Vector3(place.x + Math.sin(angle) * 31, 6.4 + look.lift * 18, place.z + Math.cos(angle) * 31), share);
-        wantAim.lerp(new Vector3(middle.x, Math.max(4.4, middle.y * 0.9), middle.z), share);
+        wantAim.lerp(seen, share);
       }
       /* A district has its lights back. */
       const rising = COMPLETE.includes(this.next - 1) && this.since > 1.6 && this.since < RISE + 1.6 && !input.go && !this.options.calm;
@@ -550,6 +590,12 @@ export class Game {
     this.renderer.forceContextLoss();
     this.canvas.remove();
   }
+}
+
+/* A box on a plot, as it lies in the city. Plots only ever turn by right angles. */
+function around({ x, z, w, d, h }: Box, { x: px, z: pz, out }: Place): Box {
+  const across = out.x !== 0;
+  return { x: px + out.z * x + out.x * z, z: pz - out.x * x + out.z * z, w: across ? d : w, d: across ? w : d, h };
 }
 
 /* The drone's light, and the frame that it draws round what it recognises. */
