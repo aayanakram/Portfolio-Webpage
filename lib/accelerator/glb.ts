@@ -25,7 +25,9 @@ const SHORT = 5123;
  * with meshopt. Reading just that takes far less code than three's own loader.
  */
 export async function readModel(url: string): Promise<ModelFile> {
-  const response = await fetch(url);
+  let response = await fetch(url);
+  /* "Not found" may be what the browser kept from a minute in which the site was being replaced (lib/mend.ts). */
+  if (!response.ok) response = await fetch(url, { cache: "reload" });
   if (!response.ok) throw new Error(`${url}: ${response.status}`);
   let file = await response.arrayBuffer();
   /* Some servers unzip such a file themselves. */
