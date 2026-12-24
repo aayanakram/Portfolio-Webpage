@@ -18,10 +18,8 @@ export type StageOptions = {
   /* The part of the page beside which the ring stays, and the box in it that gives the ring its place and size. Its first child is as tall as the screen. */
   beside: HTMLElement;
   lens: HTMLElement;
-  /* The slides that show an object inside the ring: one each for the main entries, in order, then one for all the others. */
-  slides: { element: HTMLElement; models: string[] }[];
-  /* Which of the last slide's objects is chosen. */
-  picked(): string;
+  /* The slides that show an object inside the ring: one each for the main entries, in order, then those with several, of which `picked` says which is chosen. */
+  slides: { element: HTMLElement; models: string[]; picked?(): string }[];
   /* Reduced motion: nothing moves by itself, and objects change at once. */
   calm: boolean;
   /* Phones and other small devices get fewer particles and pixels. */
@@ -40,8 +38,8 @@ export type StageOptions = {
 type Show = {
   model: string;
   slide: HTMLElement;
-  /* One of several on its slide. */
-  choice: boolean;
+  /* Which one is chosen, if there are several on its slide. */
+  picked?(): string;
   /* 0 not there to 1 solid. */
   form: number;
   held: { model: ObjectModel; dress: Dress } | null;
@@ -136,8 +134,8 @@ export class Stage {
 
     this.lights = studioLights(tone);
     this.scene.add(this.lights);
-    this.shows = options.slides.flatMap(({ element, models }) =>
-      models.map((model) => ({ model, slide: element, choice: models.length > 1, form: 0, held: null, failed: false, asked: false, seen: false }))
+    this.shows = options.slides.flatMap(({ element, models, picked }) =>
+      models.map((model) => ({ model, slide: element, picked, form: 0, held: null, failed: false, asked: false, seen: false }))
     );
 
     const { signal } = this.stop;
@@ -244,10 +242,9 @@ export class Stage {
   private stock() {
     const open = this.place >= OPENING_END;
     if (this.loading >= (open ? 2 : 1) || !this.scene.environment) return;
-    const { picked } = this.options;
     const wants = (show: Show) => !show.held && !show.failed && !show.asked;
     const inside = open && this.besideLast();
-    const next = this.shows.find((show) => wants(show) && !show.choice) ?? (inside ? (this.shows.find((show) => wants(show) && show.model === picked()) ?? this.shows.find(wants)) : undefined);
+    const next = this.shows.find((show) => wants(show) && !show.picked) ?? (inside ? (this.shows.find((show) => wants(show) && show.model === show.picked?.()) ?? this.shows.find(wants)) : undefined);
     if (!next) return;
     this.loading++;
     next.asked = true;
@@ -273,7 +270,7 @@ export class Stage {
       .finally(() => this.loading--);
   }
 
-  /* Whether the ring stays beside the last slide too. On a narrow screen there is no room for it. */
+  /* Whether the ring stays beside the slides with several objects too. On a narrow screen there is no room for it. */
   private besideLast() {
     const { beside, slides } = this.options;
     return beside.getBoundingClientRect().bottom >= slides[slides.length - 1].element.getBoundingClientRect().bottom - 1;
@@ -315,11 +312,11 @@ export class Stage {
 
   /* Draws one frame. Returns false if there was nothing to draw. */
   private draw(dt: number) {
-    const { calm, picked } = this.options;
+    const { calm, slides } = this.options;
     const { place } = this;
     const state = openingAt(place);
     /* The bare ring, and everything when there is to be no motion, is drawn again only after a change. */
-    const seen = `${place} ${this.shows.filter((show) => show.held).length} ${this.width} ${this.height} ${this.pace.ratio} ${Math.round(window.scrollY)} ${picked()}`;
+    const seen = `${place} ${this.shows.filter((show) => show.held).length} ${this.width} ${this.height} ${this.pace.ratio} ${Math.round(window.scrollY)} ${slides.map(({ picked }) => picked?.()).join(" ")}`;
     if ((calm || place === 0) && seen === this.seen) return false;
     this.seen = seen;
 
@@ -351,11 +348,11 @@ export class Stage {
 
   /* One object gives way before the next takes its place. */
   private shape(place: number, form: number, dt: number) {
-    const { calm, picked } = this.options;
+    const { calm } = this.options;
     const [first] = this.shows;
     const colliding = place < OPENING_END;
     for (const show of this.shows) {
-      const wanted = colliding && show === first ? form : colliding ? 0 : show.choice && show.model !== picked() ? 0 : MathUtils.smoothstep(this.near(show.slide), 0.52, 0.97);
+      const wanted = colliding && show === first ? form : colliding ? 0 : show.picked && show.model !== show.picked() ? 0 : MathUtils.smoothstep(this.near(show.slide), 0.52, 0.97);
       const free = this.shows.every((other) => other === show || other.form < 0.02);
       const most = show.held ? (free ? 1 : show.form) : show === first && colliding && !show.failed ? HOLD : 0;
       const gap = Math.min(most, wanted) - show.form;

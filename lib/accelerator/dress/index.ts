@@ -1,6 +1,7 @@
 import type { Mesh } from "three";
 import type { ObjectModel, Part } from "../model.ts";
 import { adder } from "./adder.ts";
+import { basketball } from "./basketball.ts";
 import { bionic } from "./bionic.ts";
 import { board } from "./board.ts";
 import { box } from "./box.ts";
@@ -8,6 +9,7 @@ import { car } from "./car.ts";
 import { drone } from "./drone.ts";
 import { factory } from "./factory.ts";
 import { macbook } from "./macbook.ts";
+import { mobile } from "./mobile.ts";
 import { motor } from "./motor.ts";
 import { remote } from "./remote.ts";
 import { satellite } from "./satellite.ts";
@@ -54,6 +56,7 @@ export type Dress = {
 /* Wires, lights and motion that are not part of the exported model. */
 const dressers: Record<string, (model: ObjectModel) => Dress> = {
   adder,
+  basketball,
   bionic,
   board,
   box,
@@ -61,6 +64,7 @@ const dressers: Record<string, (model: ObjectModel) => Dress> = {
   drone,
   factory,
   macbook,
+  mobile,
   motor,
   remote,
   satellite,

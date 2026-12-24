@@ -6,6 +6,7 @@ import { Lens } from "@/components/Lens";
 import { Navbar } from "@/components/Navbar";
 import { Opening } from "@/components/Opening";
 import { Others } from "@/components/Others";
+import { Outside } from "@/components/Outside";
 import { mainEntries } from "@/data/entries";
 import { site } from "@/data/site";
 
@@ -24,6 +25,7 @@ export default function Home() {
             ))}
           </div>
           <Others />
+          <Outside />
         </div>
         <Closing />
       </main>
