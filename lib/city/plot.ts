@@ -97,10 +97,6 @@ const FRAGMENT = `varying vec3 vAt; varying vec3 vNormal; varying vec2 vUv; vary
       float n_ = hash(cell + floor(uHome.xy) + vGlow.x * 13.0);
       vec3 inside = uFine > 0.5 ? room(vUv - cell * vRoom.xy, into, vec3(vRoom.xy, 5.0), color, n_) : color * 0.52;
       shown = MOON * 0.02 + inside * glow * on * mix(0.45, 1.0, uAwake) * (0.7 + 0.5 * n_) * 1.35 + around(reflect(look, n), 0.04, on) * fresnel(facing, 0.07) * 1.3;
-    } else if (${is("water")}) {
-      float ripple = 0.5 + 0.5 * sin(vAt.x * 0.7 + 1.9 * sin(vAt.z * 0.55 + uTime * 0.5) + 1.3 * sin(vAt.x * 0.31 - vAt.z * 0.9 + uTime * 0.3));
-      vec3 wave = normalize(vec3(0.05 * (noise(vAt.xz * 1.7 + uTime * 0.4) - 0.5), 1.0, 0.05 * (noise(vAt.zx * 1.7 - uTime * 0.35) - 0.5)));
-      shown = shown * 0.25 + around(reflect(look, wave), 0.4, on) * fresnel(max(0.0, -dot(look, wave)), 0.05) * 1.5 + MOON * 0.02 * ripple * ripple + vec3(0.35, 0.42, 0.55) * level * 0.10 * ripple * ripple;
     } else if (${is("leds")}) {
       vec2 cell = floor(vUv);
       vec2 f = abs(fract(vUv) - 0.5);

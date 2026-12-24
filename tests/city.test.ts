@@ -4,14 +4,14 @@ import { entries } from "../data/entries.ts";
 import { drive, follow, slices } from "../lib/city/drive.ts";
 import { BLOCK, buildings, far, line, places, plots, ROAD, start } from "../lib/city/map.ts";
 import { siteOf } from "../lib/city/sites.ts";
-import { CAR, stops } from "../lib/city/story.ts";
+import { ABSENT, CAR, PICKUP, stops } from "../lib/city/story.ts";
 import { PLOT } from "../lib/city/yard.ts";
 
 const boxes = buildings();
 const solids = [...boxes, ...plots];
 
-test("every project and experience is in the city once", () => {
-  assert.deepEqual([CAR, ...stops.map(({ id }) => id)].sort(), entries.map(({ id }) => id).sort());
+test("every project and experience but the one under an NDA is in the city once", () => {
+  assert.deepEqual([CAR, ABSENT, ...stops.map(({ id }) => id)].sort(), entries.map(({ id }) => id).sort());
   assert.equal(new Set(stops.map(({ cell }) => cell.join())).size, stops.length);
 });
 
@@ -89,4 +89,12 @@ test("on a slow screen the city keeps its speed: the time since the last picture
 test("after a long pause the city does not jump ahead", () => {
   assert.ok(Math.abs(sum(slices(30)) - 0.25) < 1e-9);
   assert.deepEqual(slices(0), []);
+});
+
+test("the flight controller is picked up on the way to the drone, which needs it first", () => {
+  assert.equal(stops[PICKUP].id, "stm32-flight-controller");
+  assert.equal(PICKUP, stops.length - 2);
+  assert.ok(stops[stops.length - 1].before);
+  assert.deepEqual(stops.filter(({ before }) => before).map(({ id }) => id), ["autonomous-uav"]);
+  assert.ok(siteOf(stops[PICKUP].id).stand);
 });

@@ -16,7 +16,6 @@ import {
   MathUtils,
   Matrix4,
   Mesh,
-  MeshBasicMaterial,
   PlaneGeometry,
   QuadraticBezierCurve3,
   RedFormat,
@@ -29,7 +28,7 @@ import {
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { random as seeded } from "../accelerator/random.ts";
-import { BLOCK, type Box, COLUMNS, far, HILL, line, PAVEMENT, places, ROAD, ROWS } from "./map.ts";
+import { BLOCK, type Box, COLUMNS, far, line, PAVEMENT, places, ROAD, ROWS } from "./map.ts";
 
 /* A street lamp stands every so many metres, on alternate sides, and none in the middle of a block, where the objects are looked at from. */
 const LAMPS = 30;
@@ -57,6 +56,9 @@ export const light = {
   uWave: { value: places.map(({ x, z }) => new Vector3(x, z, 0)) },
   /* The car's place, and the direction it faces. */
   uCar: { value: new Vector4() },
+  /* The drone's lamp: where it is and how bright, and the direction in which it shines. */
+  uDrone: { value: new Vector4() },
+  uDroneWay: { value: new Vector3(0, -1, 0) },
   /* How much of the city has power, 0 to 1, for the glow over it. */
   uGlow: { value: 0 },
   uNight: { value: new Color(NIGHT) },
@@ -66,7 +68,7 @@ export const light = {
 };
 
 export const SHARED = `
-  uniform float uTime; uniform vec3 uWave[${places.length}]; uniform vec4 uCar; uniform float uGlow; uniform vec3 uNight; uniform sampler2D uNoise; uniform float uFine;
+  uniform float uTime; uniform vec3 uWave[${places.length}]; uniform vec4 uCar; uniform vec4 uDrone; uniform vec3 uDroneWay; uniform float uGlow; uniform vec3 uNight; uniform sampler2D uNoise; uniform float uFine;
   const vec3 LAMP = vec3(1.0, 0.70, 0.42);
   const vec3 MOON = vec3(0.50, 0.59, 0.86);
   /* Like smoothstep, but it may also run downwards, which GLSL leaves undefined. */
@@ -77,15 +79,23 @@ export const SHARED = `
     for (int i = 0; i < ${places.length}; i++) v = max(v, uWave[i].z - distance(p, uWave[i].xy));
     return ramp(0.0, 16.0, v);
   }
-  /* The headlights: two soft cones ahead of the car. */
+  /* The drone's lamp: one wide soft cone. */
+  float lamp(vec3 p) {
+    if (uDrone.w <= 0.0) return 0.0;
+    vec3 to = p - uDrone.xyz; float far = length(to);
+    float c = dot(to / far, uDroneWay);
+    return uDrone.w * (0.75 * ramp(0.86, 0.985, c) + 0.25 * ramp(0.62, 0.95, c)) * 60.0 / (60.0 + far * far);
+  }
+  /* The headlights: two soft cones ahead of the car. And the drone's lamp. */
   float beam(vec3 p) {
     vec2 d = p.xz - uCar.xy;
     float a = dot(d, uCar.zw);
     float s = dot(d, vec2(-uCar.w, uCar.z));
     float w = 0.55 + a * 0.2;
     float two = exp(-pow((s - 0.75) / w, 2.0)) + exp(-pow((s + 0.75) / w, 2.0));
-    return two * ramp(1.8, 5.0, a) * exp(-a * 0.042) * ramp(3.0 + a * 0.12, 0.0, p.y);
+    return two * ramp(1.8, 5.0, a) * exp(-a * 0.042) * ramp(3.0 + a * 0.12, 0.0, p.y) + lamp(p);
   }
+  #define MEADOW(p) (vec3(0.036, 0.050, 0.030) * (0.55 + 0.9 * noise((p) * 0.31)) * (0.7 + 0.6 * noise((p) * 2.3)))
   float noise(vec2 p) { return uFine > 0.5 ? texture2D(uNoise, p / 256.0).r : 0.5; }
   /* What a surface reflects: the night sky, the moon, and the glow of the streets along the horizon. */
   vec3 around(vec3 way, float rough, float on) {
@@ -178,7 +188,7 @@ function ground() {
         float near_ = ramp(60.0, 12.0, vFar);
         float worn = noise(p * 0.23) * 0.6 + noise(p * 0.9) * 0.4;
         float grain = mix(1.0, 0.86 + 0.28 * noise(p * 21.0), near_) * (0.86 + 0.28 * worn);
-        vec3 color = mix(vec3(0.026, 0.034, 0.042), vec3(0.085, 0.092, 0.112), inside);
+        vec3 color = mix(MEADOW(p), vec3(0.085, 0.092, 0.112), inside);
         /* Paving in slabs. */
         vec2 slab = abs(fract(p / 2.0) - 0.5) * 2.0;
         color *= (1.0 - 0.34 * edge(0.02, 1.0 - max(slab.x, slab.y)) * ramp(70.0, 20.0, vFar)  - 0.10 + 0.2 * hash(floor(p / 2.0))) * inside + 1.0 - inside;
@@ -447,31 +457,7 @@ export function halos(at: { x: number; y: number; z: number; size: number }[]) {
   return mesh;
 }
 
-/* ---- The hill, and the sky ---- */
-
-export const hillAt = (away: number) => HILL.height * (0.5 + 0.5 * Math.cos(Math.PI * Math.min(1, away / HILL.radius)));
-
-function hill() {
-  const geometry = new PlaneGeometry(HILL.radius * 2, HILL.radius * 2, 56, 56).rotateX(-Math.PI / 2);
-  const points = geometry.attributes.position as BufferAttribute;
-  for (let i = 0; i < points.count; i++) points.setY(i, hillAt(Math.hypot(points.getX(i), points.getZ(i))) - 0.05);
-  const material = new ShaderMaterial({
-    uniforms: light,
-    vertexShader: `varying vec3 vAt; varying float vFar;
-      void main() { vec4 at = modelMatrix * vec4(position, 1.0); vAt = at.xyz; vec4 seen = viewMatrix * at; vFar = -seen.z; gl_Position = projectionMatrix * seen; }`,
-    /* Height lines, as on a map. */
-    fragmentShader: `varying vec3 vAt; varying float vFar; ${SHARED}
-      void main() { float h = vAt.y / 1.5; float w = fwidth(h);
-        float ring = ramp(w * 1.4, 0.0, abs(fract(h + 0.5) - 0.5)) * ramp(0.1, 0.5, vAt.y);
-        vec3 color = vec3(0.026, 0.034, 0.042) * MOON * (0.55 + vAt.y * 0.03) + vec3(0.10, 0.13, 0.20) * ring;
-        gl_FragColor = vec4(haze(color, vFar), 1.0);
-        ${FINISH}
-      }`,
-  });
-  const mesh = new Mesh(geometry, material);
-  mesh.position.set(HILL.x, 0, HILL.z);
-  return mesh;
-}
+/* ---- The sky ---- */
 
 function sky() {
   const material = new ShaderMaterial({
@@ -544,29 +530,8 @@ export class Trail {
   }
 }
 
-/* A small figure on top of the hill, who waves. */
-export function person() {
-  const group = new Group();
-  const coat = new MeshBasicMaterial({ color: "#c08a5c" });
-  const skin = new MeshBasicMaterial({ color: "#d8c0ab" });
-  const dark = new MeshBasicMaterial({ color: "#26304c" });
-  const add = (mesh: Mesh, x: number, y: number) => {
-    mesh.position.set(x, y, 0);
-    group.add(mesh);
-    return mesh;
-  };
-  add(new Mesh(new CylinderGeometry(0.2, 0.26, 0.75, 14), coat), 0, 1.15);
-  add(new Mesh(new SphereGeometry(0.17, 16, 12), skin), 0, 1.72);
-  for (const x of [-0.11, 0.11]) add(new Mesh(new CylinderGeometry(0.09, 0.08, 0.8, 10), dark), x, 0.4);
-  const arm = (x: number) => add(new Mesh(new CylinderGeometry(0.065, 0.06, 0.66, 10).translate(0, 0.33, 0), coat), x, 1.42);
-  arm(-0.24).rotation.z = 2.9;
-  const wave = arm(0.24);
-  group.position.set(HILL.x, HILL.height, HILL.z);
-  return { group, wave: (time: number) => (wave.rotation.z = -0.35 + 0.35 * Math.sin(time * 7)) };
-}
-
 export function town(boxes: Box[]) {
   const group = new Group();
-  group.add(sky(), ground(), houses(boxes), streetLamps(), hill());
+  group.add(sky(), ground(), houses(boxes), streetLamps());
   return group;
 }
