@@ -1,4 +1,4 @@
-/* The GitHub mark, to the right of an entry's text. It opens the entry's source code. */
+/* The GitHub mark, beside an entry's text. It opens the entry's source code. */
 export function RepoLink({ href, title }: { href: string; title: string }) {
   return (
     <a className="repo-link" href={href} target="_blank" rel="noreferrer" aria-label={`Source code of ${title} on GitHub`}>
