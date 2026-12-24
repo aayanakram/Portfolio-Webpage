@@ -17,12 +17,14 @@ const CLOSE = 0.22;
  */
 export function layoutStops(blocks: Block[], screen: number, overlap: number, end: number) {
   const stops: number[] = [];
+  /* A window lower than twice the overlap moves on by half its height, so that every step gets somewhere. */
+  const step = Math.max(screen - overlap, screen / 2, 1);
   for (const { top, height, parts = [] } of blocks) {
     stops.push(top);
     const last = top + height - screen;
     for (let at = top; last - at > 1; ) {
       const cut = parts.find(({ end }) => end > at + screen + 1);
-      const next = cut && cut.at > at + 1 ? cut.at : at + screen - overlap;
+      const next = cut && cut.at > at + 1 ? cut.at : at + step;
       at = Math.min(next, last);
       stops.push(at);
     }

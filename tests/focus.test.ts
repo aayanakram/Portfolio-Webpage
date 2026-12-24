@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 import { history, zone } from "../data/focus.ts";
 import { answer, record, tabulate, type Store } from "../lib/focus/api.ts";
-import { finishedDays, summarize, type Fix, type FocusEvent, type History, type SavedDay } from "../lib/focus/hours.ts";
+import { finishedDays, summarize, type Fix, type FocusEvent, type History, type OldFix, type SavedDay } from "../lib/focus/hours.ts";
 
 /* The numbers are test data. They say nothing about anybody's hours. */
 
@@ -98,15 +98,44 @@ test("a missed night is made up for in the next one", () => {
   const first = save([], at("00:05"));
   assert.deepEqual(save([["open", "10:00"], ["close", "11:00"]], at("00:05", "2026-12-26"), first).map((d) => [d.day, d.minutes]), [["2026-12-22", 214], ["2026-12-23", 60], ["2026-12-24", 0], ["2026-12-25", 0]]);
 });
-test("a correction changes its day, the total and the average, and later sessions still come on top", () => {
+test("a correction kept as a difference changes its day, the total and the average, and later sessions still come on top", () => {
   const list: Step[] = [["open", "10:00"], ["close", "11:00"]];
-  const fixed = (fixes: Fix[], steps = list) => summarize(events(steps), NOW, SEED, TZ, [], fixes);
+  const fixed = (fixes: OldFix[], steps = list) => summarize(events(steps), NOW, SEED, TZ, [], fixes);
   assert.deepEqual([fixed([{ day: "2026-12-23", delta: 45 }]).days["2026-12-23"].min, fixed([{ day: "2026-12-23", delta: 45 }]).totalMin], [105, 528]);
   assert.equal(fixed([{ day: "2026-12-23", delta: 45 }], [...list, ["open", "15:00"], ["close", "15:30"]]).days["2026-12-23"].min, 135);
   assert.deepEqual([fixed([{ day: "2026-12-21", delta: 90 }]).days["2026-12-21"], fixed([{ day: "2026-12-21", delta: 90 }]).totalMin], [{ min: 90, level: 3 }, 573]);
   const none = fixed([{ day: "2026-12-20", delta: -117 }]);
   assert.deepEqual([none.days["2026-12-20"], none.totalMin], [undefined, 483 - 117]);
   assert.equal(fixed([{ day: "2026-12-23", delta: -500 }]).totalMin, 423);
+});
+test("a day is what the owner set it to, plus what is counted after that", () => {
+  const list: Step[] = [["open", "10:00"], ["close", "11:00"]];
+  const set: Fix = { day: "2026-12-23", minutes: 105, at: at("12:00") };
+  const shown = (steps: Step[]) => summarize(events(steps), NOW, SEED, TZ, [], [set]);
+  assert.deepEqual([shown(list).days["2026-12-23"].min, shown(list).totalMin], [105, 528]);
+  assert.equal(shown([...list, ["open", "15:00"], ["close", "15:30"]]).days["2026-12-23"].min, 135);
+});
+test("a corrected day stays what the owner set when the history behind it changes", () => {
+  const set: Fix = { day: "2026-12-22", minutes: 300, at: at("09:00") };
+  const other: History = { ...SEED, totalMin: 459, days: { ...SEED.days, "2026-12-22": 250 } };
+  for (const seed of [SEED, other]) assert.equal(summarize([], NOW, seed, TZ, [], [set]).days["2026-12-22"].min, 300);
+});
+test("the nightly saving keeps a corrected day, and it stays the same once its events are no longer read", () => {
+  const list: Step[] = [["open", "10:00"], ["close", "11:00"], ["open", "15:00"], ["close", "15:30"]];
+  const set: Fix[] = [{ day: "2026-12-23", minutes: 105, at: at("12:00") }];
+  const first = finishedDays(events(list), at("00:05", "2026-12-24"), SEED, TZ, [], set);
+  assert.deepEqual(first.at(-1), { day: "2026-12-23", minutes: 135, longest: 60 });
+  const second = finishedDays(events(list), at("00:05", "2026-12-25"), SEED, TZ, first, set);
+  assert.deepEqual(second[0], { day: "2026-12-23", minutes: 135, longest: 60 });
+  const third = finishedDays([], at("00:05", "2026-12-26"), SEED, TZ, second, set);
+  const kept = [...second.filter(({ day }) => day < third[0].day), ...third];
+  assert.equal(summarize([], at("12:00", "2026-12-26"), SEED, TZ, kept, set).days["2026-12-23"].min, 135);
+});
+test("a day corrected long after it was saved is what the owner set", () => {
+  const saved = finishedDays(events([["open", "10:00"], ["close", "11:00"]]), at("00:05", "2026-12-27"), SEED, TZ);
+  const set: Fix[] = [{ day: "2026-12-23", minutes: 100, at: at("12:00", "2026-12-27") }];
+  const shown = summarize([], at("13:00", "2026-12-27"), SEED, TZ, saved, set);
+  assert.deepEqual([shown.days["2026-12-23"].min, shown.totalMin], [100, 523]);
 });
 test("level edges match the legend", () => {
   const day = (min: number) => summarize([{ kind: "open", at: at("10:00") }, { kind: "close", at: at("10:00") + min * 60000 }], NOW, SEED, TZ).days["2026-12-23"].level;

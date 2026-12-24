@@ -38,6 +38,7 @@ export function HoursForm({ handle, first }: { handle: string; first: string | n
     try {
       const response = await fetch("/api/focus", { method: "POST", headers: { Authorization: `Bearer ${key}` }, body: JSON.stringify({ day, minutes }) });
       if (response.status === 401) return setState({ bad: true, text: "Wrong password. Nothing was changed." });
+      if (response.status === 429) return setState({ bad: true, text: "Too many wrong passwords. Wait ten minutes and try again. Nothing was changed." });
       if (!response.ok) throw new Error();
       setState({ text: `Saved. ${spell(day, { month: "long", day: "numeric" })} is now ${hm(minutes)}.` });
       setHours(await load());

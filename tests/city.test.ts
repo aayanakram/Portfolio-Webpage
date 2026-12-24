@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { entries } from "../data/entries.ts";
-import { drive, follow } from "../lib/city/drive.ts";
+import { drive, follow, slices } from "../lib/city/drive.ts";
 import { BLOCK, buildings, far, line, places, plots, ROAD, start } from "../lib/city/map.ts";
 import { siteOf } from "../lib/city/sites.ts";
 import { CAR, stops } from "../lib/city/story.ts";
@@ -75,4 +75,18 @@ test("walls stop the car, whichever way it hits them", () => {
     for (let i = 0; i < 300; i++) drive(car, { go: 1, turn: 0 }, [box], 1 / 60);
     assert.ok(Math.abs(car.x) > 11 || Math.abs(car.z + 40) > 11, `${car.x}, ${car.z}`);
   }
+});
+
+const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
+test("on a slow screen the city keeps its speed: the time since the last picture is played in several short steps", () => {
+  assert.deepEqual(slices(0.016), [0.016]);
+  for (const passed of [0.05, 0.1, 0.12, 0.2]) {
+    const steps = slices(passed);
+    assert.ok(Math.abs(sum(steps) - passed) < 1e-9, `${passed} s is played as ${sum(steps)} s`);
+    assert.ok(steps.every((step) => step > 0 && step <= 0.05 + 1e-9));
+  }
+});
+test("after a long pause the city does not jump ahead", () => {
+  assert.ok(Math.abs(sum(slices(30)) - 0.25) < 1e-9);
+  assert.deepEqual(slices(0), []);
 });

@@ -1,5 +1,6 @@
 import { NeutralToneMapping, WebGLRenderer, type Group, type Texture } from "three";
 import { dressFor, type Dress } from "./dress/index.ts";
+import { Latest } from "./latest.ts";
 import { loadModel, type ObjectModel } from "./model.ts";
 import { Pace } from "./pace.ts";
 import { studioLights, studioReflections } from "./studio.ts";
@@ -30,6 +31,7 @@ export class Showcase {
   private readonly pace: Pace;
   private held: { id: string; model: ObjectModel; dress: Dress } | null = null;
   private wanted: string | null = null;
+  private readonly asked = new Latest();
   private width = 0;
   private height = 0;
   private request = 0;
@@ -89,8 +91,9 @@ export class Showcase {
     if (this.stop.signal.aborted || (this.wanted === id && this.held?.id === id)) return;
     this.wanted = id;
     this.drop();
-    /* The visitor may have closed the window or moved on while this loads. */
-    const past = () => this.wanted !== id || this.stop.signal.aborted;
+    /* The visitor may have closed the window or moved on while this loads, or come back to the same object: then only the newest load counts. */
+    const replaced = this.asked.begin();
+    const past = () => replaced() || this.stop.signal.aborted;
     try {
       const model = await loadModel(id, this.options.light, this.tone);
       if (past()) return model.dispose();
@@ -117,6 +120,7 @@ export class Showcase {
   /* Empties the window, which has been closed. */
   leave() {
     this.wanted = null;
+    this.asked.drop();
     this.drop();
     this.viewer.rest();
     this.renderer.setSize(1, 1, false);

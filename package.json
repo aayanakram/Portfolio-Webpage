@@ -8,12 +8,11 @@
     "start": "wrangler dev",
     "deploy": "wrangler deploy",
     "lint": "eslint .",
-    "publish": "npm run build && git add . && git commit -m \"update portfolio\" && git push",
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/*.test.ts"
   },
   "dependencies": {
-    "next": "16.2.9",
+    "next": "16.5.3",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "three": "^0.188.0"
@@ -25,7 +24,7 @@
     "@types/react-dom": "^19",
     "@types/three": "^0.188.0",
     "eslint": "^9",
-    "eslint-config-next": "16.2.9",
+    "eslint-config-next": "16.5.3",
     "tailwindcss": "^4",
     "typescript": "^5",
     "wrangler": "4.177.0"
