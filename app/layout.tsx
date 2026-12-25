@@ -19,6 +19,14 @@ export const metadata: Metadata = {
     type: "website",
   },
   twitter: { card: "summary_large_image" },
+  /* All three are app/icon.svg, see lib/icon.tsx. The ending makes browsers drop the icon they kept: change it with the drawing. */
+  icons: {
+    icon: [
+      { url: "/favicon.ico?talos", sizes: "48x48", type: "image/x-icon" },
+      { url: "/icon.svg?talos", sizes: "any", type: "image/svg+xml" },
+    ],
+    apple: { url: "/apple-icon.png?talos", sizes: "180x180", type: "image/png" },
+  },
   title: "Aayan Akram | Engineering Portfolio",
   description:
     "Engineering portfolio for Aayan Akram, a Computer Engineering student focused on embedded systems, drones, autonomous platforms, and signal processing.",
