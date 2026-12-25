@@ -11,12 +11,12 @@ function visit({ path = "/", host = "aayan.ca", visited = 0 } = {}) {
   const page = {
     document: { documentElement: root, querySelector: () => ({ content: "" }) },
     localStorage: { getItem: (name: string) => kept[name] ?? null, setItem: (name: string, value: unknown) => void (kept[name] = String(value)) },
-    location: { pathname: path, host, hash: "" },
+    location: { pathname: path, host, origin: `https://${host}`, hash: "" },
     addEventListener: (type: string, run: (event: object) => void) => void heard.push({ type, run }),
     setTimeout: (run: () => void, ms: number) => timers.push({ run, ms }),
   };
   new Function(...Object.keys(page), firstScript)(...Object.values(page));
-  const failed = (tag: string) => heard.filter(({ type }) => type === "error").forEach(({ run }) => run({ target: { tagName: tag } }));
+  const failed = (tag: string, src = `https://${host}/_next/static/chunks/a.js`) => heard.filter(({ type }) => type === "error").forEach(({ run }) => run({ target: { tagName: tag, src } }));
   return { root, timers, failed };
 }
 
@@ -33,6 +33,12 @@ test("when a script file of the page does not arrive, the words and still pictur
   assert.equal(root.dataset.view, "ring");
   failed("SCRIPT");
   assert.deepEqual(root.dataset, { stage: "off", view: "in" });
+});
+
+test("a script of someone else that is blocked, such as Cloudflare's counter, does not cancel the opening", () => {
+  const { root, failed } = visit();
+  failed("SCRIPT", "https://static.cloudflareinsights.com/beacon.min.js");
+  assert.deepEqual(root.dataset, { stage: "wait", view: "ring" });
 });
 
 test("when the page's code has not started after ten seconds, the words and still pictures show", () => {
