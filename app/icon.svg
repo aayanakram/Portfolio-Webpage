@@ -1,4 +1,28 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#284588"/>
-  <path fill="#e9c69d" fill-rule="evenodd" d="M27 13h10l14 38H41.2l-2.5-7.6H25.3L22.8 51H13L27 13zm5 9.6-4.2 12.9h8.4L32 22.6z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+<defs><clipPath id="c"><rect width="192" height="192" rx="42"/></clipPath></defs>
+<g clip-path="url(#c)">
+<rect width="192" height="192"/>
+<!-- neck, in plates -->
+<path fill="#6f4a1f" d="M92 122h48l4 50H86z"/>
+<path fill="#8f6229" d="M91 136l50-6 1 10-52 7zM89 153l54-6 1 10-56 7z"/>
+<!-- shoulders -->
+<path fill="#a97634" d="M34 200l10-20 34-12 34 6 32-10 34 14 20 22v10H34z"/>
+<path fill="#d6a653" d="M44 180l34-12 34 6-20 26H36z"/>
+<!-- crest -->
+<path fill="#e3cc6f" d="M62 40l20-24 34-10 34 14 20 32 4 40-8 24-14-12 2-26-12-28-22-16-28-2-22 14z"/>
+<path fill="#b99a44" d="M150 20l20 32 4 40-8 24-14-12 2-26-12-28-12-9z"/>
+<!-- helmet -->
+<path fill="#a97634" d="M68 46l22-14 28 2 22 16 12 28-2 28 12 22-38 2-8-12-4 24-30 16-16-6-2-34-12-4 6-46z"/>
+<path fill="#d6a653" d="M68 46l22-14 28 2-18 18-8 26-34-8z"/>
+<path fill="#855a25" d="M140 50l12 28-2 28 12 22-38 2-8-12 14-30z"/>
+<!-- brow ridge -->
+<path fill="#eec878" d="M55 72l14-4 26 6 8 12-10-3-22-5-17 4z"/>
+<!-- eye and the gap down the cheek -->
+<path d="M60 86l12-4 22 5-8 10-16 2v56H56v-20l7-13V112l-5-2z"/>
+<path fill="#fff6cf" d="M70 88l14 1-6 6-9 1z"/>
+<!-- rivets -->
+<g fill="#f3e08f"><circle cx="106" cy="98" r="3.600"/><circle cx="100" cy="116" r="3.600"/><circle cx="92" cy="133" r="3.600"/></g>
+<!-- his one vein -->
+<path d="M126 108v26l-22 22v44" fill="none" stroke="#f3e08f" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
 </svg>
