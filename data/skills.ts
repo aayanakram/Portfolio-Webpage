@@ -6,14 +6,14 @@ export const skillGroups = [
   },
   {
     title: "Embedded & Robotics",
-    skills: ["FreeRTOS", "CAN", "I2C", "SPI", "UART", "STM32", "ESP32", "ROS 2", "NVIDIA Jetson", "ArduPilot", "MAVLink", "Raspberry Pi", "Arduino"],
+    skills: ["FreeRTOS", "CAN", "I2C", "SPI", "UART", "STM32", "ESP32", "Arduino", "Raspberry Pi", "NVIDIA Jetson", "ROS 2", "ArduPilot", "MAVLink"],
   },
   {
     title: "Perception & Simulation",
-    skills: ["PyTorch", "OpenCV", "YOLOv8", "Simulink", "Signal Processing"],
+    skills: ["PyTorch", "OpenCV", "YOLO", "Simulink", "Signal Processing"],
   },
   {
     title: "Hardware & Tools",
-    skills: ["Altium Designer", "PSpice", "LTspice", "Quartus Prime", "Autodesk Inventor", "SolidWorks"],
+    skills: ["Altium Designer", "PSpice", "LTspice", "Quartus Prime", "Oscilloscope", "Logic Analyzer", "Autodesk Inventor", "SolidWorks"],
   },
 ];
