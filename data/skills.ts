@@ -1,18 +1,19 @@
+/* The categories are those of the résumé. */
 export const skillGroups = [
   {
-    title: "Embedded and hardware",
-    skills: ["C", "C++", "Embedded C", "STM32", "ARM Cortex-M", "ESP32", "Arduino", "PCB Design", "Altium", "LTspice", "FreeRTOS", "CAN"],
+    title: "Programming",
+    skills: ["C", "C++", "Python", "MATLAB", "Verilog", "Git", "Linux"],
   },
   {
-    title: "Autonomy and robotics",
-    skills: ["UAV Systems", "ArduPilot", "MAVLink", "ROS 2", "OpenCV", "YOLOv8", "Raspberry Pi", "NVIDIA Jetson", "PyTorch", "Sensor Integration"],
+    title: "Embedded & Robotics",
+    skills: ["STM32", "ESP32", "ROS 2", "NVIDIA Jetson", "Raspberry Pi", "ArduPilot", "MAVLink", "SPI", "I2C", "CAN", "UART"],
   },
   {
-    title: "Analysis and software",
-    skills: ["Python", "MATLAB", "Simulink", "Signal Processing", "Next.js", "Supabase", "Git", "Linux", "TypeScript"],
+    title: "Perception & Simulation",
+    skills: ["PyTorch", "OpenCV", "YOLO", "Simulink"],
   },
   {
-    title: "Design and tools",
-    skills: ["SolidWorks", "Autodesk Inventor", "Vivado", "Quartus Prime", "PSpice", "Verilog", "Technical Writing", "System Architecture"],
+    title: "Hardware & Tools",
+    skills: ["Altium Designer", "Quartus Prime", "LTspice", "PSpice", "Oscilloscope", "Logic Analyzer", "Autodesk Inventor", "SolidWorks"],
   },
 ];

@@ -6,7 +6,7 @@ import { preload } from "react-dom";
 import { entries, mainEntries, otherEntries } from "@/data/entries";
 import { interests } from "@/data/outside";
 import type { Stage } from "@/lib/accelerator/stage";
-import { LIGHT, modelUrl, PHONE } from "@/lib/models";
+import { LIGHT, modelUrl } from "@/lib/models";
 import { cutOf } from "@/lib/slides/cut";
 import { Deck } from "@/lib/slides/deck";
 import { ringBox } from "@/lib/slides/held";
@@ -145,8 +145,6 @@ export function Accelerator({ children }: { children: ReactNode }) {
   useLayoutEffect(() => {
     const root = document.documentElement;
     window.history.scrollRestoration = "manual";
-    /* The page comes with this row open. On a phone it starts closed. */
-    if (window.matchMedia(PHONE).matches) (document.getElementById("skills") as HTMLDetailsElement).open = false;
     const made = new Deck({
       calm: isCalm(),
       stops: () => {
@@ -202,7 +200,7 @@ export function Accelerator({ children }: { children: ReactNode }) {
       made.to(target);
     };
     document.addEventListener("click", follow, { signal: stop.signal });
-    /* A row on the screen that drops down past its end comes into view with what it holds. One that is open from the start does not call the page to it. */
+    /* A row on the screen that drops down past its end comes into view with what it holds. */
     const reveal = ({ target }: Event) => {
       if (!(target instanceof HTMLDetailsElement) || !target.open) return;
       const { top, bottom } = target.getBoundingClientRect();

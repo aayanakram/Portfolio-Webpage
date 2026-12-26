@@ -31,7 +31,7 @@ export function Closing() {
           </a>
         </p>
       </div>
-      <details className="drop closing-skills" id="skills" data-part open>
+      <details className="drop closing-skills" id="skills" data-part>
         <summary>
           <h3>Skills</h3>
           <Chevron />
